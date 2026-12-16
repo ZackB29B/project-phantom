@@ -193,7 +193,7 @@ function handle(client, message) {
   if(message.type==="spike_interact"&&client.roomCode){
     const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id);
     if(!room||room.status!=="started"||room.mode!=="SPIKE"||!player?.alive)return;
-    const x=Number(message.x)||0,z=Number(message.z)||0;
+    const x=player.position.x,z=player.position.z;
     const nearA=Math.hypot(x+20,z+4)<3.2,nearB=Math.hypot(x-20,z+4)<3.2;
     if(!room.spike?.planted&&player.team==="ALPHA"&&(nearA||nearB)){
       room.spike={planted:true,site:nearA?"A":"B",plantAt:Date.now(),explodeAt:Date.now()+40000,defusing:false,defuseAt:0};
@@ -246,7 +246,7 @@ setInterval(() => {
     if (room.status !== "started") continue;
     const now = Date.now();
     if(room.mode==="SPIKE"&&room.spike?.planted){
-      if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser);if(!defuser?.alive){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
+      if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser),site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4};if(!defuser?.alive||Math.hypot(defuser.position.x-site.x,defuser.position.z-site.z)>3.5){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
       if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;room.score.BRAVO=(room.score.BRAVO||0)+1;room.status="round_over";room.roundResult="DÉSAMORÇAGE — BRAVO";}
       else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
     }
