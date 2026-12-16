@@ -281,6 +281,31 @@ function App() {
     };
     const weaponModels={ "PH-9":makeWeapon("PH-9",yellow), "VIPER":makeWeapon("VIPER",red), "SPECTRE":makeWeapon("SPECTRE",teal), "MANTIS":makeWeapon("MANTIS",green), "LONGSHOT":makeWeapon("LONGSHOT",blue), "BASTION":makeWeapon("BASTION",yellow) };
     weaponModels.VIPER.visible=true;
+    // Stylized first-person operator arms: angular sleeves, tactical gloves and luminous cuffs.
+    const armRig = new THREE.Group();
+    const armMaterial = new THREE.MeshStandardMaterial({color:"#263b50",roughness:.72,metalness:.08});
+    const gloveMaterial = new THREE.MeshStandardMaterial({color:"#111c29",roughness:.5,metalness:.12});
+    const cuffMaterial = new THREE.MeshStandardMaterial({color:"#35c9c4",emissive:"#167f83",emissiveIntensity:.65,roughness:.38});
+    const makeArm = (side:number) => {
+      const arm = new THREE.Group();
+      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(.115,.48,5,9),armMaterial);
+      sleeve.rotation.x=Math.PI/2-.28;
+      sleeve.position.set(side*.29,-.49,-.43);
+      arm.add(sleeve);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(.12,.035,7,18),cuffMaterial);
+      cuff.rotation.x=Math.PI/2-.28;cuff.position.set(side*.29,-.49,-.65);arm.add(cuff);
+      const glove = new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.22),gloveMaterial);
+      glove.position.set(side*.29,-.48,-.78);glove.rotation.x=-.16;arm.add(glove);
+      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.12),new THREE.MeshStandardMaterial({color:"#526b7a",roughness:.48}));
+      knuckle.position.set(side*.29,-.39,-.82);arm.add(knuckle);
+      armRig.add(arm);
+      return arm;
+    };
+    const leftArm=makeArm(-1), rightArm=makeArm(1);
+    // Keep the weapon readable while both hands frame it in the lower view.
+    leftArm.position.x=-.03;rightArm.position.x=.02;
+    gun.add(armRig);
+    let abilityGestureAt=0, abilityGestureDuration=720, abilityGestureIndex=0;
     camera.add(gun); scene.add(camera);
 
     const keys = new Set<string>();
@@ -302,6 +327,7 @@ function App() {
       const abilityKeys=[binds.ability1,binds.ability2,binds.ability3,binds.ability4];
       const abilityIndex=abilityKeys.indexOf(e.code);
       if(abilityIndex>=0 && !e.repeat && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
+        abilityGestureAt=performance.now();abilityGestureDuration=abilityIndex===2?620:760;abilityGestureIndex=abilityIndex;
         if(abilityIndex===0){
           const who=agentRef.current;
           const color=who==="NYX"?"#9b73ff":who==="VANTA"?"#344252":who==="RIFT"?"#e28cff":who==="ORACLE"?"#55e4c7":"#37d5c6";
@@ -482,8 +508,21 @@ function App() {
       verticalVelocity -= 17 * dt; camera.position.y += verticalVelocity * dt;
       if (camera.position.y < eyeHeight) { camera.position.y = eyeHeight; verticalVelocity = 0; grounded = true; }
       camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
-      gun.position.y = Math.sin(performance.now() * .009) * (move.lengthSq() ? .012 : .003);
-      gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
+      const frameTime=performance.now();
+      const walkBob=Math.sin(frameTime*.009)*(move.lengthSq()?.012:.003);
+      const gestureProgress=Math.max(0,Math.min(1,(frameTime-abilityGestureAt)/abilityGestureDuration));
+      const gestureEnvelope=abilityGestureAt?Math.sin(Math.PI*gestureProgress):0;
+      const gestureLift=gestureEnvelope*(abilityGestureIndex===2?-.12:-.2);
+      const gestureReach=gestureEnvelope*(abilityGestureIndex===3?-.16:-.1);
+      gun.position.y=walkBob+gestureLift;
+      gun.position.z=recoil+gestureReach;
+      armRig.rotation.x=gestureEnvelope*(abilityGestureIndex===2?-.18:-.34);
+      armRig.rotation.z=gestureEnvelope*(abilityGestureIndex===0?-.12:abilityGestureIndex===1?.1:abilityGestureIndex===3?-.08:.04);
+      leftArm.rotation.x=gestureEnvelope*-.16;
+      rightArm.rotation.x=gestureEnvelope*(abilityGestureIndex===2?-.32:-.22);
+      rightArm.rotation.z=gestureEnvelope*.12;
+      if(gestureProgress>=1)abilityGestureAt=0;
+      recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
       if(touchDeviceRef.current&&mobileFireHeldRef.current&&performance.now()-lastShotAt>180){lastShotAt=performance.now();shoot();}
       const now=performance.now();
