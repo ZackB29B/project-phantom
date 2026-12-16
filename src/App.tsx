@@ -96,6 +96,7 @@ function App() {
   },[]);
   const [locked, setLocked] = useState(false);
   const [health, setHealth] = useState(100);
+  const [teamScore,setTeamScore]=useState<{ally:number;enemy:number}>({ally:0,enemy:0});
   const [ammo, setAmmo] = useState(25);
   const [hits, setHits] = useState(0);
   const [kills, setKills] = useState(0);
