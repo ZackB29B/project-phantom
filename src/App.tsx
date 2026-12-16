@@ -71,6 +71,7 @@ function App() {
   const selfIdRef=useRef("");
   const networkPlayersRef=useRef<Array<{id:string;name:string;agent:string;team?:"ALPHA"|"BRAVO";bot?:boolean;hp?:number;alive?:boolean;position:{x:number;y:number;z:number;yaw:number}}>>([]);
   const selfTeamRef=useRef<"ALPHA"|"BRAVO">("ALPHA");
+  const spawnPositionRef=useRef<{x:number;y:number;z:number;yaw:number}|null>(null);
   const joystickPointerRef=useRef<number|null>(null);
 
   const [isPortrait,setIsPortrait] = useState(false);
@@ -137,7 +138,7 @@ function App() {
         const data=JSON.parse(event.data);
         if(data.type==="hello"){selfIdRef.current=data.id||"";socket.send(JSON.stringify({type:"profile",name:"OPÉRATEUR",agent,map:mapName}));}
         if(data.type==="player_states"||data.type==="match_state"){networkPlayersRef.current=Array.isArray(data.players)?data.players:[];if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(typeof data.remaining==="number")setTimeLeft(data.remaining);const me=(data.players||[]).find((p:any)=>p.id===selfIdRef.current);if(me){setHealth(me.hp??100);setAmmo(me.ammo??25);if(me.alive===false)setMessage("ÉLIMINÉ — RÉAPPARITION EN COURS");}}
-        if(data.type==="game_start"){selfIdRef.current=data.selfId||selfIdRef.current;const me=(data.players||[]).find((p:any)=>p.id===selfIdRef.current);if(me?.team)selfTeamRef.current=me.team;networkPlayersRef.current=data.players||[];if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});setTimeLeft(data.remaining||300);setStarted(true);setPaused(false);setMessage("MATCH EN LIGNE — ÉLIMINE L’ÉQUIPE ADVERSE");}
+        if(data.type==="game_start"){selfIdRef.current=data.selfId||selfIdRef.current;const me=(data.players||[]).find((p:any)=>p.id===selfIdRef.current);if(me?.team)selfTeamRef.current=me.team;if(me?.position)spawnPositionRef.current=me.position;networkPlayersRef.current=data.players||[];if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});setTimeLeft(data.remaining||300);setStarted(true);setPaused(false);setMessage("MATCH EN LIGNE — ÉLIMINE L’ÉQUIPE ADVERSE");}
         if(data.type==="combat_event"){if(data.event==="elimination"&&data.killer===selfIdRef.current)setKills(v=>v+1);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(data.event==="hit"&&data.shooter===selfIdRef.current)setHits(v=>v+1);}
         if(data.type==="connected")setMatchStatus("SERVEUR CONNECTÉ");
         if(data.type==="room_update")setMatchRoom(data.room);
@@ -364,6 +365,7 @@ function App() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), .04);
+      if(spawnPositionRef.current){const spawn=spawnPositionRef.current;camera.position.set(spawn.x,spawn.y,spawn.z);yaw=spawn.yaw;spawnPositionRef.current=null;}
       const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
       const move = new THREE.Vector3();
