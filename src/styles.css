@@ -222,3 +222,12 @@
 .scoreboard-heading{display:flex;justify-content:space-between;align-items:end;padding-bottom:16px;border-bottom:1px solid #ffffff24}.scoreboard-heading div{display:flex;flex-direction:column;gap:5px}.scoreboard-heading small{font-size:9px;letter-spacing:2px;color:#42d7c4}.scoreboard-heading b{font:800 30px "Barlow Condensed";letter-spacing:2px}.scoreboard-heading>span{font-size:10px;color:#aab9c5;letter-spacing:1px}
 .scoreboard-columns,.scoreboard-player{display:grid;grid-template-columns:1fr 100px 100px;gap:12px;align-items:center}.scoreboard-columns{padding:12px 10px 7px;color:#8495a4;font-size:8px;letter-spacing:1.4px}.scoreboard-team{margin-top:8px}.scoreboard-team-title{display:flex;justify-content:space-between;padding:8px 10px;background:#ffffff0b;font:800 15px "Barlow Condensed";letter-spacing:1.5px}.scoreboard-team-title.alpha{color:#49d9c9;border-left:3px solid #49d9c9}.scoreboard-team-title.bravo{color:#ff737d;border-left:3px solid #ff737d}.scoreboard-player{padding:9px 10px;border-bottom:1px solid #ffffff10;font-size:11px}.scoreboard-player.self{background:#ffffff12;outline:1px solid #ffffff25}.scoreboard-player>span{font-size:9px;color:#aab9c5}.scoreboard-foot{text-align:center;margin-top:16px;color:#8293a2;font-size:8px;letter-spacing:1px}.scoreboard-foot kbd{padding:3px 7px;border:1px solid #ffffff40;color:#fff}
 @media(max-width:600px){.scoreboard-overlay{padding:8vh 6px 12px}.scoreboard-panel{padding:14px 12px}.scoreboard-heading b{font-size:23px}.scoreboard-columns,.scoreboard-player{grid-template-columns:1fr 64px 65px;gap:6px}.scoreboard-player{font-size:9px}.scoreboard-player>span{font-size:8px}}
+
+
+/* Immediate lobby-to-match handoff */
+.launch-overlay{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at center,#172a3cef,#070d15f7 72%);backdrop-filter:blur(8px)}
+.launch-card{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 34px;border:1px solid #ffffff2b;border-top:2px solid #ff5968;background:#111c29ef;box-shadow:0 20px 70px #000b;text-align:center}
+.launch-card i{width:24px;height:24px;border:2px solid #ffffff30;border-top-color:#ff5968;border-radius:50%;animation:phantom-deploy-spin .8s linear infinite}
+.launch-card b{font:800 22px 'Barlow Condensed';letter-spacing:2px;color:#fff}
+.launch-card span{font-size:9px;letter-spacing:1.5px;color:#9eafbd}
+@keyframes phantom-deploy-spin{to{transform:rotate(360deg)}}
