@@ -80,7 +80,7 @@ function App() {
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [capturing, settings.bindings]);
 
-  const update = <K extends keyof Settings>(key: K, value: Settings[K]) => {
+  const update = <K extends keyof Settings,>(key: K, value: Settings[K]) => {
     setSettings(current => ({ ...current, [key]: value }));
     setSaved(false);
   };
