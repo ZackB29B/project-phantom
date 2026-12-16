@@ -224,6 +224,25 @@ function App() {
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
+    const skyDome=new THREE.Mesh(new THREE.SphereGeometry(168,32,20),new THREE.ShaderMaterial({
+      side:THREE.BackSide,depthWrite:false,depthTest:false,
+      vertexShader:"varying float vHeight; void main(){vec4 world=modelMatrix*vec4(position,1.0);vHeight=normalize(world.xyz).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+      fragmentShader:"varying float vHeight; void main(){float h=clamp(vHeight*.5+.5,0.0,1.0);vec3 horizon=vec3(0.82,0.72,0.58);vec3 mid=vec3(0.36,0.57,0.68);vec3 zenith=vec3(0.16,0.31,0.46);vec3 c=mix(horizon,mid,smoothstep(0.0,.48,h));c=mix(c,zenith,smoothstep(.48,1.0,h));float glow=exp(-pow((h-.56)*13.0,2.0));c+=vec3(.18,.09,.035)*glow;gl_FragColor=vec4(c,1.0);}"
+    }));
+    skyDome.renderOrder=-1000;scene.add(skyDome);
+    const sunCanvas=document.createElement("canvas");sunCanvas.width=128;sunCanvas.height=128;
+    const sunCtx=sunCanvas.getContext("2d")!,sunGrad=sunCtx.createRadialGradient(64,64,5,64,64,64);
+    sunGrad.addColorStop(0,"rgba(255,247,218,1)");sunGrad.addColorStop(.22,"rgba(255,221,166,.82)");sunGrad.addColorStop(.55,"rgba(255,190,126,.2)");sunGrad.addColorStop(1,"rgba(255,177,116,0)");
+    sunCtx.fillStyle=sunGrad;sunCtx.fillRect(0,0,128,128);
+    const sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),transparent:true,depthWrite:false,depthTest:false}));
+    sunSprite.position.set(-42,37,-105);sunSprite.scale.set(24,24,1);sunSprite.renderOrder=-998;scene.add(sunSprite);
+    const cloudMat=new THREE.MeshBasicMaterial({color:yard?"#b4d9d8":"#f3e5d2",transparent:true,opacity:.34,depthWrite:false});
+    for(const [cx,cy,cz,scale] of [[-42,25,-88,1],[4,29,-112,.8],[48,24,-95,1.15],[-66,20,-125,.72]] as [number,number,number,number][]){
+      const cloud=new THREE.Group();cloud.position.set(cx,cy,cz);cloud.scale.setScalar(scale);scene.add(cloud);
+      for(const [ox,oy,oz,radius] of [[0,0,0,3.8],[3.1,.7,.2,3.1],[-3.4,.4,-.1,2.7],[.7,1.7,-.2,2.4]] as [number,number,number,number][]){
+        const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(radius,1),cloudMat);puff.position.set(ox,oy,oz);puff.scale.set(1,.48,.62);cloud.add(puff);
+      }
+    }
 
     // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
     const makeSurfaceMap=(kind:"plaster"|"asphalt")=>{
