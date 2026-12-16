@@ -473,12 +473,52 @@ function App() {
     const makeWeapon = (kind:"PH-9"|"VIPER"|"SPECTRE"|"MANTIS"|"LONGSHOT"|"BASTION",accent:THREE.Material) => {
       const model=new THREE.Group();
       const precision=kind==="SPECTRE"||kind==="LONGSHOT", heavy=kind==="BASTION", compact=kind==="PH-9"||kind==="MANTIS";
-      const body=new THREE.Mesh(new THREE.BoxGeometry(compact?.18:heavy?.3:.24,precision?.16:heavy?.28:.22,precision?1.05:heavy?1.0:compact?.55:.82),dark); body.position.set(.38,-.31,precision||heavy?-.78:-.62); model.add(body);
-      const tube=new THREE.Mesh(new THREE.CylinderGeometry(compact?.035:.05,.055,precision||heavy?.8:.48,12),mat("#141b22",.35)); tube.rotation.x=Math.PI/2; tube.position.set(.38,-.27,precision||heavy?-1.42:-1.05); model.add(tube);
-      const gripMesh=new THREE.Mesh(new THREE.BoxGeometry(.13,.3,.18),accent); gripMesh.position.set(.38,-.52,-.43); gripMesh.rotation.x=-.18; model.add(gripMesh);
-      const optic=new THREE.Mesh(new THREE.BoxGeometry(kind==="SPECTRE"?.12:.07,.1,.16),pale); optic.position.set(.38,-.17,-.7); model.add(optic);
-      if(precision){const scope=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.28,12),teal);scope.rotation.x=Math.PI/2;scope.position.set(.38,-.08,-.78);model.add(scope);} if(heavy){const mag=new THREE.Mesh(new THREE.BoxGeometry(.16,.3,.22),accent);mag.position.set(.38,-.5,-.72);model.add(mag);}
-      model.visible=false; gun.add(model); return model;
+      const receiverMat=new THREE.MeshStandardMaterial({color:heavy?"#303b47":precision?"#263846":"#202c39",roughness:.48,metalness:.38});
+      const polymer=new THREE.MeshStandardMaterial({color:"#111b27",roughness:.76,metalness:.08});
+      const steel=new THREE.MeshStandardMaterial({color:"#71818a",roughness:.32,metalness:.72});
+      const glow=new THREE.MeshStandardMaterial({color:kind==="VIPER"?"#f05a62":"#36d5ca",emissive:kind==="VIPER"?"#a51d35":"#087d79",emissiveIntensity:.48,roughness:.3});
+      const part=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
+        const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;model.add(mesh);return mesh;
+      };
+      // Faceted receiver and raised upper housing give each weapon a readable silhouette.
+      part(new THREE.BoxGeometry(compact?.22:heavy?.34:.27,precision?.19:heavy?.3:.24,precision?1.12:heavy?1.08:compact?.64:.9),receiverMat,.38,-.31,precision||heavy?-.78:-.62);
+      part(new THREE.BoxGeometry(compact?.2:heavy?.3:.24,.075,precision?1.02:.82),steel,.38,-.19,precision||heavy?-.79:-.64);
+      part(new THREE.BoxGeometry(.19,.13,.34),polymer,.38,-.43,-.46,-.12);
+      // Barrel, reinforced shroud and a distinctive multi-port muzzle.
+      part(new THREE.CylinderGeometry(compact?.035:.052,.055,precision||heavy?.86:.55,12),steel,.38,-.27,precision||heavy?-1.42:-1.08,Math.PI/2);
+      part(new THREE.CylinderGeometry(.085,.075,.22,8),receiverMat,.38,-.27,precision||heavy?-1.88:-1.4,Math.PI/2);
+      part(new THREE.CylinderGeometry(.062,.062,.07,8),glow,.38,-.27,precision||heavy?-2.02:-1.49,Math.PI/2);
+      // Continuous top rail, segmented notches, front and rear sights.
+      part(new THREE.BoxGeometry(.13,.055,precision?1.22:.94),polymer,.38,-.12,-.76);
+      for(let n=0;n<7;n++)part(new THREE.BoxGeometry(.15,.025,.055),steel,.38,-.085,-.35-n*.13);
+      part(new THREE.BoxGeometry(.055,.18,.07),steel,.38,-.02,-1.27);
+      part(new THREE.BoxGeometry(.065,.14,.08),steel,.38,-.04,-.34);
+      // Scope or compact optic with glass lens.
+      if(precision){
+        part(new THREE.CylinderGeometry(.105,.105,.32,12),polymer,.38,-.015,-.78,Math.PI/2);
+        part(new THREE.CylinderGeometry(.078,.078,.018,16),glow,.38,-.015,-.95,Math.PI/2);
+        part(new THREE.BoxGeometry(.19,.055,.32),steel,.38,.095,-.78);
+      }else{
+        part(new THREE.BoxGeometry(.14,.14,.22),polymer,.38,-.075,-.69);
+        part(new THREE.BoxGeometry(.1,.035,.13),glow,.38,.005,-.7);
+      }
+      // Angled magazine, grip, trigger guard and stock.
+      part(new THREE.BoxGeometry(.17,heavy?.36:.29,.23),polymer,.38,-.55,-.77,compact?-.12:-.22);
+      part(new THREE.BoxGeometry(.13,.26,.18),accent,.38,-.51,-.45,-.18);
+      const guard=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,16,Math.PI),steel);guard.position.set(.38,-.43,-.57);guard.rotation.z=Math.PI;model.add(guard);
+      if(!compact)part(new THREE.BoxGeometry(.24,.18,.42),polymer,.38,-.3,-.08);
+      else part(new THREE.BoxGeometry(.2,.13,.25),polymer,.38,-.31,-.18);
+      // Side plates, fasteners, cooling vents and illuminated weapon identity mark.
+      part(new THREE.BoxGeometry(.018,.13,.42),accent,.52,-.3,-.78);
+      part(new THREE.BoxGeometry(.025,.055,.22),glow,.535,-.24,-.76);
+      for(let n=0;n<4;n++)part(new THREE.BoxGeometry(.012,.035,.07),steel,.535,-.34,-.53-n*.12);
+      for(const z of [-.47,-.92])part(new THREE.CylinderGeometry(.025,.025,.025,10),steel,.535,-.3,z,0,0,Math.PI/2);
+      if(heavy){
+        part(new THREE.BoxGeometry(.34,.32,.5),receiverMat,.38,-.26,-.1);
+        part(new THREE.BoxGeometry(.12,.22,.2),accent,.38,-.52,-.79);
+        part(new THREE.BoxGeometry(.28,.08,.28),steel,.38,-.11,-.19);
+      }
+      model.visible=false;gun.add(model);return model;
     };
     const weaponModels={ "PH-9":makeWeapon("PH-9",yellow), "VIPER":makeWeapon("VIPER",red), "SPECTRE":makeWeapon("SPECTRE",teal), "MANTIS":makeWeapon("MANTIS",green), "LONGSHOT":makeWeapon("LONGSHOT",blue), "BASTION":makeWeapon("BASTION",yellow) };
     weaponModels.VIPER.visible=true;
