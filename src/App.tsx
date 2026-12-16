@@ -516,7 +516,7 @@ function App() {
         addBox(rooftop,-2+n*2,.73,0,1.12,.08,.92,metalEdge);
         for(let vent=0;vent<4;vent++)addBox(rooftop,-2+n*2,.4,-.44+vent*.28,1.05,.035,.035,trimLight);
       }
-      addBox(rooftop,0,1.1,-.62,5.8,.22,.18,accentMaterial(yard));
+      addBox(rooftop,0,1.1,-.62,5.8,.22,.18,(yard?teal:yellow));
       addBox(rooftop,0,1.48,-.62,5.4,.42,.08,wallShadow);
     }
     // A few industrial crates with corner castings and diagonal hazard braces.
