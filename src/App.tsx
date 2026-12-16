@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
-type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; homeX?: number; homeZ?: number; phase?: number; patrol?: number } };
+type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
 type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; walk:string; crouch:string; reload:string; weapon1:string; weapon2:string; weapon3:string; ability1:string; ability2:string; ability3:string; ability4:string; fire:number; aim:number; sensitivity:number; invertY:boolean };
 const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", walk:"AltLeft", crouch:"ControlLeft", reload:"KeyR", weapon1:"Digit1", weapon2:"Digit2", weapon3:"Digit3", ability1:"KeyC", ability2:"KeyE", ability3:"KeyX", ability4:"KeyF", fire:0, aim:2, sensitivity:1, invertY:false };
 const BINDINGS_KEY = "phantom-fps-controls-v1";
@@ -380,7 +380,23 @@ function App() {
       gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
       if(touchDeviceRef.current&&mobileFireHeldRef.current&&performance.now()-lastShotAt>180){lastShotAt=performance.now();shoot();}
-      dummies.forEach((d,i) => { if (d.visible) { const t=performance.now()*.00045+(d.userData.phase||0); d.position.x=(d.userData.homeX||0)+Math.sin(t)*((d.userData.patrol||1.5)); d.position.z=(d.userData.homeZ||0)+Math.cos(t*.72)*.75; d.rotation.y=Math.sin(t+i)*.12; } });
+      const now=performance.now();
+dummies.forEach((d,i)=>{
+  if(!d.visible)return;
+  const enemy=d.userData.team==="ENEMY",target=enemy?camera.position:new THREE.Vector3(0,0,-12);
+  const dx=target.x-d.position.x,dz=target.z-d.position.z,dist=Math.hypot(dx,dz),phase=now*.0004+(d.userData.phase||0);
+  if(enemy){
+    if(dist>8){d.position.x+=dx/(dist||1)*dt*1.55+Math.sin(phase)*dt*.18;d.position.z+=dz/(dist||1)*dt*1.55;}
+    else{d.position.x+=Math.sin(phase+i)*dt*.55;d.position.z+=Math.cos(phase+i)*dt*.55;}
+    d.rotation.y=Math.atan2(dx,dz);
+    if(now>(d.userData.nextAbility||0)){d.userData.nextAbility=now+9000+Math.random()*3000;const glow=new THREE.PointLight("#ff5968",5,5);glow.position.copy(d.position).add(new THREE.Vector3(0,1.5,0));scene.add(glow);window.setTimeout(()=>scene.remove(glow),300);d.position.x=THREE.MathUtils.clamp(d.position.x+dx/(dist||1)*1.5,-28,28);d.position.z=THREE.MathUtils.clamp(d.position.z+dz/(dist||1)*1.5,-24,24);}
+    if(dist<28&&now>(d.userData.nextShot||0)){d.userData.nextShot=now+1000+Math.random()*900;if(Math.random()<(dist<10?.24:dist<18?.15:.08))setHealth(h=>{const n=Math.max(0,h-8);if(n===0){setMessage("OPÉRATEUR À TERRE — RÉAPPARITION");window.setTimeout(()=>setHealth(100),2200);}return n;});}
+  }else{
+    const formation=(i-1.5)*3,tx=THREE.MathUtils.clamp(camera.position.x+formation,-26,26),tz=THREE.MathUtils.clamp(camera.position.z+7+(i%2)*2,-22,24);
+    d.position.x+=(tx-d.position.x)*Math.min(1,dt*.7);d.position.z+=(tz-d.position.z)*Math.min(1,dt*.7);d.rotation.y=Math.atan2(camera.position.x-d.position.x,camera.position.z-d.position.z);
+    if(now>(d.userData.nextAbility||0)){d.userData.nextAbility=now+10000;const pulse=new THREE.PointLight("#36d9e8",4,4);pulse.position.copy(d.position).add(new THREE.Vector3(0,1.5,0));scene.add(pulse);window.setTimeout(()=>scene.remove(pulse),280);}
+  }
+});
       const onlinePlayers=networkPlayersRef.current.filter(p=>p.id!==selfIdRef.current);
       const onlineIds=new Set(onlinePlayers.map(p=>p.id));
       for(const [id,avatar] of remoteAvatars){if(!onlineIds.has(id)){scene.remove(avatar);remoteAvatars.delete(id);}}
