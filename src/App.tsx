@@ -258,6 +258,10 @@ function App() {
     const warmTrim=emissive(yard?"#ff9b43":"#f2b85c",.55);
     const windowFrame=mat("#263442",.48), facadeLight=mat(yard?"#82949a":"#d6cbb6"), facadeWarm=mat(yard?"#a16e4d":"#c88c61");
     const detailBox=(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material)=>box(x,y,z,sx,sy,sz,m);
+    const cylinder=(x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{
+      const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),material);
+      mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);return mesh;
+    };
     const addWindow=(x:number,y:number,z:number,w:number,h:number,front:1|-1,glow=false)=>{
       detailBox(x,y,z,w+.16,h+.16,.16,windowFrame);
       const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({color:yard?"#ffd18a":"#b9eced"}):glass);
