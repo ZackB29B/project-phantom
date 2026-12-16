@@ -18,3 +18,9 @@
 .ability-hud kbd{font:800 8px Inter;padding:5px 7px;background:#1a3039;border:1px solid #53c8c0;color:#d9fffb}
 .ability-hud span{font-size:7px;letter-spacing:1px;color:#c1c4ca;margin-left:4px}
 @media(max-width:600px){.agent-select{grid-template-columns:1fr}.agent-select button{flex-direction:row;align-items:center;justify-content:space-between}.agent-select small{text-align:right;max-width:60%}.ability-hud{display:none}}
+
+.map-select{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0 8px}
+.map-select button{display:flex;flex-direction:column;gap:5px;padding:10px;background:#202a35;border:1px solid #ffffff24;border-left:3px solid transparent;color:#fff;text-align:left;cursor:pointer}
+.map-select button.selected{border-color:#ff5968;border-left-color:#ff5968;background:#35262d}
+.map-select b{font:800 13px 'Barlow Condensed';letter-spacing:.8px}
+.map-select small{font-size:7px;letter-spacing:1px;color:#b8c0c8}
