@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean } };
-type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; reload:string; fire:number; aim:number; sensitivity:number };
-const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", reload:"KeyR", fire:0, aim:2, sensitivity:1 };
+type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; walk:string; crouch:string; reload:string; weapon1:string; weapon2:string; weapon3:string; fire:number; aim:number; sensitivity:number; invertY:boolean };
+const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", walk:"AltLeft", crouch:"ControlLeft", reload:"KeyR", weapon1:"Digit1", weapon2:"Digit2", weapon3:"Digit3", fire:0, aim:2, sensitivity:1, invertY:false };
 const BINDINGS_KEY = "phantom-fps-controls-v1";
 function readBindings(): PhantomBindings {
   try { return { ...DEFAULT_BINDINGS, ...JSON.parse(localStorage.getItem(BINDINGS_KEY) || "{}") }; } catch { return DEFAULT_BINDINGS; }
@@ -13,7 +13,7 @@ function bindingLabel(code:string) {
   const names:Record<string,string> = { Space:"ESPACE", ShiftLeft:"MAJ GAUCHE", ShiftRight:"MAJ DROITE", ControlLeft:"CTRL GAUCHE", AltLeft:"ALT GAUCHE", ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
   return names[code] || code.replace(/^Key/,"").replace(/^Digit/,"");
 }
-type KeyBinding = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "reload";
+type KeyBinding = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "walk" | "crouch" | "reload" | "weapon1" | "weapon2" | "weapon3";
 function ControlsPanel({ onClose }: { onClose:()=>void }) {
   const [bindings,setBindings] = useState<PhantomBindings>(readBindings);
   const [capture,setCapture] = useState<KeyBinding|null>(null);
@@ -22,9 +22,8 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
     const onKey = (e:KeyboardEvent) => {
       if (["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight"].includes(e.code)) return;
       e.preventDefault();
-      if (e.code === "Escape") { setCapture(null); return; }
       const next = { ...bindings, [capture]:e.code };
-      const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","reload"];
+      const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","walk","crouch","reload","weapon1","weapon2","weapon3"];
       const duplicate = keys.some(k => k !== capture && next[k] === e.code);
       if (duplicate) { setCapture(null); return; }
       setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); setCapture(null);
@@ -35,9 +34,10 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
   const save = (next:PhantomBindings) => { setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); };
   const rows: {key:KeyBinding;label:string}[] = [
     {key:"forward",label:"AVANCER"},{key:"back",label:"RECULER"},{key:"left",label:"GAUCHE"},{key:"right",label:"DROITE"},
-    {key:"jump",label:"SAUTER"},{key:"sprint",label:"SPRINT"},{key:"reload",label:"RECHARGER"}
+    {key:"jump",label:"SAUTER"},{key:"sprint",label:"SPRINT"},{key:"walk",label:"MARCHER"},{key:"crouch",label:"S'ACCROUPIR"},{key:"reload",label:"RECHARGER"},{key:"weapon1",label:"ARME 1"},{key:"weapon2",label:"ARME 2"},{key:"weapon3",label:"ARME 3"}
   ];
   const mouseName = (n:number) => n===0?"CLIC GAUCHE":n===1?"CLIC MOLETTE":n===2?"CLIC DROIT":n===3?"BOUTON 4":"BOUTON 5";
+  const setMouse = (kind:"fire"|"aim", value:number) => { if (value === bindings[kind === "fire" ? "aim" : "fire"]) return; save({...bindings,[kind]:value}); };
   return <div className="controls-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className="controls-panel">
       <div className="controls-heading"><div><small>PROJECT PHANTOM // CONFIGURATION</small><h2>COMMANDES</h2></div><button onClick={onClose}>FERMER ✕</button></div>
@@ -46,11 +46,13 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
       <div className="controls-grid">{rows.map(row=><div className="control-row" key={row.key}><span>{row.label}</span><button className={capture===row.key?"is-capturing":""} onClick={()=>setCapture(row.key)}>{capture===row.key?"APPUYER…":bindingLabel(String(bindings[row.key]))}</button></div>)}</div>
       <div className="controls-section-title">SOURIS</div>
       <div className="controls-grid mouse-grid">
-        <div className="control-row"><span>TIRER</span><select value={bindings.fire} onChange={e=>{const v=Number(e.target.value);if(v!==bindings.aim)save({...bindings,fire:v});}}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
-        <div className="control-row"><span>VISER</span><select value={bindings.aim} onChange={e=>{const v=Number(e.target.value);if(v!==bindings.fire)save({...bindings,aim:v});}}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
+        <div className="control-row"><span>TIRER</span><select value={bindings.fire} onChange={e=>setMouse("fire",Number(e.target.value))}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
+        <div className="control-row"><span>VISER</span><select value={bindings.aim} onChange={e=>setMouse("aim",Number(e.target.value))}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
       </div>
       <div className="controls-section-title">SENSIBILITÉ DE LA SOURIS <b>{bindings.sensitivity.toFixed(2)}×</b></div>
       <input className="sensitivity-range" type="range" min="0.2" max="3" step="0.05" value={bindings.sensitivity} onChange={e=>save({...bindings,sensitivity:Number(e.target.value)})}/>
+      <label className="invert-toggle"><input type="checkbox" checked={bindings.invertY} onChange={e=>save({...bindings,invertY:e.target.checked})}/> Inverser l'axe vertical de la souris</label>
+      <p className="controls-caption">MOLETTE : arme précédente / suivante. Le clic de tir et le clic de visée doivent être différents.</p>
       <div className="controls-actions"><button onClick={()=>{save(DEFAULT_BINDINGS);setCapture(null);}}>RÉINITIALISER</button><button className="controls-done" onClick={onClose}>TERMINÉ</button></div>
       {capture && <div className="capture-note">En attente d'une touche pour {rows.find(r=>r.key===capture)?.label} — Échap pour annuler</div>}
     </section>
@@ -160,15 +162,16 @@ function App() {
       keys.add(e.code);
       if (e.code === "Space") e.preventDefault();
       if (e.code === readBindings().reload && currentAmmo < 25) { currentAmmo = 25; setAmmo(25); setMessage("RECHARGÉ"); }
-      if (e.code === "Digit1") setWeapon("PH-9");
-      if (e.code === "Digit2") setWeapon("VIPER");
-      if (e.code === "Digit3") setWeapon("SPECTRE");
+      const binds = readBindings();
+      if (e.code === binds.weapon1) setWeapon("PH-9");
+      if (e.code === binds.weapon2) setWeapon("VIPER");
+      if (e.code === binds.weapon3) setWeapon("SPECTRE");
       if (e.code === "Escape") { document.exitPointerLock(); setPaused(true); }
     };
     const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
     const onMouseMove = (e: MouseEvent) => {
       if (document.pointerLockElement !== renderer.domElement) return;
-      const sensitivity = readBindings().sensitivity; yaw -= e.movementX * .0022 * sensitivity; pitch -= e.movementY * .0022 * sensitivity;
+      const sensitivity = readBindings().sensitivity; yaw -= e.movementX * .0022 * sensitivity; pitch += e.movementY * .0022 * sensitivity * (readBindings().invertY ? 1 : -1);
       pitch = Math.max(-1.35, Math.min(1.35, pitch));
     };
     const shoot = () => {
@@ -194,12 +197,17 @@ function App() {
     };
     const onMouseDown = (e: MouseEvent) => { const b=readBindings(); if (e.button===b.fire) shoot(); if (e.button===b.aim) { scoped=true; camera.fov=52; camera.updateProjectionMatrix(); } };
     const onMouseUp = (e: MouseEvent) => { if (e.button===readBindings().aim) { scoped=false; camera.fov=76; camera.updateProjectionMatrix(); } };
+    const onWheel = (e:WheelEvent) => {
+      if (document.pointerLockElement !== renderer.domElement) return;
+      const order = ["PH-9","VIPER","SPECTRE"];
+      setWeapon(current => order[(order.indexOf(current) + (e.deltaY > 0 ? 1 : 2)) % order.length]);
+    };
     const onContext = (e: Event) => e.preventDefault();
     renderer.domElement.addEventListener("click", () => { if (!paused) renderer.domElement.requestPointerLock(); });
     document.addEventListener("pointerlockchange", onLock);
     document.addEventListener("keydown", onKeyDown); document.addEventListener("keyup", onKeyUp);
     document.addEventListener("mousemove", onMouseMove); document.addEventListener("mousedown", onMouseDown);
-    document.addEventListener("mouseup", onMouseUp); renderer.domElement.addEventListener("contextmenu", onContext);
+    document.addEventListener("mouseup", onMouseUp); document.addEventListener("wheel",onWheel,{passive:true}); renderer.domElement.addEventListener("contextmenu", onContext);
 
     const resize = () => {
       if (!host) return;
@@ -220,14 +228,16 @@ function App() {
       if (keys.has(binds.right)) move.add(right);
       if (keys.has(binds.left)) move.sub(right);
       if (move.lengthSq()) {
-        move.normalize().multiplyScalar((keys.has(binds.sprint) ? 8.5 : 5.2) * dt);
+        const speed = keys.has(binds.sprint) ? 8.5 : keys.has(binds.walk) ? 2.8 : keys.has(binds.crouch) ? 2.2 : 5.2;
+        move.normalize().multiplyScalar(speed * dt);
         camera.position.add(move);
       }
+      const eyeHeight = keys.has(binds.crouch) ? 1.15 : 1.7;
       camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29,29);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z,-25,25);
       if (keys.has(binds.jump) && grounded) { verticalVelocity = 6.3; grounded = false; }
       verticalVelocity -= 17 * dt; camera.position.y += verticalVelocity * dt;
-      if (camera.position.y < 1.7) { camera.position.y = 1.7; verticalVelocity = 0; grounded = true; }
+      if (camera.position.y < eyeHeight) { camera.position.y = eyeHeight; verticalVelocity = 0; grounded = true; }
       camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
       gun.position.y = Math.sin(performance.now() * .009) * (move.lengthSq() ? .012 : .003);
       gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
@@ -240,7 +250,7 @@ function App() {
       cancelAnimationFrame(raf); window.removeEventListener("resize",resize);
       document.removeEventListener("pointerlockchange",onLock); document.removeEventListener("keydown",onKeyDown);
       document.removeEventListener("keyup",onKeyUp); document.removeEventListener("mousemove",onMouseMove);
-      document.removeEventListener("mousedown",onMouseDown); document.removeEventListener("mouseup",onMouseUp);
+      document.removeEventListener("mousedown",onMouseDown); document.removeEventListener("mouseup",onMouseUp); document.removeEventListener("wheel",onWheel);
       renderer.domElement.removeEventListener("contextmenu",onContext);
       if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
