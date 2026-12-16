@@ -180,7 +180,8 @@ function App() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.25 : 1.7));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = !touchRenderMode;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;\n    renderer.info.autoReset = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.info.autoReset = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -190,7 +191,9 @@ function App() {
     const sun = new THREE.DirectionalLight("#fff4df", 3.1);
     sun.position.set(-18, 30, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(touchRenderMode?1024:2048, touchRenderMode?1024:2048);\n    sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;\n    sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
+    sun.shadow.mapSize.set(touchRenderMode?1024:2048, touchRenderMode?1024:2048);
+    sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
+    sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
 
     // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
@@ -287,7 +290,15 @@ function App() {
     const siteB = new THREE.Mesh(new THREE.RingGeometry(2.2,2.38,4),teal); siteB.rotation.x=-Math.PI/2; siteB.position.set(20,.04,-4); scene.add(siteB);
     for(const x of [-29,-22,22,29]) { box(x,2.5,18,1.1,5,1.1,dark); box(x,5.1,18,1.4,.22,1.4,red); }
     for(let i=0;i<8;i++){ const lamp= new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.24),yellow); lamp.position.set(-21+i*6,5.45,-26); scene.add(lamp); }
-    // Rounded landmarks, layered facades and luminous trims break up the blockout silhouettes.\n    const cylinder=(x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),material);m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;};\n    const arch=(x:number,z:number,color:THREE.Material)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.2,10,28,Math.PI),color);ring.position.set(x,2.1,z);ring.rotation.z=Math.PI;scene.add(ring);box(x-2.1,1.05,z,.4,2.1,.45,dark);box(x+2.1,1.05,z,.4,2.1,.45,dark);};\n    arch(-8,-18,teal); arch(8,-18,yellow);\n    for(const [x,z] of [[-18,-13],[18,-16],[-26,4],[26,4]] as [number,number][]) {cylinder(x,3.1,z,.14,5.8,teal);cylinder(x,6,z,.3,.14,yellow);}\n    for(let i=0;i<5;i++){box(-23+i*2.35,2.15,-8.25,.12,3.7,.18,dark);box(15+i*2.2,2.25,-10.72,.12,3.9,.18,dark);}\n    box(-18,3.5,-8.05,5.5,.12,.08,emissive("#37d7d0",1.3));box(18,3.65,-10.35,5.2,.12,.08,emissive("#ffb44d",1.2));\n    for(const [x,z] of [[-13,5],[13,5],[-5,18],[5,18]] as [number,number][]) {cylinder(x,.65,z,.16,1.3,yellow);cylinder(x,1.32,z,.23,.16,emissive("#ff6b70",1.5));}\n    // Low cover with graphic diagonal accents.
+    // Rounded landmarks, layered facades and luminous trims break up the blockout silhouettes.
+    const cylinder=(x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),material);m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;};
+    const arch=(x:number,z:number,color:THREE.Material)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.2,10,28,Math.PI),color);ring.position.set(x,2.1,z);ring.rotation.z=Math.PI;scene.add(ring);box(x-2.1,1.05,z,.4,2.1,.45,dark);box(x+2.1,1.05,z,.4,2.1,.45,dark);};
+    arch(-8,-18,teal); arch(8,-18,yellow);
+    for(const [x,z] of [[-18,-13],[18,-16],[-26,4],[26,4]] as [number,number][]) {cylinder(x,3.1,z,.14,5.8,teal);cylinder(x,6,z,.3,.14,yellow);}
+    for(let i=0;i<5;i++){box(-23+i*2.35,2.15,-8.25,.12,3.7,.18,dark);box(15+i*2.2,2.25,-10.72,.12,3.9,.18,dark);}
+    box(-18,3.5,-8.05,5.5,.12,.08,emissive("#37d7d0",1.3));box(18,3.65,-10.35,5.2,.12,.08,emissive("#ffb44d",1.2));
+    for(const [x,z] of [[-13,5],[13,5],[-5,18],[5,18]] as [number,number][]) {cylinder(x,.65,z,.16,1.3,yellow);cylinder(x,1.32,z,.23,.16,emissive("#ff6b70",1.5));}
+    // Low cover with graphic diagonal accents.
     for(const [x,z,c] of [[-8,8,red],[8,9,teal],[-25,12,yellow],[25,12,blue]] as [number,number,THREE.Material][]) {
       box(x,1.25,z,4.8,2.5,2.2,c); box(x,2.53,z,5,.12,2.4,dark);
     }
@@ -319,10 +330,6 @@ function App() {
     const warmTrim=emissive(yard?"#ff9b43":"#f2b85c",.55);
     const windowFrame=mat("#263442",.48), facadeLight=mat(yard?"#82949a":"#d6cbb6"), facadeWarm=mat(yard?"#a16e4d":"#c88c61");
     const detailBox=(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material)=>box(x,y,z,sx,sy,sz,m);
-    const cylinder=(x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{
-      const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),material);
-      mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);return mesh;
-    };
     const addWindow=(x:number,y:number,z:number,w:number,h:number,front:1|-1,glow=false)=>{
       detailBox(x,y,z,w+.16,h+.16,.16,windowFrame);
       const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({color:yard?"#ffd18a":"#b9eced"}):glass);
