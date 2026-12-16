@@ -4,6 +4,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; flashUntil?:number; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
@@ -199,7 +200,12 @@ function App() {
     const composer = touchRenderMode ? null : new EffectComposer(renderer);
     if(composer){
       composer.addPass(new RenderPass(scene,camera));
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.2,.32,.88));
+      const ambientOcclusion=new SSAOPass(scene,camera,host.clientWidth,host.clientHeight);
+      ambientOcclusion.kernelRadius=12;
+      ambientOcclusion.minDistance=.004;
+      ambientOcclusion.maxDistance=.12;
+      composer.addPass(ambientOcclusion);
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.18,.28,.9));
     }
 
     scene.add(new THREE.HemisphereLight("#e8f4ff", "#786b61", 2.45));
@@ -252,19 +258,6 @@ function App() {
     const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
     const skyDome=new THREE.Mesh(new THREE.SphereGeometry(145,32,20),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false}));
     scene.add(skyDome);
-    // Distant city blocks sit beyond the playable perimeter to give the arena a believable place.
-    const skylineMat=mat(yard?"#304e5d":"#849ca5"), skylineLight=mat(yard?"#426477":"#a9b5b4");
-    for(const [x,z,w,h,d] of [[-43,-48,13,17,8],[-25,-53,9,12,7],[-7,-55,14,20,9],[15,-53,11,14,8],[39,-48,15,19,9],[-46,3,9,13,12],[46,1,11,16,12]] as [number,number,number,number,number][]){
-      const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),skylineMat);
-      tower.position.set(x,h/2-1,z);tower.castShadow=false;scene.add(tower);
-      for(let row=0;row<Math.floor(h/2.5);row++)for(let col=0;col<Math.max(2,Math.floor(w/2.8));col++){
-        const pane=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.035),skylineLight);
-        pane.position.set(x-w*.38+col*(w*.76/Math.max(1,Math.floor(w/2.8)-1)),1.2+row*2.15,z+d/2+.025);
-        scene.add(pane);
-      }
-      const roofline=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.35,d+.4),dark);
-      roofline.position.set(x,h-.75,z);scene.add(roofline);
-    }
     // Soft, graphic cloud masses catch the light without obscuring sightlines.
     const cloudMat=new THREE.MeshBasicMaterial({color:yard?"#b8d2d6":"#fff0d9",transparent:true,opacity:.48,depthWrite:false});
     for(const [x,y,z,s] of [[-48,23,-58,1],[4,28,-72,1.35],[49,21,-45,.9],[-66,18,8,.8],[68,25,15,1.1]] as [number,number,number,number][]){
