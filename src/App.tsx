@@ -505,7 +505,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [paused,mapName,modeName,matchSocket,matchRoom?.code,matchRoomRef.current?.status]);
+  }, [mapName]);
 
   const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);} setHealth(100);setTeamScore({ally:0,enemy:0});setTimeLeft(300);setPaused(false);if(matchSocket?.readyState===WebSocket.OPEN){sendMatch(matchRoom?{type:"start_game",mode:modeName}:{type:"quick_match",mode:modeName});setMessage("CONNEXION AU MATCH 5V5…");}else setMatchError("Le serveur de match n'est pas connecté."); };
