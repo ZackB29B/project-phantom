@@ -729,9 +729,12 @@ function App() {
       model.traverse((object:any)=>{
         if(object.isMesh){
           object.castShadow=true;object.receiveShadow=true;
-          const material=object.material;
-          if(material?.name==="Team_Accent"){material.color.copy(teamColor);material.emissive.copy(teamColor);material.emissiveIntensity=.32;}
-          if(material?.name==="Role_Accent"){material.color.copy(roleColor);material.emissive.copy(roleColor);material.emissiveIntensity=.18;}
+          // Clone per-avatar materials so team and agent colors never bleed between players.
+          if(Array.isArray(object.material))object.material=object.material.map((m:THREE.Material)=>m.clone());
+          else object.material=object.material.clone();
+          const material=object.material as THREE.Material & {name:string;color?:THREE.Color;emissive?:THREE.Color;emissiveIntensity?:number};
+          if(material.name==="Team_Accent"&&material.color&&material.emissive){material.color.copy(teamColor);material.emissive.copy(teamColor);material.emissiveIntensity=.32;}
+          if(material.name==="Role_Accent"&&material.color&&material.emissive){material.color.copy(roleColor);material.emissive.copy(roleColor);material.emissiveIntensity=.18;}
         }
       });
       // Keep the original collision-free fallback hidden underneath the authored asset.
