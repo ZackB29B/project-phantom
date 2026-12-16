@@ -246,11 +246,24 @@ setInterval(() => {
     if (room.status !== "started") continue;
     const now = Date.now();
     if(room.mode==="SPIKE"&&room.spike?.planted){
+      if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser);if(!defuser?.alive){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
       if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;room.score.BRAVO=(room.score.BRAVO||0)+1;room.status="round_over";room.roundResult="DÉSAMORÇAGE — BRAVO";}
       else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
     }
     if(room.status==="round_over"){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});continue;}
     for (const bot of room.players.filter(p => p.bot && p.alive)) {
+      if(room.mode==="SPIKE"&&bot.team==="ALPHA"&&!room.spike?.planted){
+        const sites=[{x:-20,z:-4,site:"A"},{x:20,z:-4,site:"B"}];sites.sort((a,b)=>Math.hypot(a.x-bot.position.x,a.z-bot.position.z)-Math.hypot(b.x-bot.position.x,b.z-bot.position.z));const site=sites[0],dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
+        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.19;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.19;bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
+        else{room.spike={planted:true,site:site.site,plantAt:now,explodeAt:now+40000,defusing:false,defuseAt:0};for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
+        continue;
+      }
+      if(room.mode==="SPIKE"&&bot.team==="BRAVO"&&room.spike?.planted){
+        const site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4},dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
+        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.19;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.19;}
+        else if(!room.spike.defusing){room.spike.defusing=true;room.spike.defuseAt=now+5000;room.spike.defuser=bot.id;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
+        continue;
+      }
       const enemies = room.players.filter(p => p.team !== bot.team && p.alive);
       if (!enemies.length) continue;
       enemies.sort((a,b) => Math.hypot(a.position.x-bot.position.x,a.position.z-bot.position.z)-Math.hypot(b.position.x-bot.position.x,b.position.z-bot.position.z));
