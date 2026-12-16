@@ -278,7 +278,13 @@ function App() {
     };
     const onContext = (e: Event) => e.preventDefault();
     renderer.domElement.addEventListener("click", () => { if (!paused) renderer.domElement.requestPointerLock(); });
-    const onTouchLook=(event:Event)=>{const d=(event as CustomEvent<{dx:number;dy:number}>).detail;yaw-=d.dx*.004;pitch=Math.max(-1.35,Math.min(1.35,pitch-d.dy*.004));};
+    const onTouchLook=(event:Event)=>{
+      const d=(event as CustomEvent<{dx:number;dy:number}>).detail;
+      const binds=readBindings();
+      yaw-=d.dx*.0022*binds.sensitivity;
+      pitch+=d.dy*.0022*binds.sensitivity*(binds.invertY?1:-1);
+      pitch=Math.max(-1.35,Math.min(1.35,pitch));
+    };
     window.addEventListener("phantom-touch-look",onTouchLook);
     document.addEventListener("pointerlockchange", onLock);
     document.addEventListener("keydown", onKeyDown); document.addEventListener("keyup", onKeyUp);
@@ -360,8 +366,8 @@ function App() {
       {started && isTouchDevice && !paused && <div className="mobile-controls" onContextMenu={e=>e.preventDefault()}>
         <div className="look-zone" onPointerDown={e=>{touchLookRef.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=touchLookRef.current;if(p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;window.dispatchEvent(new CustomEvent("phantom-touch-look",{detail:{dx,dy}}));}} onPointerUp={()=>{touchLookRef.current.id=null;}}/>
         <div className="mobile-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();touchMoveRef.current={x:Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.34))),y:Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.34)))};}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();touchMoveRef.current={x:Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.34))),y:Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.34)))};}} onPointerUp={()=>touchMoveRef.current={x:0,y:0}} onPointerCancel={()=>touchMoveRef.current={x:0,y:0}}><span/></div>
-        <div className="mobile-action-stack"><button className="mobile-fire" onPointerDown={e=>{e.preventDefault();mobileFireHeldRef.current=true;mobileShootRef.current?.();}} onPointerUp={()=>mobileFireHeldRef.current=false} onPointerCancel={()=>mobileFireHeldRef.current=false}>TIR</button><button onPointerDown={e=>{e.preventDefault();mobileJumpRef.current=true;}} onPointerUp={()=>mobileJumpRef.current=false} onPointerCancel={()=>mobileJumpRef.current=false}>SAUT</button><button onPointerDown={e=>{e.preventDefault();mobileSprintRef.current=true;}} onPointerUp={()=>mobileSprintRef.current=false} onPointerCancel={()=>mobileSprintRef.current=false}>SPRINT</button><button onClick={()=>setWeapon(v=>["PH-9","VIPER","SPECTRE"][(["PH-9","VIPER","SPECTRE"].indexOf(v)+1)%3])}>ARME</button><button onClick={()=>{const e=new KeyboardEvent("keydown",{code:"KeyR"});document.dispatchEvent(e);}}>RECH.</button></div>
-        <div className="mobile-ability-row">{["C","E","X","F"].map(k=><button key={k} onClick={()=>document.dispatchEvent(new KeyboardEvent("keydown",{code:"Key"+k}))}>{k}</button>)}</div>
+        <div className="mobile-action-stack"><button className="mobile-fire" onPointerDown={e=>{e.preventDefault();mobileFireHeldRef.current=true;mobileShootRef.current?.();}} onPointerUp={()=>mobileFireHeldRef.current=false} onPointerCancel={()=>mobileFireHeldRef.current=false}>TIR</button><button onPointerDown={e=>{e.preventDefault();mobileJumpRef.current=true;}} onPointerUp={()=>mobileJumpRef.current=false} onPointerCancel={()=>mobileJumpRef.current=false}>SAUT</button><button onPointerDown={e=>{e.preventDefault();mobileSprintRef.current=true;}} onPointerUp={()=>mobileSprintRef.current=false} onPointerCancel={()=>mobileSprintRef.current=false}>SPRINT</button><button onClick={()=>setWeapon(v=>["PH-9","VIPER","SPECTRE"][(["PH-9","VIPER","SPECTRE"].indexOf(v)+1)%3])}>ARME</button><button onClick={()=>{const e=new KeyboardEvent("keydown",{code:readBindings().reload});document.dispatchEvent(e);}}>RECH.</button></div>
+        <div className="mobile-ability-row">{(["ability1","ability2","ability3","ability4"] as const).map(key=>{const code=readBindings()[key];return <button key={key} onClick={()=>document.dispatchEvent(new KeyboardEvent("keydown",{code}))}>{bindingLabel(code)}</button>;})}</div>
       </div>}
 
       {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">{challengeResult?"RÉSULTAT DU DÉFI":"SESSION EN PAUSE"}</div><h2>{challengeResult||"PAUSE"}</h2><p>{challengeResult?`${kills} éliminations — ${hits} impacts — ${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")} restantes`:"La zone d’entraînement t’attend."}</p><button className="enter-button" onClick={enter}>{challengeResult?"RECOMMENCER LE DÉFI":"REPRENDRE"} <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
