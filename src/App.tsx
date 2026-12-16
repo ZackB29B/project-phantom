@@ -171,8 +171,8 @@ function App() {
     if (!host) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#9bb7c4");
-    scene.fog = new THREE.Fog("#9bb7c4", 42, 125);
+    scene.background = new THREE.Color("#b7cbd4");
+    scene.fog = new THREE.Fog("#b7cbd4", 58, 155);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -182,10 +182,12 @@ function App() {
     renderer.shadowMap.enabled = !touchRenderMode;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
     host.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight("#e7f2ff", "#50515b", 2.0));
-    const sun = new THREE.DirectionalLight("#fff1d9", 2.4);
+    scene.add(new THREE.HemisphereLight("#e8f4ff", "#786b61", 2.45));
+    const sun = new THREE.DirectionalLight("#fff4df", 3.1);
     sun.position.set(-18, 30, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -194,9 +196,9 @@ function App() {
     const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
     const emissive = (color:string,intensity=1) => new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.36});
     const yard = mapName === "NEON YARD";
-    const concrete = mat(yard?"#586b77":"#a6a7a0"), dark = mat(yard?"#192d3c":"#263746"), red = mat(yard?"#ff8b3d":"#ff5364"), pale = mat(yard?"#d4d8d1":"#e8dfcb"), green = mat(yard?"#285b68":"#557c72");
-    const teal = mat(yard?"#36d9e8":"#27a6a1"), yellow = mat(yard?"#ff9b43":"#f2c45c"), blue = mat(yard?"#335b80":"#4f718f"), glass = new THREE.MeshStandardMaterial({color:"#83cbd0",metalness:.25,roughness:.22,transparent:true,opacity:.72});
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#354955":"#68746f",roughness:.96,metalness:.04}));
+    const concrete = mat(yard?"#667d89":"#c5b9a6"), dark = mat(yard?"#203746":"#344454"), red = mat(yard?"#ff914f":"#ef5966"), pale = mat(yard?"#e1dfd4":"#f0e5d0"), green = mat(yard?"#36717a":"#72917c");
+    const teal = mat(yard?"#39d8e8":"#36b9ad"), yellow = mat(yard?"#ffad54":"#f4c968"), blue = mat(yard?"#477fa4":"#6488a5"), glass = new THREE.MeshStandardMaterial({color:"#a4e0e5",metalness:.08,roughness:.28,transparent:true,opacity:.82});
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#52636a":"#a79d8d",roughness:.96,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
@@ -316,6 +318,50 @@ function App() {
       cylinder(-28,5.3,z,.055,10.6,dark);cylinder(28,5.3,z,.055,10.6,dark);
       const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,56,6),windowFrame);cable.rotation.z=Math.PI/2;cable.position.set(0,5.5,z);scene.add(cable);
       detailBox(0,4.65,z,3.6,1.25,.16,trimMat);
+    }
+
+
+    // Signature stylized architecture: chunky color-blocked facades, deep reveals and graphic rooflines.
+    const addFacade=(x:number,z:number,w:number,h:number,depth:number,base:THREE.Material,accent:THREE.Material,front:number)=>{
+      detailBox(x,h/2,z,w,h,depth,base);
+      detailBox(x,h+.16,z,w+.45,.32,depth+.35,dark);
+      detailBox(x,h*.68,z+front*(depth/2+.055),w*.92,.18,.12,accent);
+      detailBox(x-w*.48,h*.5,z+front*(depth/2+.07),.18,h*.88,.14,dark);
+      detailBox(x+w*.48,h*.5,z+front*(depth/2+.07),.18,h*.88,.14,dark);
+      const count=Math.max(2,Math.floor(w/3));
+      for(let j=0;j<count;j++){
+        const wx=x-w*.36+j*(w*.72/Math.max(1,count-1));
+        const frame=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.5,.18),dark);frame.position.set(wx,h*.48,z+front*(depth/2+.1));scene.add(frame);
+        const pane=new THREE.Mesh(new THREE.PlaneGeometry(.82,1.26),glass);pane.position.set(wx,h*.48,z+front*(depth/2+.2));pane.rotation.y=front===1?0:Math.PI;scene.add(pane);
+        detailBox(wx,h*.48-.83,z+front*(depth/2+.23),1.2,.12,.32,accent);
+      }
+    };
+    addFacade(-24,-19,10,7,7,facadeLight,teal,1);
+    addFacade(24,-20,10,8,7,facadeWarm,yellow,1);
+    addFacade(-25,13,9,6,6,facadeWarm,red,-1);
+    addFacade(25,13,9,6,6,facadeLight,blue,-1);
+    // Large graphic portals and painted wall panels establish strong map landmarks.
+    for(const [x,z,accent] of [[-8,-18,teal],[8,-18,yellow]] as [number,number,THREE.Material][]){
+      detailBox(x,2.7,z,5.4,5.4,.42,dark);
+      detailBox(x,2.65,z+.24,4.45,4.95,.12,accent);
+      detailBox(x,2.55,z+.34,3.65,4.35,.1,facadeLight);
+      detailBox(x,5.45,z+.3,6,.22,.55,pale);
+      detailBox(x-2.65,2.7,z+.32,.2,5.6,.6,accent);
+      detailBox(x+2.65,2.7,z+.32,.2,5.6,.6,accent);
+    }
+    // Painted pavement panels, curb blocks and bold site-zone graphics.
+    for(let i=0;i<12;i++){
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.8,.018,5.5),i%2?facadeLight:dark);
+      stripe.position.set(-25+i*4.55,.012,25);scene.add(stripe);
+    }
+    for(const [x,z,accent] of [[-20,-4,yellow],[20,-4,teal]] as [number,number,THREE.Material][]){
+      const pad=new THREE.Mesh(new THREE.CircleGeometry(3.2,6),accent);pad.rotation.x=-Math.PI/2;pad.position.set(x,.025,z);scene.add(pad);
+      const inner=new THREE.Mesh(new THREE.CircleGeometry(2.7,6),dark);inner.rotation.x=-Math.PI/2;inner.position.set(x,.04,z);scene.add(inner);
+      for(let k=0;k<6;k++){const a=k*Math.PI/3;detailBox(x+Math.cos(a)*3.65,.08,z+Math.sin(a)*3.65,.55,.12,.55,pale);}
+    }
+    // Soft local color bounce from signage; restrained emissive accents instead of neon everywhere.
+    for(const [x,z,color] of [[-18,-7,"#54d8ca"],[18,-10,"#ffc36d"],[-25,12,"#ff6b72"],[25,12,"#72b9e8"]] as [number,number,string][]){
+      const glow=new THREE.PointLight(color,.72,13);glow.position.set(x,3.2,z);scene.add(glow);
     }
 
     const remoteAvatars = new Map<string,THREE.Group>();
