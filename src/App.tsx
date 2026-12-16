@@ -330,6 +330,18 @@ function App() {
     const warmTrim=emissive(yard?"#ff9b43":"#f2b85c",.55);
     const windowFrame=mat("#263442",.48), facadeLight=mat(yard?"#82949a":"#d6cbb6"), facadeWarm=mat(yard?"#a16e4d":"#c88c61");
     const detailBox=(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material)=>box(x,y,z,sx,sy,sz,m);
+    // Beveled architectural masses catch highlights like purpose-built stylized game assets.
+    const architecturalBlock=(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material)=>{
+      const shape=new THREE.Shape();
+      const r=Math.min(.22,w*.035,h*.035);
+      shape.moveTo(-w/2+r,-h/2);shape.lineTo(w/2-r,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
+      shape.lineTo(w/2,h/2-r);shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
+      shape.lineTo(-w/2+r,h/2);shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
+      shape.lineTo(-w/2,-h/2+r);shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+      const geometry=new THREE.ExtrudeGeometry(shape,{depth:d-.18,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.09,bevelThickness:.09,curveSegments:3});
+      geometry.translate(0,0,-(d-.18)/2);
+      const mesh=new THREE.Mesh(geometry,m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+    };
     const addWindow=(x:number,y:number,z:number,w:number,h:number,front:1|-1,glow=false)=>{
       detailBox(x,y,z,w+.16,h+.16,.16,windowFrame);
       const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({color:yard?"#ffd18a":"#b9eced"}):glass);
@@ -389,9 +401,14 @@ function App() {
 
     // Signature stylized architecture: chunky color-blocked facades, deep reveals and graphic rooflines.
     const addFacade=(x:number,z:number,w:number,h:number,depth:number,base:THREE.Material,accent:THREE.Material,front:number)=>{
-      detailBox(x,h/2,z,w,h,depth,base);
-      detailBox(x,h+.16,z,w+.45,.32,depth+.35,dark);
-      detailBox(x,h*.68,z+front*(depth/2+.055),w*.92,.18,.12,accent);
+      architecturalBlock(x,h/2,z,w,h,depth,base);
+      // Heavy parapet, lower plinth and corner pilasters unify the building silhouette.
+      detailBox(x,h+.16,z,w+.5,.34,depth+.4,dark);
+      detailBox(x,.22,z,w+.18,.38,depth+.22,accent);
+      detailBox(x-w*.49,h*.5,z+front*(depth/2+.13),.24,h*.9,.22,dark);
+      detailBox(x+w*.49,h*.5,z+front*(depth/2+.13),.24,h*.9,.22,dark);
+      detailBox(x,h*.68,z+front*(depth/2+.055),w*.92,.2,.16,accent);
+      detailBox(x,h*.68-.2,z+front*(depth/2+.075),w*.88,.055,.18,pale);
       detailBox(x-w*.48,h*.5,z+front*(depth/2+.07),.18,h*.88,.14,dark);
       detailBox(x+w*.48,h*.5,z+front*(depth/2+.07),.18,h*.88,.14,dark);
       const count=Math.max(2,Math.floor(w/3));
