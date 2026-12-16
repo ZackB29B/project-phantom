@@ -525,7 +525,7 @@ function App() {
       addBox(crate,0,.72,0,1.7,1.44,1.35,wallShadow);
       for(const sx of [-1,1])for(const sz of [-1,1])addBox(crate,sx*.78,.72,sz*.62,.12,1.48,.12,metalEdge);
       for(let level=0;level<4;level++)addBox(crate,0,.22+level*.33,-.69,1.48,.045,.045,trimLight);
-      addBox(crate,0,1.48,0,1.82,.12,1.46,accentMaterial(yard));
+      addBox(crate,0,1.48,0,1.82,.12,1.46,(yard?teal:yellow));
     }
     // Painted lane graphics and objective pads.
     const paint=(x:number,z:number,w:number,d:number,color:string,opacity=1)=>{
