@@ -13,16 +13,17 @@ function bindingLabel(code:string) {
   const names:Record<string,string> = { Space:"ESPACE", ShiftLeft:"MAJ GAUCHE", ShiftRight:"MAJ DROITE", ControlLeft:"CTRL GAUCHE", AltLeft:"ALT GAUCHE", ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
   return names[code] || code.replace(/^Key/,"").replace(/^Digit/,"");
 }
+type KeyBinding = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "reload";
 function ControlsPanel({ onClose }: { onClose:()=>void }) {
   const [bindings,setBindings] = useState<PhantomBindings>(readBindings);
-  const [capture,setCapture] = useState<keyof PhantomBindings|null>(null);
+  const [capture,setCapture] = useState<KeyBinding|null>(null);
   useEffect(() => {
     if (!capture) return;
     const onKey = (e:KeyboardEvent) => {
       if (["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight"].includes(e.code)) return;
       e.preventDefault();
       const next = { ...bindings, [capture]:e.code };
-      const keys = ["forward","back","left","right","jump","sprint","reload"] as const;
+      const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","reload"];
       const duplicate = keys.some(k => k !== capture && next[k] === e.code);
       if (duplicate) { setCapture(null); return; }
       setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); setCapture(null);
@@ -189,8 +190,8 @@ function App() {
       } else setMessage("TIR MANQUÉ");
       window.setTimeout(() => setMessage(""), 650);
     };
-    const onMouseDown = (e: MouseEvent) => { if (e.button === 0) shoot(); if (e.button === 2) { scoped = true; camera.fov = 52; camera.updateProjectionMatrix(); } };
-    const onMouseUp = (e: MouseEvent) => { if (e.button === 2) { scoped = false; camera.fov = 76; camera.updateProjectionMatrix(); } };
+    const onMouseDown = (e: MouseEvent) => { const b=readBindings(); if (e.button===b.fire) shoot(); if (e.button===b.aim) { scoped=true; camera.fov=52; camera.updateProjectionMatrix(); } };
+    const onMouseUp = (e: MouseEvent) => { if (e.button===readBindings().aim) { scoped=false; camera.fov=76; camera.updateProjectionMatrix(); } };
     const onContext = (e: Event) => e.preventDefault();
     renderer.domElement.addEventListener("click", () => { if (!paused) renderer.domElement.requestPointerLock(); });
     document.addEventListener("pointerlockchange", onLock);
@@ -211,12 +212,13 @@ function App() {
       const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
       const move = new THREE.Vector3();
-      if (keys.has("KeyW") || keys.has("KeyZ")) move.add(forward);
-      if (keys.has("KeyS")) move.sub(forward);
-      if (keys.has("KeyD")) move.add(right);
-      if (keys.has("KeyA") || keys.has("KeyQ")) move.sub(right);
+      const binds=readBindings();
+      if (keys.has(binds.forward)) move.add(forward);
+      if (keys.has(binds.back)) move.sub(forward);
+      if (keys.has(binds.right)) move.add(right);
+      if (keys.has(binds.left)) move.sub(right);
       if (move.lengthSq()) {
-        move.normalize().multiplyScalar((keys.has("ShiftLeft") ? 8.5 : 5.2) * dt);
+        move.normalize().multiplyScalar((keys.has(binds.sprint) ? 8.5 : 5.2) * dt);
         camera.position.add(move);
       }
       camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29,29);
