@@ -307,3 +307,49 @@ body{overflow-x:hidden}
 .agent-select button:nth-child(5):before{clip-path:polygon(30% 0,70% 0,82% 21%,100% 42%,84% 57%,76% 100%,24% 100%,16% 57%,0 42%,18% 21%)}
 .agent-select button:nth-child(6):before{clip-path:polygon(38% 0,62% 0,80% 18%,82% 37%,100% 49%,86% 60%,78% 100%,22% 100%,14% 60%,0 49%,18% 37%,20% 18%)}
 @media(max-width:760px){.arsenal-grid .weapon-card{min-height:132px;padding:10px}.arsenal-grid .weapon-card:before{top:29px;height:42px}.arsenal-grid .weapon-card b{font-size:21px}}
+
+
+/* Tactical combat HUD — precision framing, clean hierarchy and readable panels */
+.game-stage{isolation:isolate;border-color:#a9c5d044;box-shadow:0 28px 90px #000b,0 0 0 1px #ff59680d,inset 0 0 0 1px #ffffff0a}
+.game-stage:after{content:"";position:absolute;z-index:8;inset:0;pointer-events:none;border:1px solid #ffffff0c;background:linear-gradient(90deg,#ffffff10 1px,transparent 1px) 0 0/34px 34px,linear-gradient(#ffffff0b 1px,transparent 1px) 0 0/34px 34px;mask-image:linear-gradient(90deg,#000 0%,transparent 18%,transparent 82%,#000 100%)}
+.top-overlay{padding:18px 22px;gap:12px;align-items:flex-start}
+.map-label,.round-label,.score-box{position:relative;min-width:132px;padding:10px 13px 11px;background:linear-gradient(135deg,#0b1722e8,#101b26c9);border:1px solid #d5e5ee24;border-top:2px solid #ff6470;box-shadow:0 8px 26px #0005;backdrop-filter:blur(7px)}
+.map-label:after,.round-label:after,.score-box:after{content:"";position:absolute;right:0;bottom:0;width:17px;height:17px;border-right:1px solid #ff6570;border-bottom:1px solid #ff6570;opacity:.8}
+.map-label small,.round-label span,.score-box small{font-size:7px;letter-spacing:1.7px;color:#ff8790}
+.map-label b{font-size:23px;line-height:1.05;letter-spacing:1.3px}
+.map-label span,.round-label small{font-size:7px;letter-spacing:1.2px;color:#b9c9d3}
+.round-label{min-width:150px;padding:9px 22px 10px;text-align:center;border-top-color:#57d6c6}
+.round-label span{color:#70e1d3}
+.round-label b{font:800 21px 'Barlow Condensed';letter-spacing:2px;color:#fff;text-shadow:0 0 18px #65d8ca55}
+.score-box{min-width:125px;border-top-color:#59d8c8}
+.score-box b{font:900 31px 'Barlow Condensed';line-height:1;color:#fff}
+.center-reticle{width:24px;height:24px;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 5px #0008)}
+.center-reticle:before,.center-reticle:after{width:2px;height:6px;left:11px;background:#f7ffff;box-shadow:0 0 5px #68e4d8}
+.center-reticle:before{top:0}.center-reticle:after{bottom:0}
+.center-reticle i,.center-reticle b{height:2px;width:6px;top:11px;background:#f7ffff;box-shadow:0 0 5px #68e4d8}
+.center-reticle i:first-child{left:0}.center-reticle b{right:0}
+.center-reticle em{position:absolute;left:10px;top:10px;width:4px;height:4px;border:1px solid #fff;background:#55d9cc;transform:rotate(45deg);box-shadow:0 0 7px #55d9cc}
+.left-stats,.right-stats{min-width:220px;gap:18px;padding:13px 17px 14px;background:linear-gradient(125deg,#0b1722ed,#101c28e8);border:1px solid #c8dce524;border-top:2px solid #58d8c7;box-shadow:0 12px 32px #0007;backdrop-filter:blur(8px);clip-path:polygon(0 0,100% 0,100% 84%,96% 100%,0 100%)}
+.right-stats{border-top-color:#ff6570;clip-path:polygon(0 0,100% 0,100% 100%,4% 100%,0 84%)}
+.left-stats .stat small,.right-stats .weapon-name small{font-size:7px;letter-spacing:1.8px;color:#9eb4c2}
+.left-stats .stat b,.right-stats .weapon-name b{font-size:29px;letter-spacing:1.8px}
+.left-stats .stat span,.right-stats .weapon-name span{font-size:7px;letter-spacing:1.5px;color:#75dccc}
+.right-stats .weapon-name span{color:#ff8790}
+.health{width:88px}
+.health div{font-size:8px;letter-spacing:1px;color:#b9c9d3}
+.health div b{font:800 17px 'Barlow Condensed';color:#fff}
+.health>i{height:6px;background:#263743;border:1px solid #ffffff20}
+.health em{background:linear-gradient(90deg,#39c6a9,#a4edcf);box-shadow:0 0 12px #42d5b477}
+.ammo b{font-size:42px}
+.bottom-hud{min-height:66px;padding:12px 18px;background:linear-gradient(180deg,#07111b00 0%,#07111bd9 34%,#07111bf5 100%);border-top:1px solid #ffffff1b;box-shadow:0 -10px 32px #0003}
+.bottom-hud:before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,#5bd8c9 20%,#ffffff30 50%,#ff6570 80%,transparent);opacity:.65}
+.hud-hint kbd{min-width:22px;text-align:center;padding:5px 7px;background:linear-gradient(145deg,#233746,#101e29);border:1px solid #9db8c52e;border-bottom-color:#ffffff50;border-radius:2px;box-shadow:inset 0 1px #ffffff13,0 2px 6px #0005}
+.hud-hint span{font-size:6px;letter-spacing:1.2px;color:#aabdc8}
+.ability-hud{display:flex;align-items:center;gap:5px}
+.ability-hud kbd{min-width:28px;height:27px;display:grid;place-items:center;padding:4px 7px;border:1px solid #57d8ca88;border-bottom:2px solid #57d8ca;background:linear-gradient(145deg,#1d454a,#10252e);font:800 9px Inter;color:#eafffb;box-shadow:0 3px 9px #0006,inset 0 1px #ffffff20}
+.ability-hud span{font-size:6px;letter-spacing:1.2px;color:#aabdc8;margin-left:4px}
+.hit-counter{padding:6px 9px;background:#0d1a25b8;border:1px solid #ffffff18;color:#b8cbd4}
+.hit-counter svg{color:#ff6874}
+@media(max-width:760px){
+ .top-overlay{padding:9px;gap:6px}.map-label,.round-label,.score-box{min-width:0;padding:7px 8px}.map-label b{font-size:16px}.map-label small,.round-label span,.score-box small{font-size:6px}.map-label span,.round-label small{font-size:6px}.round-label b{font-size:16px}.left-stats,.right-stats{min-width:0;padding:8px 9px;gap:8px}.left-stats .stat b,.right-stats .weapon-name b{font-size:19px}.health{width:56px}.bottom-hud{min-height:54px;padding:7px 8px;gap:5px}.ability-hud kbd{min-width:22px;height:23px;padding:3px 5px}.ability-hud span{display:none}.hud-hint kbd{font-size:6px;padding:4px}.hud-hint span{font-size:5px}.center-reticle{transform:translate(-50%,-50%) scale(.85)}
+}
