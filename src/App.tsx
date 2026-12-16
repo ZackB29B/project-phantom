@@ -136,9 +136,9 @@ function App() {
       try{
         const data=JSON.parse(event.data);
         if(data.type==="hello"){selfIdRef.current=data.id||"";socket.send(JSON.stringify({type:"profile",name:"OPÉRATEUR",agent,map:mapName}));}
-        if(data.type==="player_states"||data.type==="match_state"){networkPlayersRef.current=Array.isArray(data.players)?data.players:[];if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(typeof data.remaining==="number")setTimeLeft(data.remaining);}
+        if(data.type==="player_states"||data.type==="match_state"){networkPlayersRef.current=Array.isArray(data.players)?data.players:[];if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(typeof data.remaining==="number")setTimeLeft(data.remaining);const me=(data.players||[]).find((p:any)=>p.id===selfIdRef.current);if(me){setHealth(me.hp??100);if(me.alive===false)setMessage("ÉLIMINÉ — RÉAPPARITION EN COURS");}}
         if(data.type==="game_start"){selfIdRef.current=data.selfId||selfIdRef.current;const me=(data.players||[]).find((p:any)=>p.id===selfIdRef.current);if(me?.team)selfTeamRef.current=me.team;networkPlayersRef.current=data.players||[];if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});setTimeLeft(data.remaining||300);setStarted(true);setPaused(false);setMessage("MATCH EN LIGNE — ÉLIMINE L’ÉQUIPE ADVERSE");}
-        if(data.type==="combat_event"){if(data.event==="elimination")setKills(v=>v+1);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(data.event==="hit")setHits(v=>v+1);}
+        if(data.type==="combat_event"){if(data.event==="elimination"&&data.killer===selfIdRef.current)setKills(v=>v+1);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(data.event==="hit"&&data.shooter===selfIdRef.current)setHits(v=>v+1);}
         if(data.type==="connected")setMatchStatus("SERVEUR CONNECTÉ");
         if(data.type==="room_update")setMatchRoom(data.room);
         if(data.type==="error")setMatchError(data.message||"Erreur serveur");
@@ -498,7 +498,7 @@ dummies.forEach((d,i)=>{
 
   const sendMatch=(payload:Record<string,unknown>)=>{setMatchError("");if(matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({...payload,name:"OPÉRATEUR",agent,map:mapName}));else setMatchError("Serveur en cours de connexion. Réessaie dans un instant.");};
   return <main className={`game-shell ${isTouchDevice&&isPortrait?"mobile-landscape":""}`}>
-    <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>TACTICAL TRAINING // WEB ALPHA 0.2</small></span></div><div className="server-state"><i/> TRAINING SERVER <span>EU-WEST / SOLO</span></div></header>
+    <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>COMPETITIVE FPS // 5V5 ONLINE</small></span></div><div className="server-state"><i/> MATCH SERVER <span>EU-WEST / 5V5</span></div></header>
     <section className="game-stage">
       <div className="world" ref={hostRef}/>
       <div className="top-overlay"><div className="map-label"><small>CARTE // {mapName==="PHANTOM CITY"?"01":"02"}</small><b>{mapName}</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>CLASSIQUE // 5V5</span><b>{String(Math.floor(timeLeft/60)).padStart(2,"0")}:{String(timeLeft%60).padStart(2,"0")}</b><small>{teamScore.ally} — {teamScore.enemy} · SCORE ÉQUIPE</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
