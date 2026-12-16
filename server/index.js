@@ -80,7 +80,7 @@ function addToRoom(client, room, profile = {}) {
   const team = counts[0] <= counts[1] ? "ALPHA" : "BRAVO";
   room.players.push({ id: client.id, name: cleanName(profile.name || client.name),
     agent: String(profile.agent || "NYX").slice(0, 12), map: String(profile.map || "PHANTOM CITY").slice(0, 24),
-    team, bot: false, hp: 100, alive: true,
+    team, bot: false, hp: 100, ammo:25, alive: true, lastMoveAt:Date.now(),
     position: { x: team === "ALPHA" ? -4 : 4, y: 1.7, z: team === "ALPHA" ? 13 : -13, yaw: team === "ALPHA" ? 0 : Math.PI },
     lastShot: 0 });
   client.roomCode = room.code;
@@ -159,14 +159,18 @@ function handle(client, message) {
     const player = room?.players.find(p => p.id === client.id);
     if (!player) return;
     const finite = value => Number.isFinite(Number(value)) ? Number(value) : 0;
-    if (!player.alive) return;
-    player.position = { x: Math.max(-29,Math.min(29,finite(message.x))), y: Math.max(0,Math.min(8,finite(message.y))), z: Math.max(-25,Math.min(25,finite(message.z))), yaw: finite(message.yaw) };
+    if (!player.alive || room.status !== "started") return;
+    const now=Date.now(), elapsed=Math.min(250,Math.max(16,now-(player.lastMoveAt||now))), maxStep=elapsed/1000*10+.35;
+    let nx=Math.max(-29,Math.min(29,finite(message.x))), nz=Math.max(-25,Math.min(25,finite(message.z)));
+    const dx=nx-player.position.x,dz=nz-player.position.z,dist=Math.hypot(dx,dz);
+    if(dist>maxStep){nx=player.position.x+dx/dist*maxStep;nz=player.position.z+dz/dist*maxStep;}
+    player.position={x:nx,y:Math.max(0,Math.min(8,finite(message.y))),z:nz,yaw:finite(message.yaw)};player.lastMoveAt=now;
     return;
   }
   if (message.type === "fire" && client.roomCode) {
     const room=rooms.get(client.roomCode), shooter=room?.players.find(p=>p.id===client.id);
     if(!room||room.status!=="started"||!shooter?.alive)return;
-    const now=Date.now(); if(now-(shooter.lastShot||0)<120)return; shooter.lastShot=now;
+    const now=Date.now(); if(now-(shooter.lastShot||0)<120||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
     const yaw=Number(message.yaw)||0, dx=-Math.sin(yaw), dz=-Math.cos(yaw), ox=shooter.position.x, oz=shooter.position.z;
     let victim=null,best=65;
     for(const target of room.players){
@@ -182,6 +186,11 @@ function handle(client, message) {
         setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
       }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
     }
+    return;
+  }
+  if (message.type === "reload" && client.roomCode) {
+    const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id);
+    if(player?.alive&&room?.status==="started"&&player.ammo<25&&Date.now()-(player.lastReload||0)>900){player.ammo=25;player.lastReload=Date.now();send(client,"reload_complete",{ammo:25});}
     return;
   }
   if (message.type === "update_profile" && client.roomCode) {
