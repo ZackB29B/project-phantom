@@ -322,7 +322,7 @@ function App() {
     const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.34,.34),bumpMap:facadeTexture,bumpScale:.018,roughness:.82});
     const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.3,.3),bumpMap:facadeTexture,bumpScale:.016,roughness:.78});
     const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.38,.38),bumpMap:plasterMap,bumpScale:.012,roughness:.72});
-    const trimLight=new THREE.MeshStandardMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
+    const trimLight=new THREE.MeshPhysicalMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
     const metalEdge=new THREE.MeshStandardMaterial({color:"#71828a",roughness:.32,metalness:.64});
     const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#6ec7d0":"#8ecbd0",roughness:.18,metalness:.18,transparent:true,opacity:.88,clearcoat:.7});
