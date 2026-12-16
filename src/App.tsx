@@ -73,6 +73,7 @@ function App() {
   const [paused, setPaused] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [agent, setAgent] = useState("NYX");
+  const [mapName,setMapName] = useState("PHANTOM CITY");
   const weaponRef = useRef(weapon);
   const agentRef = useRef(agent);
   useEffect(() => { agentRef.current = agent; }, [agent]);
@@ -103,9 +104,10 @@ function App() {
     scene.add(sun);
 
     const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
-    const concrete = mat("#a6a7a0"), dark = mat("#263746"), red = mat("#ff5364"), pale = mat("#e8dfcb"), green = mat("#557c72");
-    const teal = mat("#27a6a1"), yellow = mat("#f2c45c"), blue = mat("#4f718f"), glass = new THREE.MeshStandardMaterial({color:"#83cbd0",metalness:.25,roughness:.22,transparent:true,opacity:.72});
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), mat("#777e78"));
+    const yard = mapName === "NEON YARD";
+    const concrete = mat(yard?"#586b77":"#a6a7a0"), dark = mat(yard?"#192d3c":"#263746"), red = mat(yard?"#ff8b3d":"#ff5364"), pale = mat(yard?"#d4d8d1":"#e8dfcb"), green = mat(yard?"#285b68":"#557c72");
+    const teal = mat(yard?"#36d9e8":"#27a6a1"), yellow = mat(yard?"#ff9b43":"#f2c45c"), blue = mat(yard?"#335b80":"#4f718f"), glass = new THREE.MeshStandardMaterial({color:"#83cbd0",metalness:.25,roughness:.22,transparent:true,opacity:.72});
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), mat(yard?"#435663":"#777e78"));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
@@ -142,6 +144,15 @@ function App() {
     box(-10, 1.1, 2, 4, 2.2, 2.4, dark); box(10, 1.1, -1, 4, 2.2, 2.4, dark);
     box(0, .85, -9, 6, 1.7, 2, concrete); box(-23, .9, 8, 4, 1.8, 3, green);
     box(23, .9, 7, 4, 1.8, 3, green); box(0, .7, 17, 7, 1.4, 2, dark);
+    if(yard){
+      // Alternate map dressing: stacked cargo blocks, gantry rails and luminous yard beacons.
+      for(const [x,z,c] of [[-21,-18,red],[-21,-12,blue],[21,-19,teal],[21,-13,yellow],[-7,19,blue],[7,19,red]] as [number,number,THREE.Material][]) {
+        box(x,1.35,z,6,2.7,2.8,c); box(x,2.74,z,6.1,.12,2.9,dark);
+        for(let stripe=-2;stripe<=2;stripe++) box(x+stripe*1.1,1.35,z+1.43,.07,2.1,.04,pale);
+      }
+      box(0,5.6,-22,35,.28,.35,teal); box(-17,3.8,-22,.3,3.5,.3,dark); box(17,3.8,-22,.3,3.5,.3,dark);
+      for(let i=0;i<5;i++){const beacon=new THREE.PointLight("#3ed9ef",2.5,9);beacon.position.set(-20+i*10,3,-2);scene.add(beacon);}
+    }
     // Industrial details and lane markings.
     for (let z = -22; z < 22; z += 7) {
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(.12, .02, 3.2), red);
@@ -295,7 +306,7 @@ function App() {
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [paused]);
+  }, [paused,mapName]);
 
   const enter = () => { setStarted(true); setPaused(false); setMessage("ZONE D'ENTRAÎNEMENT — ÉLIMINE LES CIBLES"); };
   const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
@@ -304,10 +315,10 @@ function App() {
     <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>TACTICAL TRAINING // WEB ALPHA 0.2</small></span></div><div className="server-state"><i/> TRAINING SERVER <span>EU-WEST / SOLO</span></div></header>
     <section className="game-stage">
       <div className="world" ref={hostRef}/>
-      <div className="top-overlay"><div className="map-label"><small>CARTE // 01</small><b>PHANTOM CITY</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>MODE</span><b>PHANTOM TRAINING</b><small>ÉLIMINATIONS ILLIMITÉES</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
+      <div className="top-overlay"><div className="map-label"><small>CARTE // {mapName==="PHANTOM CITY"?"01":"02"}</small><b>{mapName}</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>MODE</span><b>PHANTOM TRAINING</b><small>ÉLIMINATIONS ILLIMITÉES</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
       <div className="center-reticle"><i/><b/><i/></div>
       {message && <div className="game-message">{message}</div>}
-      {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.3</div><h1>CHOISIS TON<br/><span>PROTOCOLE.</span></h1><p>Trois opérateurs expérimentaux. Un terrain d'entraînement tactique.</p><div className="agent-select"><button className={agent==="NYX"?"selected":""} onClick={()=>setAgent("NYX")}><b>NYX</b><small>CONTRÔLE // VOILE & BARRIÈRE</small></button><button className={agent==="PULSE"?"selected":""} onClick={()=>setAgent("PULSE")}><b>PULSE</b><small>INFO // SCAN & ÉCLAT</small></button><button className={agent==="KAIRO"?"selected":""} onClick={()=>setAgent("KAIRO")}><b>KAIRO</b><small>DUELLISTE // MOBILITÉ</small></button></div><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> CARTE PHANTOM CITY</div></div></div>}
+      {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.3</div><h1>CHOISIS TON<br/><span>PROTOCOLE.</span></h1><p>Trois opérateurs expérimentaux. Un terrain d'entraînement tactique.</p><div className="map-select"><button className={mapName==="PHANTOM CITY"?"selected":""} onClick={()=>setMapName("PHANTOM CITY")}><b>01 // PHANTOM CITY</b><small>QUARTIER URBAIN</small></button><button className={mapName==="NEON YARD"?"selected":""} onClick={()=>setMapName("NEON YARD")}><b>02 // NEON YARD</b><small>ZONE INDUSTRIELLE</small></button></div><div className="agent-select"><button className={agent==="NYX"?"selected":""} onClick={()=>setAgent("NYX")}><b>NYX</b><small>CONTRÔLE // VOILE & BARRIÈRE</small></button><button className={agent==="PULSE"?"selected":""} onClick={()=>setAgent("PULSE")}><b>PULSE</b><small>INFO // SCAN & ÉCLAT</small></button><button className={agent==="KAIRO"?"selected":""} onClick={()=>setAgent("KAIRO")}><b>KAIRO</b><small>DUELLISTE // MOBILITÉ</small></button></div><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> 2 CARTES</div></div></div>}
       {started && !locked && !paused && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
       {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">SESSION EN PAUSE</div><h2>PAUSE</h2><p>La zone d'entraînement t'attend.</p><button className="enter-button" onClick={enter}>REPRENDRE <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
