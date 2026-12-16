@@ -67,7 +67,8 @@ function App() {
   const [kills, setKills] = useState(0);
   const [message, setMessage] = useState("CLIQUE SUR ENTRER DANS L'ARÈNE");
   const [weapon, setWeapon] = useState("VIPER");
-  const [paused, setPaused] = useState(false);\n  const [showControls, setShowControls] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [showControls, setShowControls] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
