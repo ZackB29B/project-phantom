@@ -302,7 +302,23 @@ function App() {
       const abilityKeys=[binds.ability1,binds.ability2,binds.ability3,binds.ability4];
       const abilityIndex=abilityKeys.indexOf(e.code);
       if(abilityIndex>=0 && !e.repeat && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
-        if(abilityIndex===0){ const who=agentRef.current; const color=who==="NYX"?"#9b73ff":who==="VANTA"?"#344252":who==="RIFT"?"#e28cff":who==="ORACLE"?"#55e4c7":"#37d5c6"; const pulse=new THREE.Mesh(new THREE.SphereGeometry(who==="VANTA"?2.8:1.2,16,12),new THREE.MeshBasicMaterial({color,transparent:true,opacity:who==="VANTA"?.3:.45,wireframe:who!=="VANTA"})); pulse.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(5)); pulse.position.y=1.5; scene.add(pulse); window.setTimeout(()=>{scene.remove(pulse);pulse.geometry.dispose();(pulse.material as THREE.Material).dispose();},who==="VANTA"?2600:900); setMessage(({NYX:"VOILE PHASIQUE",PULSE:"IMPULSION DE SCAN",KAIRO:"MARQUE DE CHASSE",VANTA:"NUAGE FANTÔME",RIFT:"BALISE DE RÉSONANCE",ORACLE:"PULSE DE PROTECTION"} as Record<string,string>)[who]||"CAPACITÉ ACTIVÉE"); }
+        if(abilityIndex===0){
+          const who=agentRef.current;
+          const color=who==="NYX"?"#9b73ff":who==="VANTA"?"#344252":who==="RIFT"?"#e28cff":who==="ORACLE"?"#55e4c7":"#37d5c6";
+          const origin=camera.position.clone().add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(5));origin.y=.12;
+          const fx=new THREE.Group();scene.add(fx);
+          const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,1),new THREE.MeshBasicMaterial({color,wireframe:true,transparent:true,opacity:.95}));core.position.copy(origin);core.position.y=1.5;fx.add(core);
+          const rings:THREE.Mesh[]=[];
+          for(let n=0;n<4;n++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8+n*.22,.035,7,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false}));ring.position.copy(origin);ring.position.y=.12+n*.13;ring.rotation.x=Math.PI/2;fx.add(ring);rings.push(ring);}
+          const particles:THREE.Mesh[]=[];
+          const geo=new THREE.SphereGeometry(.065,6,5);
+          for(let n=0;n<38;n++){const p=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));const angle=Math.random()*Math.PI*2,r=Math.random()*1.1;p.position.set(origin.x+Math.cos(angle)*r,origin.y+.2+Math.random()*1.8,origin.z+Math.sin(angle)*r);p.userData.velocity=new THREE.Vector3(Math.cos(angle)*(.5+Math.random()*2),Math.random()*1.5,Math.sin(angle)*(.5+Math.random()*2));fx.add(p);particles.push(p);}
+          const light=new THREE.PointLight(color,10,12);light.position.copy(origin);light.position.y=1.5;fx.add(light);
+          setMessage(({NYX:"VOILE PHASIQUE",PULSE:"IMPULSION DE SCAN",KAIRO:"MARQUE DE CHASSE",VANTA:"NUAGE FANTÔME",RIFT:"BALISE DE RÉSONANCE",ORACLE:"PULSE DE PROTECTION"} as Record<string,string>)[who]||"CAPACITÉ ACTIVÉE");
+          const start=performance.now(),duration=who==="VANTA"?2600:1500;
+          const animate=(time:number)=>{const t=Math.min(1,(time-start)/duration);core.rotation.x+=.035;core.rotation.y+=.045;core.scale.setScalar(1+t*1.8);(core.material as THREE.MeshBasicMaterial).opacity=1-t;rings.forEach((r,i)=>{r.scale.setScalar(.6+t*(who==="VANTA"?3.5:6)+i*.12);r.rotation.z+=.012*(i%2?1:-1);(r.material as THREE.MeshBasicMaterial).opacity=(1-t)*.85;});particles.forEach(p=>{p.position.addScaledVector(p.userData.velocity as THREE.Vector3,1/60);(p.material as THREE.MeshBasicMaterial).opacity=1-t;});light.intensity=(1-t)*10;if(t<1)requestAnimationFrame(animate);else{scene.remove(fx);fx.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;for(const x of Array.isArray(m)?m:[m])x.dispose();}});}};
+          requestAnimationFrame(animate);
+        }
         else if(abilityIndex===1){
           const who=agentRef.current;
           const tint=who==="ORACLE"?"#55e4c7":who==="VANTA"?"#526779":who==="NYX"?"#a58aff":who==="RIFT"?"#e28cff":"#b7f4ff";
@@ -341,8 +357,29 @@ function App() {
           };
           requestAnimationFrame(animateAbility);
         }
-        else if(abilityIndex===2){camera.position.add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(agentRef.current==="KAIRO"?7:4));setMessage(agentRef.current==="KAIRO"?"RUPTURE":"DÉPLACEMENT PHASÉ");}
-        else {const wall=new THREE.Mesh(new THREE.BoxGeometry(5,2.8,.35),new THREE.MeshStandardMaterial({color:agentRef.current==="NYX"?"#9473ff":"#38c8bf",transparent:true,opacity:.58,roughness:.25}));wall.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4));wall.position.y=1.4;wall.rotation.y=yaw;scene.add(wall);window.setTimeout(()=>{scene.remove(wall);wall.geometry.dispose();(wall.material as THREE.Material).dispose();},3500);setMessage("COUVERTURE DÉPLOYÉE");}
+        else if(abilityIndex===2){
+          const who=agentRef.current,origin=camera.position.clone(),forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+          const fx=new THREE.Group();scene.add(fx);
+          const color=who==="KAIRO"?"#ffbd68":"#55d9e8";
+          for(let n=0;n<9;n++){const streak=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,1.4+Math.random()*1.8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false}));streak.position.copy(origin).add(new THREE.Vector3((Math.random()-.5)*1.5,(Math.random()-.5)*1.5,-Math.random()*1.5));streak.rotation.y=yaw;fx.add(streak);}
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(.65,.055,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));ring.position.copy(origin);ring.position.y=.15;ring.rotation.x=Math.PI/2;fx.add(ring);
+          const distance=who==="KAIRO"?7:4;camera.position.add(forward.clone().multiplyScalar(distance));
+          const start=performance.now();
+          const animate=(time:number)=>{const t=Math.min(1,(time-start)/520);ring.scale.setScalar(1+t*3.5);(ring.material as THREE.MeshBasicMaterial).opacity=1-t;fx.children.forEach((o,i)=>{if(o!==ring){o.position.addScaledVector(forward,-.12);(o as THREE.Mesh).scale.x=Math.max(.01,1-t);((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity=1-t;}});if(t<1)requestAnimationFrame(animate);else{scene.remove(fx);fx.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;for(const x of Array.isArray(m)?m:[m])x.dispose();}});}};
+          requestAnimationFrame(animate);setMessage(who==="KAIRO"?"RUPTURE":"DÉPLACEMENT PHASÉ");
+        }
+        else {
+          const who=agentRef.current,color=who==="NYX"?"#9473ff":"#38c8bf";
+          const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+          const center=camera.position.clone().add(forward.clone().multiplyScalar(4));center.y=1.4;
+          const fx=new THREE.Group();scene.add(fx);
+          const wall=new THREE.Mesh(new THREE.BoxGeometry(5,2.8,.22),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));wall.position.copy(center);wall.rotation.y=yaw;fx.add(wall);
+          const frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(5,2.8,.24)),new THREE.LineBasicMaterial({color,transparent:true,opacity:1}));frame.position.copy(center);frame.rotation.y=yaw;fx.add(frame);
+          const scan=new THREE.Mesh(new THREE.PlaneGeometry(5,2.8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));scan.position.copy(center);scan.rotation.y=yaw;scan.position.z+=.01;fx.add(scan);
+          const start=performance.now(),duration=3500;
+          const animate=(time:number)=>{const t=Math.min(1,(time-start)/duration);wall.scale.y=.05+.95*Math.min(1,t*5);(wall.material as THREE.MeshBasicMaterial).opacity=.48*(1-t*.55);(frame.material as THREE.LineBasicMaterial).opacity=1-t*.65;scan.position.y=center.y-1.3+(t%1)*2.6;scan.material.opacity=.2*(1-t*.5);if(t<1)requestAnimationFrame(animate);else{scene.remove(fx);fx.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();const m=o.material;for(const x of Array.isArray(m)?m:[m])x.dispose();}});}};
+          requestAnimationFrame(animate);setMessage("COUVERTURE DÉPLOYÉE");
+        }
         window.setTimeout(()=>setMessage(""),1000);
       }
       if(e.code==="KeyG"&&!e.repeat&&matchRoomRef.current?.status==="started"&&modeNameRef.current==="SPIKE"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"spike_interact",x:camera.position.x,z:camera.position.z}));setMessage("INTERACTION SPIKE…");}
