@@ -75,6 +75,7 @@ function addToRoom(client, room, profile = {}) {
     name: cleanName(profile.name || client.name),
     agent: String(profile.agent || "NYX").slice(0, 12),
     map: String(profile.map || "PHANTOM CITY").slice(0, 24),
+    position: { x: 0, y: 0, z: 13, yaw: 0 },
   });
   client.roomCode = room.code;
   client.name = cleanName(profile.name || client.name);
@@ -145,6 +146,21 @@ function handle(client, message) {
     for (const p of room.players) send(clients.get(p.id), "game_start", { room: roomSnapshot(room) });
     return;
   }
+  if (message.type === "player_state" && client.roomCode) {
+    const room = rooms.get(client.roomCode);
+    const player = room?.players.find(p => p.id === client.id);
+    if (!player) return;
+    const finite = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+    player.position = {
+      x: Math.max(-29, Math.min(29, finite(message.x))),
+      y: Math.max(0, Math.min(8, finite(message.y))),
+      z: Math.max(-25, Math.min(25, finite(message.z))),
+      yaw: finite(message.yaw),
+    };
+    const players = room.players.map(p => ({ id: p.id, name: p.name, agent: p.agent, position: p.position }));
+    for (const p of room.players) send(clients.get(p.id), "player_states", { players });
+    return;
+  }
   if (message.type === "update_profile" && client.roomCode) {
     const room = rooms.get(client.roomCode);
     const player = room?.players.find(p => p.id === client.id);
@@ -169,7 +185,7 @@ wss.on("connection", socket => {
     clients.delete(client.id);
   });
   socket.on("error", () => {});
-  send(socket, "hello", { maxParty: MAX_PARTY });
+  send(socket, "hello", { id: client.id, maxParty: MAX_PARTY });
 });
 
 server.listen(PORT, "0.0.0.0", () => {
