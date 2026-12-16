@@ -285,6 +285,7 @@ function App() {
         const target = hit.object.userData.target as TargetDummy | undefined;
         if (target) {
           const headshot = Boolean(hit.object.userData.head);
+          if(modeName==="TIR DE PRÉCISION" && !headshot){setMessage("TÊTE UNIQUEMENT");window.setTimeout(()=>setMessage(""),650);return;}
           const damage=weaponRef.current==="PH-9"?(headshot?100:38):weaponRef.current==="SPECTRE"?(headshot?200:78):(headshot?145:34);
           target.userData.hp -= damage;
           setHits(v => v + 1);
