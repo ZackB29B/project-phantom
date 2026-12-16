@@ -425,10 +425,44 @@ function App() {
     const makeDummy = (x:number,z:number,team:"ALLY"|"ENEMY",index:number) => {
       const group=new THREE.Group() as TargetDummy;
       group.position.set(x,0,z);group.userData.hp=100;group.userData.homeX=x;group.userData.homeZ=z;group.userData.phase=Math.random()*6;group.userData.team=team;group.userData.nextShot=performance.now()+900+index*300;group.userData.nextAbility=performance.now()+4000+index*700;
-      const suit=mat(team==="ALLY"?"#29b9b0":"#e64b58",.58);
-      const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),suit);torso.position.y=1.25;torso.castShadow=true;torso.userData.target=group;group.add(torso);
-      const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),team==="ALLY"?teal:pale);head.position.y=2.05;head.castShadow=true;head.userData.target=group;head.userData.head=true;group.add(head);
-      const legs=new THREE.Mesh(new THREE.BoxGeometry(.65,.25,.38),targetDark);legs.position.y=.22;group.add(legs);
+      const suit=mat(team==="ALLY"?"#245c60":"#643744",.58);
+      const armorLight=mat(team==="ALLY"?"#4a8c86":"#a34e58",.5), trim=emissive(team==="ALLY"?"#36d9cf":"#ff6875",.65);
+      const fabric=mat("#354454",.92), graphite=mat("#1d2934",.7), visor=new THREE.MeshStandardMaterial({color:team==="ALLY"?"#9affef":"#ffc0c5",emissive:team==="ALLY"?"#1b8c81":"#a52d42",emissiveIntensity:.3,metalness:.38,roughness:.2});
+      const part=(geometry:THREE.BufferGeometry,material:THREE.Material,px:number,py:number,pz:number,rx=0,ry=0,rz=0,hit=false,headHit=false)=>{
+        const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,py,pz);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;
+        if(hit)mesh.userData.target=group;if(headHit){mesh.userData.target=group;mesh.userData.head=true;}group.add(mesh);return mesh;
+      };
+      // Original tactical operator silhouette: layered chest, hard shoulder plates and field gear.
+      part(new THREE.CapsuleGeometry(.29,.64,5,10),fabric,0,1.18,0,0,0,0,true);
+      part(new THREE.BoxGeometry(.62,.54,.34),suit,0,1.35,-.015,0,0,0,true);
+      part(new THREE.BoxGeometry(.48,.22,.37),armorLight,0,1.55,-.035);
+      part(new THREE.BoxGeometry(.34,.3,.055),trim,0,1.34,-.215);
+      part(new THREE.BoxGeometry(.52,.12,.34),graphite,0,.91,0);
+      part(new THREE.BoxGeometry(.5,.12,.36),armorLight,0,.79,0);
+      part(new THREE.BoxGeometry(.42,.52,.2),graphite,0,1.27,.25);
+      part(new THREE.BoxGeometry(.34,.32,.12),armorLight,0,1.34,.37);
+      for(const side of [-1,1]){
+        part(new THREE.SphereGeometry(.19,10,8),armorLight,side*.37,1.52,0,0,0,side*.12);
+        part(new THREE.CapsuleGeometry(.105,.43,4,8),fabric,side*.38,1.13,0,0,0,side*.12);
+        part(new THREE.BoxGeometry(.19,.2,.24),suit,side*.38,1.4,-.01,0,0,side*.12);
+        part(new THREE.CapsuleGeometry(.105,.43,4,8),graphite,side*.16,.43,0);
+        part(new THREE.BoxGeometry(.22,.15,.34),suit,side*.16,.16,-.035);
+        part(new THREE.BoxGeometry(.13,.12,.12),trim,side*.16,.69,-.04);
+        part(new THREE.BoxGeometry(.12,.12,.08),graphite,side*.16,.96,-.2);
+        part(new THREE.BoxGeometry(.19,.16,.22),graphite,side*.39,.82,-.02);
+      }
+      // Helmet, brow and a bright horizontal visor keep the head readable at distance.
+      part(new THREE.SphereGeometry(.255,16,12),graphite,0,2.02,0);
+      part(new THREE.SphereGeometry(.22,16,10,0,Math.PI*2,0,Math.PI*.56),armorLight,0,2.08,0);
+      part(new THREE.BoxGeometry(.37,.105,.09),graphite,0,2.08,-.205);
+      part(new THREE.BoxGeometry(.32,.105,.035),visor,0,2.025,-.247,0,0,0,true,true);
+      part(new THREE.BoxGeometry(.13,.12,.13),trim,0,1.88,-.08);
+      for(const side of [-1,1])part(new THREE.CylinderGeometry(.075,.075,.09,10),armorLight,side*.25,2.02,0,0,0,Math.PI/2);
+      part(new THREE.BoxGeometry(.08,.38,.035),trim,.25,1.32,-.205);
+      part(new THREE.BoxGeometry(.14,.11,.08),trim,-.22,1.02,-.21);
+      // A compact sidearm and foregrip make the operator silhouette feel combat-ready.
+      part(new THREE.BoxGeometry(.13,.13,.48),graphite,.34,1.05,-.27,.12);
+      part(new THREE.BoxGeometry(.16,.06,.22),metalEdge,.34,1.15,-.48);
       scene.add(group);dummies.push(group);
     };
     [[-8,17],[-16,19],[0,20],[8,17]].forEach(([x,z],i)=>makeDummy(x,z,"ALLY",i));
