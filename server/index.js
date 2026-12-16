@@ -176,7 +176,7 @@ function handle(client, message) {
         victim.hp=0;victim.alive=false;room.score[shooter.team]=(room.score[shooter.team]||0)+1;
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,score:room.score});
         setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
-      }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,hp:victim.hp});
+      }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
     }
     return;
   }
