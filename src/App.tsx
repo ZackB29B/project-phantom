@@ -109,9 +109,10 @@ function App() {
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+    const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.25 : 1.7));
     renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !touchRenderMode;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
@@ -286,10 +287,17 @@ function App() {
 
     const resize = () => {
       if (!host) return;
-      camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix();
-      renderer.setSize(host.clientWidth, host.clientHeight);
+      const width = Math.max(1, host.clientWidth);
+      const height = Math.max(1, host.clientHeight);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDeviceRef.current ? 1.25 : 1.7));
+      renderer.setSize(width, height, false);
     };
     window.addEventListener("resize", resize);
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(host);
+    resize();
     const clock = new THREE.Clock();
     const animate = () => {
       raf = requestAnimationFrame(animate);
@@ -325,7 +333,7 @@ function App() {
     animate();
 
     return () => {
-      cancelAnimationFrame(raf); window.removeEventListener("resize",resize); window.removeEventListener("phantom-touch-look",onTouchLook); mobileShootRef.current=null;
+      cancelAnimationFrame(raf); resizeObserver?.disconnect(); window.removeEventListener("resize",resize); window.removeEventListener("phantom-touch-look",onTouchLook); mobileShootRef.current=null;
       document.removeEventListener("pointerlockchange",onLock); document.removeEventListener("keydown",onKeyDown);
       document.removeEventListener("keyup",onKeyUp); document.removeEventListener("mousemove",onMouseMove);
       document.removeEventListener("mousedown",onMouseDown); document.removeEventListener("mouseup",onMouseUp); document.removeEventListener("wheel",onWheel);
