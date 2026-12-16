@@ -155,14 +155,29 @@ function handle(client, message) {
     const player = room?.players.find(p => p.id === client.id);
     if (!player) return;
     const finite = value => Number.isFinite(Number(value)) ? Number(value) : 0;
-    player.position = {
-      x: Math.max(-29, Math.min(29, finite(message.x))),
-      y: Math.max(0, Math.min(8, finite(message.y))),
-      z: Math.max(-25, Math.min(25, finite(message.z))),
-      yaw: finite(message.yaw),
-    };
-    const players = room.players.map(p => ({ id: p.id, name: p.name, agent: p.agent, position: p.position }));
-    for (const p of room.players) send(clients.get(p.id), "player_states", { players });
+    if (!player.alive) return;
+    player.position = { x: Math.max(-29,Math.min(29,finite(message.x))), y: Math.max(0,Math.min(8,finite(message.y))), z: Math.max(-25,Math.min(25,finite(message.z))), yaw: finite(message.yaw) };
+    return;
+  }
+  if (message.type === "fire" && client.roomCode) {
+    const room=rooms.get(client.roomCode), shooter=room?.players.find(p=>p.id===client.id);
+    if(!room||room.status!=="started"||!shooter?.alive)return;
+    const now=Date.now(); if(now-(shooter.lastShot||0)<120)return; shooter.lastShot=now;
+    const yaw=Number(message.yaw)||0, dx=-Math.sin(yaw), dz=-Math.cos(yaw), ox=shooter.position.x, oz=shooter.position.z;
+    let victim=null,best=65;
+    for(const target of room.players){
+      if(!target.alive||target.team===shooter.team||target.id===shooter.id)continue;
+      const tx=target.position.x-ox,tz=target.position.z-oz,along=tx*dx+tz*dz,side=Math.abs(tx*dz-tz*dx);
+      if(along>0&&along<best&&side<(target.bot?1.05:.8)){best=along;victim=target;}
+    }
+    if(victim){
+      victim.hp-=Number(message.weapon)===3?100:Number(message.weapon)===1?28:34;
+      if(victim.hp<=0){
+        victim.hp=0;victim.alive=false;room.score[shooter.team]=(room.score[shooter.team]||0)+1;
+        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,score:room.score});
+        setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
+      }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,hp:victim.hp});
+    }
     return;
   }
   if (message.type === "update_profile" && client.roomCode) {
