@@ -252,35 +252,58 @@ setInterval(() => {
       else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
     }
     if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
+    const alivePlayers = room.players.filter(p => p.alive);
+    const distance2D = (a,b) => Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z);
+    const moveToward = (bot, target, amount) => {
+      const dx=target.position.x-bot.position.x,dz=target.position.z-bot.position.z,dist=Math.hypot(dx,dz)||1;
+      bot.position.x+=dx/dist*amount;bot.position.z+=dz/dist*amount;
+      return {dx,dz,dist};
+    };
     for (const bot of room.players.filter(p => p.bot && p.alive)) {
+      // Objective decisions take priority over ordinary combat.
       if(room.mode==="SPIKE"&&bot.team==="ALPHA"&&!room.spike?.planted){
-        const sites=[{x:-20,z:-4,site:"A"},{x:20,z:-4,site:"B"}];sites.sort((a,b)=>Math.hypot(a.x-bot.position.x,a.z-bot.position.z)-Math.hypot(b.x-bot.position.x,b.z-bot.position.z));const site=sites[0],dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
-        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.19;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.19;bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
+        const sites=[{x:-20,z:-4,site:"A"},{x:20,z:-4,site:"B"}];
+        sites.sort((a,b)=>Math.hypot(a.x-bot.position.x,a.z-bot.position.z)-Math.hypot(b.x-bot.position.x,b.z-bot.position.z));
+        const site=sites[0],dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
+        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.15;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.15;bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
         else{room.spike={planted:true,site:site.site,plantAt:now,explodeAt:now+40000,defusing:false,defuseAt:0};for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
         continue;
       }
       if(room.mode==="SPIKE"&&bot.team==="BRAVO"&&room.spike?.planted){
         const site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4},dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
-        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.19;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.19;}
+        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.15;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.15;bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
         else if(!room.spike.defusing){room.spike.defusing=true;room.spike.defuseAt=now+5000;room.spike.defuser=bot.id;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
         continue;
       }
-      const enemies = room.players.filter(p => p.team !== bot.team && p.alive);
-      if (!enemies.length) continue;
-      enemies.sort((a,b) => Math.hypot(a.position.x-bot.position.x,a.position.z-bot.position.z)-Math.hypot(b.position.x-bot.position.x,b.position.z-bot.position.z));
-      const target = enemies[0], dx = target.position.x-bot.position.x, dz = target.position.z-bot.position.z, dist = Math.hypot(dx,dz) || 1;
-      if (dist > 10) { bot.position.x += dx/dist*.16; bot.position.z += dz/dist*.16; }
-      if (dist > 12 && now > (bot.nextAbility || 0)) { bot.position.x += dx/dist*2.4; bot.position.z += dz/dist*2.4; bot.nextAbility = now + 9000; }
-      bot.position.x = Math.max(-28,Math.min(28,bot.position.x)); bot.position.z = Math.max(-24,Math.min(24,bot.position.z)); bot.position.yaw = Math.atan2(-dx,-dz);
-      if (dist < 32 && now > bot.lastShot) {
-        bot.lastShot = now + 900 + Math.random()*700;
-        if (Math.random() < (dist < 12 ? .62 : .34)) {
-          target.hp -= 8;
-          if (target.hp <= 0) {
-            target.hp = 0; target.alive = false; room.score[bot.team] = (room.score[bot.team] || 0) + 1;
-            for (const p of room.players) if (!p.bot) send(clients.get(p.id), "combat_event", { event:"elimination", target:target.id, killer:bot.id, score:room.score });
-            setTimeout(() => { if (room.status !== "started") return; target.hp=100; target.alive=true; target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI}; }, 3000);
-          }
+      const enemies=alivePlayers.filter(p=>p.team!==bot.team);
+      if(!enemies.length)continue;
+      // Prefer vulnerable opponents, but avoid abandoning a nearby fight for a distant target.
+      enemies.sort((a,b)=>{
+        const score=p=>distance2D(bot,p)+(p.hp??100)*.035-(p.id===bot.lastTarget?2:0);
+        return score(a)-score(b);
+      });
+      const target=enemies[0],{dx,dz,dist}=moveToward(bot,target,0);
+      bot.lastTarget=target.id;
+      const desired=dist>17?1:dist<7?-1:0;
+      const strafe=Math.sin(now/850+(Number(bot.id.slice(-2).charCodeAt?.(0))||0))*.055;
+      if(desired>0){bot.position.x+=dx/(dist||1)*.13;bot.position.z+=dz/(dist||1)*.13;}
+      else if(desired<0){bot.position.x-=dx/(dist||1)*.09;bot.position.z-=dz/(dist||1)*.09;}
+      bot.position.x+=(-dz/(dist||1))*strafe;bot.position.z+=(dx/(dist||1))*strafe;
+      if(dist>19&&now>(bot.nextAbility||0)){
+        bot.position.x+=dx/(dist||1)*1.25;bot.position.z+=dz/(dist||1)*1.25;bot.nextAbility=now+9500+Math.random()*2500;
+      }
+      bot.position.x=Math.max(-28,Math.min(28,bot.position.x));bot.position.z=Math.max(-24,Math.min(24,bot.position.z));
+      bot.position.yaw=Math.atan2(-dx,-dz);
+      if(dist<38&&now>(bot.lastShot||0)){
+        bot.lastShot=now+720+Math.random()*520;
+        const accuracy=Math.max(.16,Math.min(.72,.76-dist*.014));
+        if(Math.random()<accuracy){
+          target.hp-=dist<10?12:dist<22?9:6;
+          if(target.hp<=0){
+            target.hp=0;target.alive=false;room.score[bot.team]=(room.score[bot.team]||0)+1;
+            for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:target.id,killer:bot.id,shooter:bot.id,score:room.score});
+            setTimeout(()=>{if(room.status!=="started")return;target.hp=100;target.alive=true;target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI};},3000);
+          } else if(!target.bot) send(clients.get(target.id),"combat_event",{event:"bot_hit",target:target.id,shooter:bot.id,hp:target.hp});
         }
       }
     }
