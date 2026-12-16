@@ -1123,6 +1123,30 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
             part(new THREE.SphereGeometry(.09,10,8),roleMaterial,0,2.28,0);
             part(new THREE.BoxGeometry(.18,.3,.1),roleMaterial,0,1.72,.12);
           }
+          // Clean graphic tactical kit: harness, chest modules, belt pouches and readable leg armor.
+          const strapMat=new THREE.MeshStandardMaterial({color:"#17232d",roughness:.88});
+          const buckleMat=new THREE.MeshStandardMaterial({color:"#9aa9a9",metalness:.58,roughness:.34});
+          const softRole=new THREE.MeshStandardMaterial({color:roleColor,emissive:roleColor,emissiveIntensity:.12,roughness:.64});
+          part(new THREE.BoxGeometry(.095,.58,.055),strapMat,-.205,1.32,-.225,0,0,-.34);
+          part(new THREE.BoxGeometry(.095,.58,.055),strapMat,.205,1.32,-.225,0,0,.34);
+          part(new THREE.BoxGeometry(.14,.12,.045),buckleMat,0,1.42,-.27);
+          for(let pouch=0;pouch<3;pouch++){
+            const px=(pouch-1)*.19;
+            part(new THREE.BoxGeometry(.15,.19,.12),graphite,px,.99,-.245);
+            part(new THREE.BoxGeometry(.12,.035,.025),softRole,px,1.065,-.313);
+            part(new THREE.BoxGeometry(.035,.045,.025),buckleMat,px,.94,-.314);
+          }
+          for(const side of [-1,1]){
+            part(new THREE.BoxGeometry(.13,.25,.13),armorLight,side*.23,.47,-.145,0,0,side*.08);
+            part(new THREE.BoxGeometry(.16,.12,.2),graphite,side*.23,.34,-.16);
+            part(new THREE.BoxGeometry(.19,.12,.25),armorLight,side*.16,.12,-.12);
+            part(new THREE.BoxGeometry(.11,.055,.04),softRole,side*.16,.18,-.25);
+          }
+          // Distinctive backpack profile and compact radio aerial.
+          part(new THREE.BoxGeometry(.3,.4,.18),graphite,0,1.32,.39);
+          part(new THREE.BoxGeometry(.24,.2,.08),armorLight,0,1.42,.51);
+          part(new THREE.CylinderGeometry(.018,.018,.34,6),buckleMat,.19,1.68,.43,0,0,-.12);
+          part(new THREE.SphereGeometry(.045,8,6),softRole,.19,1.86,.43);
           // Team ID stripe stays separate from the operator's signature color.
           part(new THREE.BoxGeometry(.08,.38,.035),trim,.25,1.32,-.205);
           part(new THREE.BoxGeometry(.14,.11,.08),roleMaterial,-.22,1.02,-.21);
