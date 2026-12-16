@@ -279,3 +279,31 @@ body{overflow-x:hidden}
 .ability-hud kbd{min-width:30px;text-align:center;padding:7px 9px;background:linear-gradient(145deg,#173b43,#10252e);border-color:#50cfc3;color:#e6fffb;box-shadow:inset 0 1px #ffffff22,0 3px 10px #0005}
 .center-reticle i,.center-reticle b{filter:drop-shadow(0 0 3px #000)}
 @media(max-width:760px){.agent-select button{min-height:94px;padding:11px 9px}.agent-select button:before{width:70px;height:88px}.agent-select button b{font-size:21px}.map-select button{min-height:78px}.bottom-hud{padding:8px 9px}}
+
+
+/* Arsenal cards: original weapon silhouettes and clear loadout selection */
+.arsenal-grid{gap:12px}
+.arsenal-grid .weapon-card{position:relative;isolation:isolate;overflow:hidden;min-height:154px;justify-content:flex-end;gap:7px;padding:13px 14px 12px;background:linear-gradient(145deg,#26394a 0%,#172330 62%,#0d151e 100%);border:1px solid #ffffff20;border-bottom:2px solid #ffffff2a;box-shadow:inset 0 1px #ffffff12,0 8px 20px #0003;transition:transform .18s,border-color .18s,box-shadow .18s}
+.arsenal-grid .weapon-card:before{content:"";position:absolute;z-index:-1;left:8%;right:5%;top:26px;height:53px;opacity:.72;background:linear-gradient(180deg,#dce7e9,#8397a4 48%,#344957 51%,#17232d);clip-path:polygon(0 35%,10% 35%,12% 18%,45% 18%,48% 0,58% 0,60% 19%,82% 19%,86% 30%,100% 30%,100% 49%,82% 49%,78% 68%,60% 68%,59% 100%,49% 100%,47% 68%,28% 68%,24% 54%,8% 54%,7% 45%,0 45%);filter:drop-shadow(0 8px 5px #000b);transform:scaleX(.96);transition:transform .2s,filter .2s}
+.arsenal-grid .weapon-card:after{content:"";position:absolute;z-index:-1;left:13%;right:14%;top:48px;height:3px;background:linear-gradient(90deg,#ff6975,#ffcf82,#55d8ca);opacity:.75;box-shadow:0 0 12px #63d7cf66}
+.arsenal-grid .weapon-card-index{position:absolute;top:11px;left:13px;font:800 7px Inter;letter-spacing:1.2px;color:#8fa4b4;font-style:normal}
+.arsenal-grid .weapon-card b{font:900 24px 'Barlow Condensed';letter-spacing:1.8px;text-shadow:0 3px 12px #000b}
+.arsenal-grid .weapon-card small{font-size:7px;letter-spacing:1px;color:#c0ccd5}
+.arsenal-grid .weapon-card-state{position:absolute;right:11px;top:11px;font:800 7px Inter;letter-spacing:.8px;color:#9badba}
+.arsenal-grid .weapon-card:hover{transform:translateY(-3px);border-color:#7fd8d0;box-shadow:0 12px 28px #0006,inset 0 0 24px #62d7ce0d}
+.arsenal-grid .weapon-card:hover:before{transform:translateY(-3px) scale(1.03);filter:drop-shadow(0 11px 8px #000b)}
+.arsenal-grid .weapon-card.selected{border-color:#ff6570;border-bottom:3px solid #ff5968;background:linear-gradient(145deg,#392c3a,#172330 72%);box-shadow:inset 0 0 0 1px #ff657055,0 8px 25px #0006}
+.arsenal-grid .weapon-card.selected .weapon-card-state{color:#ff8790}
+.arsenal-grid .weapon-card-1:before{clip-path:polygon(0 38%,12% 38%,15% 23%,46% 23%,49% 8%,60% 8%,62% 24%,87% 24%,91% 36%,100% 36%,100% 51%,84% 51%,78% 67%,60% 67%,58% 100%,49% 100%,47% 67%,27% 67%,22% 55%,9% 55%,7% 47%,0 47%)}
+.arsenal-grid .weapon-card-2:before{clip-path:polygon(0 40%,8% 40%,11% 22%,55% 22%,59% 8%,66% 8%,68% 23%,94% 23%,100% 34%,100% 50%,83% 50%,78% 69%,59% 69%,57% 100%,48% 100%,46% 69%,23% 69%,20% 54%,7% 54%)}
+.arsenal-grid .weapon-card-3:before{left:2%;right:1%;height:43px;top:32px;clip-path:polygon(0 42%,22% 42%,25% 28%,48% 28%,50% 0,73% 0,76% 29%,96% 29%,100% 40%,100% 53%,82% 53%,78% 76%,63% 76%,61% 100%,55% 100%,54% 76%,27% 76%,22% 60%,0 60%)}
+.arsenal-grid .weapon-card-4:before{left:12%;right:8%;height:48px;top:29px;clip-path:polygon(0 36%,15% 36%,18% 18%,44% 18%,47% 0,57% 0,59% 20%,87% 20%,92% 34%,100% 34%,100% 52%,78% 52%,73% 69%,57% 69%,56% 100%,47% 100%,45% 69%,27% 69%,23% 54%,9% 54%)}
+.arsenal-grid .weapon-card-5:before{left:1%;right:1%;height:45px;top:30px;clip-path:polygon(0 42%,25% 42%,28% 28%,58% 28%,61% 0,73% 0,76% 29%,96% 29%,100% 40%,100% 54%,83% 54%,79% 74%,62% 74%,60% 100%,54% 100%,53% 74%,29% 74%,25% 58%,0 58%)}
+.arsenal-grid .weapon-card-6:before{left:5%;right:4%;height:56px;top:25px;clip-path:polygon(0 35%,12% 35%,15% 12%,51% 12%,55% 0,69% 0,72% 20%,94% 20%,100% 34%,100% 56%,82% 56%,76% 77%,59% 77%,57% 100%,44% 100%,42% 76%,24% 76%,19% 59%,7% 59%)}
+.agent-select button:nth-child(1):before{clip-path:polygon(35% 0,67% 5%,83% 23%,100% 34%,89% 51%,85% 100%,14% 100%,10% 51%,0 34%,18% 22%);border-radius:18px 18px 4px 4px}
+.agent-select button:nth-child(2):before{clip-path:polygon(27% 0,73% 0,83% 16%,92% 28%,100% 47%,83% 52%,83% 100%,17% 100%,17% 52%,0 47%,8% 28%,18% 16%)}
+.agent-select button:nth-child(3):before{clip-path:polygon(40% 0,60% 0,73% 13%,76% 28%,100% 38%,87% 54%,80% 100%,20% 100%,13% 54%,0 38%,24% 28%,27% 13%)}
+.agent-select button:nth-child(4):before{clip-path:polygon(23% 0,77% 0,89% 16%,100% 36%,82% 49%,90% 100%,10% 100%,18% 49%,0 36%,11% 16%);border-radius:8px 8px 2px 2px}
+.agent-select button:nth-child(5):before{clip-path:polygon(30% 0,70% 0,82% 21%,100% 42%,84% 57%,76% 100%,24% 100%,16% 57%,0 42%,18% 21%)}
+.agent-select button:nth-child(6):before{clip-path:polygon(38% 0,62% 0,80% 18%,82% 37%,100% 49%,86% 60%,78% 100%,22% 100%,14% 60%,0 49%,18% 37%,20% 18%)}
+@media(max-width:760px){.arsenal-grid .weapon-card{min-height:132px;padding:10px}.arsenal-grid .weapon-card:before{top:29px;height:42px}.arsenal-grid .weapon-card b{font-size:21px}}
