@@ -395,6 +395,7 @@ dummies.forEach((d,i)=>{
     const formation=(i-1.5)*3,tx=THREE.MathUtils.clamp(camera.position.x+formation,-26,26),tz=THREE.MathUtils.clamp(camera.position.z+7+(i%2)*2,-22,24);
     d.position.x+=(tx-d.position.x)*Math.min(1,dt*.7);d.position.z+=(tz-d.position.z)*Math.min(1,dt*.7);d.rotation.y=Math.atan2(camera.position.x-d.position.x,camera.position.z-d.position.z);
     if(now>(d.userData.nextAbility||0)){d.userData.nextAbility=now+10000;const pulse=new THREE.PointLight("#36d9e8",4,4);pulse.position.copy(d.position).add(new THREE.Vector3(0,1.5,0));scene.add(pulse);window.setTimeout(()=>scene.remove(pulse),280);}
+    if(now>(d.userData.nextShot||0)){d.userData.nextShot=now+1400+Math.random()*800;const foes=dummies.filter(bot=>bot.visible&&bot.userData.team==="ENEMY");let foe:TargetDummy|undefined;let best=Infinity;for(const bot of foes){const distance=d.position.distanceTo(bot.position);if(distance<best){best=distance;foe=bot;}}if(foe&&best<30){foe.userData.hp-=22;if(foe.userData.hp<=0){foe.visible=false;setTeamScore(v=>({...v,ally:v.ally+1}));window.setTimeout(()=>{foe!.userData.hp=100;foe!.visible=true;foe!.position.set(foe!.userData.homeX||0,0,foe!.userData.homeZ||-20);},5000);}}}
   }
 });
       const onlinePlayers=networkPlayersRef.current.filter(p=>p.id!==selfIdRef.current);
