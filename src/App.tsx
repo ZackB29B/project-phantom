@@ -68,6 +68,8 @@ function App() {
   const [matchRoom,setMatchRoom]=useState<{code:string;status:string;players:{id:string;name:string;agent:string;map:string;leader:boolean}[]}|null>(null);
   const [joinCode,setJoinCode]=useState("");
   const [matchError,setMatchError]=useState("");
+  const selfIdRef=useRef("");
+  const networkPlayersRef=useRef<Array<{id:string;name:string;agent:string;position:{x:number;y:number;z:number;yaw:number}}>>([]);
   const joystickPointerRef=useRef<number|null>(null);
 
   const [isPortrait,setIsPortrait] = useState(false);
@@ -116,7 +118,8 @@ function App() {
     socket.onmessage=(event)=>{
       try{
         const data=JSON.parse(event.data);
-        if(data.type==="hello")socket.send(JSON.stringify({type:"profile",name:"OPÉRATEUR",agent,map:mapName}));
+        if(data.type==="hello"){selfIdRef.current=data.id||"";socket.send(JSON.stringify({type:"profile",name:"OPÉRATEUR",agent,map:mapName}));}
+        if(data.type==="player_states")networkPlayersRef.current=Array.isArray(data.players)?data.players:[];
         if(data.type==="connected")setMatchStatus("SERVEUR CONNECTÉ");
         if(data.type==="room_update")setMatchRoom(data.room);
         if(data.type==="error")setMatchError(data.message||"Erreur serveur");
@@ -213,6 +216,7 @@ function App() {
       box(x, 3, -3, 2.4, .18, 2.4, red);
     }
 
+    const remoteAvatars = new Map<string,THREE.Group>();
     const dummies: TargetDummy[] = [];
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
     const makeDummy = (x: number, z: number, scale = 1) => {
@@ -248,7 +252,7 @@ function App() {
     setIsTouchDevice(touchDeviceRef.current);
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
-    let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0;
+    let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0;
     const onLock = () => setLocked(document.pointerLockElement === renderer.domElement);
     const onKeyDown = (e: KeyboardEvent) => {
       keys.add(e.code);
@@ -364,6 +368,25 @@ function App() {
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
       if(touchDeviceRef.current&&mobileFireHeldRef.current&&performance.now()-lastShotAt>180){lastShotAt=performance.now();shoot();}
       dummies.forEach((d,i) => { if (d.visible) { const t=performance.now()*.00045+(d.userData.phase||0); d.position.x=(d.userData.homeX||0)+Math.sin(t)*((d.userData.patrol||1.5)); d.position.z=(d.userData.homeZ||0)+Math.cos(t*.72)*.75; d.rotation.y=Math.sin(t+i)*.12; } });
+      const onlinePlayers=networkPlayersRef.current.filter(p=>p.id!==selfIdRef.current);
+      const onlineIds=new Set(onlinePlayers.map(p=>p.id));
+      for(const [id,avatar] of remoteAvatars){if(!onlineIds.has(id)){scene.remove(avatar);remoteAvatars.delete(id);}}
+      for(const player of onlinePlayers){
+        let avatar=remoteAvatars.get(player.id);
+        if(!avatar){
+          avatar=new THREE.Group();
+          const suit=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.78,4,8),new THREE.MeshStandardMaterial({color:player.agent==="NYX"?"#8b70d8":player.agent==="PULSE"?"#36bdb5":"#e58b54",roughness:.72}));
+          suit.position.y=1.15;avatar.add(suit);
+          const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,14,12),new THREE.MeshStandardMaterial({color:"#dce6e8",roughness:.45}));
+          helmet.position.y=2.05;avatar.add(helmet);scene.add(avatar);remoteAvatars.set(player.id,avatar);
+        }
+        const pos=player.position||{x:0,y:0,z:13,yaw:0};
+        avatar.position.set(pos.x,0,pos.z);avatar.rotation.y=pos.yaw;
+      }
+      if(matchSocket?.readyState===WebSocket.OPEN&&matchRoom&&performance.now()-lastNetworkSend>50){
+        lastNetworkSend=performance.now();
+        matchSocket.send(JSON.stringify({type:"player_state",x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw}));
+      }
       renderer.render(scene,camera);
     };
     animate();
@@ -378,7 +401,7 @@ function App() {
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [paused,mapName,modeName]);
+  }, [paused,mapName,modeName,matchSocket,matchRoom?.code]);
 
   const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);} setTimeLeft(modeName==="MATCH À MORT"?180:90); setStarted(true); setPaused(false); setMessage(modeName==="MATCH À MORT"?"FAIS 25 ÉLIMINATIONS EN 3 MINUTES":modeName==="TIR DE PRÉCISION"?"8 ÉLIMINATIONS — VISE LA TÊTE":"ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
