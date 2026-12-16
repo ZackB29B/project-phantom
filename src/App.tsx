@@ -86,6 +86,7 @@ function App() {
   const [ammo, setAmmo] = useState(25);
   const [hits, setHits] = useState(0);
   const [kills, setKills] = useState(0);
+  const killCountRef = useRef(0);
   const [timeLeft,setTimeLeft] = useState(90);
   const [challengeResult,setChallengeResult] = useState<"VICTOIRE"|"TEMPS ÉCOULÉ"|null>(null);
   const [message, setMessage] = useState("CLIQUE SUR ENTRER DANS L'ARÈNE");
@@ -295,7 +296,7 @@ function App() {
           setHits(v => v + 1);
           setMessage(headshot ? `HEADSHOT  +${damage}` : `IMPACT  +${damage}`);
           if (target.userData.hp <= 0) {
-            target.visible = false; setKills(v => { const next=v+1; const goal=modeName==="MATCH À MORT"?25:modeName==="TIR DE PRÉCISION"?8:modeName==="RUÉE"?15:12; if(modeName==="ESCALADE" && next%3===0) setWeapon(current=>current==="PH-9"?"VIPER":current==="VIPER"?"SPECTRE":"PH-9"); if(next>=goal){setChallengeResult("VICTOIRE");setPaused(true);document.exitPointerLock();} return next; });
+            target.visible = false; killCountRef.current += 1; const nextKill=killCountRef.current; if(modeName==="ESCALADE" && nextKill%3===0) setWeapon(current=>current==="PH-9"?"VIPER":current==="VIPER"?"SPECTRE":"PH-9"); setKills(v=>v+1); const goal=modeName==="MATCH À MORT"?25:modeName==="TIR DE PRÉCISION"?8:modeName==="RUÉE"?15:12; if(nextKill>=goal){setChallengeResult("VICTOIRE");setPaused(true);document.exitPointerLock();}
             window.setTimeout(() => { target.userData.hp = 100; target.visible = true; }, 1800);
           }
         } else setMessage("IMPACT");
@@ -405,7 +406,7 @@ function App() {
 
   const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);} setTimeLeft(modeName==="MATCH À MORT"?180:modeName==="RUÉE"?60:90); setStarted(true); setPaused(false); setMessage(modeName==="MATCH À MORT"?"FAIS 25 ÉLIMINATIONS EN 3 MINUTES":modeName==="TIR DE PRÉCISION"?"8 ÉLIMINATIONS — TÊTE UNIQUEMENT":modeName==="RUÉE"?"15 ÉLIMINATIONS EN 60 SECONDES":modeName==="ESCALADE"?"CHANGE D'ARME TOUTES LES 3 ÉLIMINATIONS":"ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
-  const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
+  const reset = () => { setHealth(100); setAmmo(25); setHits(0); killCountRef.current=0; setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
 
   const sendMatch=(payload:Record<string,unknown>)=>{setMatchError("");if(matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({...payload,name:"OPÉRATEUR",agent,map:mapName}));else setMatchError("Serveur en cours de connexion. Réessaie dans un instant.");};
   return <main className={`game-shell ${isTouchDevice&&isPortrait?"mobile-landscape":""}`}>
