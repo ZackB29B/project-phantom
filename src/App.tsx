@@ -800,14 +800,58 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
         let avatar=remoteAvatars.get(player.id);
         if(!avatar){
           avatar=new THREE.Group();
-          const suit=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.78,4,8),new THREE.MeshStandardMaterial({color:player.team==="ALPHA"?"#31cdbb":"#ff5968",roughness:.72}));
-          suit.position.y=1.15;avatar.add(suit);
-          const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,14,12),new THREE.MeshStandardMaterial({color:"#dce6e8",roughness:.45}));
-          helmet.position.y=2.05;avatar.add(helmet);scene.add(avatar);remoteAvatars.set(player.id,avatar);
+          const alpha=player.team==="ALPHA";
+          const teamColor=alpha?"#31cdbb":"#ff5968";
+          const armor=new THREE.MeshStandardMaterial({color:alpha?"#244c52":"#542d39",roughness:.7,metalness:.16});
+          const armorLight=new THREE.MeshStandardMaterial({color:alpha?"#4a7775":"#8c4650",roughness:.58,metalness:.18});
+          const graphite=new THREE.MeshStandardMaterial({color:"#202a35",roughness:.82,metalness:.08});
+          const fabric=new THREE.MeshStandardMaterial({color:"#354354",roughness:.94});
+          const trim=new THREE.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.42,roughness:.38});
+          const visor=new THREE.MeshStandardMaterial({color:alpha?"#8ce9df":"#ffabb0",emissive:teamColor,emissiveIntensity:.18,metalness:.42,roughness:.2});
+          const skin=new THREE.MeshStandardMaterial({color:"#c99c7d",roughness:.86});
+          const part=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
+            const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;avatar!.add(mesh);return mesh;
+          };
+          // Distinct shoulder-to-hip silhouette with layered armor instead of a single capsule.
+          part(new THREE.CapsuleGeometry(.29,.64,5,10),fabric,0,1.18,0);
+          part(new THREE.BoxGeometry(.62,.54,.34),armor,0,1.35,-.015);
+          part(new THREE.BoxGeometry(.48,.22,.37),armorLight,0,1.55,-.035);
+          part(new THREE.BoxGeometry(.34,.3,.055),trim,0,1.34,-.215);
+          part(new THREE.BoxGeometry(.25,.09,.045),graphite,0,1.34,-.25);
+          part(new THREE.BoxGeometry(.52,.12,.34),graphite,0,.91,0);
+          part(new THREE.BoxGeometry(.5,.12,.36),armorLight,0,.79,0);
+          // Utility pack and shoulder plates create readable side and rear profiles.
+          part(new THREE.BoxGeometry(.42,.52,.2),graphite,0,1.27,.25);
+          part(new THREE.BoxGeometry(.34,.32,.12),armorLight,0,1.34,.37);
+          for(const side of [-1,1]){
+            part(new THREE.SphereGeometry(.19,10,8),armorLight,side*.37,1.52,0,0,0,side*.12);
+            part(new THREE.CapsuleGeometry(.105,.43,4,8),fabric,side*.38,1.13,0,0,0,side*.12);
+            part(new THREE.BoxGeometry(.19,.2,.24),armor,side*.38,1.4,-.01,0,0,side*.12);
+            part(new THREE.CapsuleGeometry(.105,.43,4,8),graphite,side*.16,.43,0);
+            part(new THREE.BoxGeometry(.22,.15,.34),armor,side*.16,.16,-.035);
+            part(new THREE.BoxGeometry(.13,.12,.12),trim,side*.16,.69,-.04);
+            part(new THREE.BoxGeometry(.12,.12,.08),graphite,side*.16,.96,-.2);
+          }
+          // Helmet, brow, panoramic visor and side comms.
+          part(new THREE.SphereGeometry(.255,16,12),graphite,0,2.02,0);
+          part(new THREE.SphereGeometry(.22,16,10,0,Math.PI*2,0,Math.PI*.56),armorLight,0,2.08,0);
+          part(new THREE.BoxGeometry(.37,.105,.09),graphite,0,2.08,-.205);
+          part(new THREE.BoxGeometry(.32,.105,.035),visor,0,2.025,-.247);
+          part(new THREE.BoxGeometry(.13,.12,.13),trim,0,1.88,-.08);
+          for(const side of [-1,1])part(new THREE.CylinderGeometry(.075,.075,.09,10),armorLight,side*.25,2.02,0,0,0,Math.PI/2);
+          part(new THREE.BoxGeometry(.09,.24,.1),skin,0,1.78,-.01);
+          // Team ID stripe and small equipment panels remain legible at gameplay distance.
+          part(new THREE.BoxGeometry(.08,.38,.035),trim,.25,1.32,-.205);
+          part(new THREE.BoxGeometry(.14,.11,.08),trim,-.22,1.02,-.21);
+          avatar.userData.phase=Math.random()*Math.PI*2;
+          avatar.userData.legs=avatar.children.filter((_,i)=>i===14||i===15);
+          scene.add(avatar);remoteAvatars.set(player.id,avatar);
         }
         const pos=player.position||{x:0,y:0,z:13,yaw:0};
         avatar.visible=player.alive!==false;
         avatar.position.lerp(new THREE.Vector3(pos.x,0,pos.z),.38);avatar.rotation.y=THREE.MathUtils.lerp(avatar.rotation.y,pos.yaw,.38);
+        const stride=Math.sin(performance.now()*.009+(avatar.userData.phase||0))*.045;
+        avatar.position.y=player.alive===false?0:Math.abs(stride)*.35;
       }
       if(matchSocketRef.current?.readyState===WebSocket.OPEN&&matchRoomRef.current?.status==="started"&&performance.now()-lastNetworkSend>50){
         lastNetworkSend=performance.now();
