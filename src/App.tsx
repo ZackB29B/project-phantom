@@ -200,7 +200,7 @@ function App() {
       ctx.fillStyle=kind==="asphalt"?"#858585":"#bdbdbd";ctx.fillRect(0,0,512,512);
       let seed=kind==="asphalt"?731:419;
       const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-      for(let i=0;i<kind==="asphalt"?18000:9500;i++){
+      for(let i=0;i<(kind==="asphalt"?18000:9500);i++){
         const v=Math.floor((rand()-.5)*(kind==="asphalt"?76:42)+128);
         ctx.fillStyle=`rgba(${v},${v},${v},${kind==="asphalt"?.22:.16})`;
         const size=kind==="asphalt"?.5+rand()*2:1+rand()*3;
