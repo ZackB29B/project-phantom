@@ -180,7 +180,7 @@ function App() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.25 : 1.7));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = !touchRenderMode;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;\n    renderer.info.autoReset = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -190,10 +190,33 @@ function App() {
     const sun = new THREE.DirectionalLight("#fff4df", 3.1);
     sun.position.set(-18, 30, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(touchRenderMode?1024:2048, touchRenderMode?1024:2048);\n    sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;\n    sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
 
-    const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
+    // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
+    const makeSurfaceMap=(kind:"plaster"|"asphalt")=>{
+      const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+      const ctx=canvas.getContext("2d")!;
+      ctx.fillStyle=kind==="asphalt"?"#858585":"#bdbdbd";ctx.fillRect(0,0,512,512);
+      let seed=kind==="asphalt"?731:419;
+      const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+      for(let i=0;i<kind==="asphalt"?18000:9500;i++){
+        const v=Math.floor((rand()-.5)*(kind==="asphalt"?76:42)+128);
+        ctx.fillStyle=`rgba(${v},${v},${v},${kind==="asphalt"?.22:.16})`;
+        const size=kind==="asphalt"?.5+rand()*2:1+rand()*3;
+        ctx.fillRect(rand()*512,rand()*512,size,size);
+      }
+      if(kind==="asphalt"){
+        for(let i=0;i<34;i++){ctx.strokeStyle="rgba(35,39,42,.12)";ctx.lineWidth=1+rand()*2;ctx.beginPath();const x=rand()*512,y=rand()*512;ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*70,y+(rand()-.5)*70);ctx.stroke();}
+      }else{
+        for(let i=0;i<22;i++){ctx.fillStyle="rgba(255,255,255,.07)";ctx.fillRect(0,rand()*512,512,1+rand()*5);}
+      }
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(kind==="asphalt"?5:1.5,kind==="asphalt"?5:1.5);
+      texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
+    };
+    const plasterMap=makeSurfaceMap("plaster"), asphaltMap=makeSurfaceMap("asphalt");
+    const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, bumpMap:plasterMap, bumpScale:.035 });
     const emissive = (color:string,intensity=1) => new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.36});
     const yard = mapName === "NEON YARD";
     const concrete = mat(yard?"#667d89":"#c5b9a6"), dark = mat(yard?"#203746":"#344454"), red = mat(yard?"#ff914f":"#ef5966"), pale = mat(yard?"#e1dfd4":"#f0e5d0"), green = mat(yard?"#36717a":"#72917c");
@@ -234,7 +257,7 @@ function App() {
       }
       scene.add(cloud);
     }
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#52636a":"#a79d8d",roughness:.96,metalness:0}));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#68777b":"#b2a895",map:asphaltMap,bumpMap:asphaltMap,bumpScale:.075,roughness:.98,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
