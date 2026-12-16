@@ -228,7 +228,7 @@ function startMatch(room) {
     while (count < TEAM_SIZE) {
       const index = count++;
       room.players.push({ id: "bot-" + randomUUID(), name: (team === "ALPHA" ? "PHANTOM-" : "HOSTILE-") + count,
-        agent: ["NYX", "PULSE", "KAIRO"][index % 3], map: room.players[0]?.map || "PHANTOM CITY", team, bot: true, hp: 100, alive: true,
+        agent: ["NYX", "PULSE", "KAIRO", "VANTA", "RIFT", "ORACLE"][(index + (team === "BRAVO" ? 3 : 0)) % 6], map: room.players[0]?.map || "PHANTOM CITY", team, bot: true, hp: 100, alive: true,
         lastShot: Date.now() + 1000 + index * 300, nextAbility: Date.now() + 5000 + index * 900,
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
