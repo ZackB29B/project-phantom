@@ -865,6 +865,33 @@ function App() {
     };
     const weaponModels={ "PH-9":makeWeapon("PH-9",yellow), "VIPER":makeWeapon("VIPER",red), "SPECTRE":makeWeapon("SPECTRE",teal), "MANTIS":makeWeapon("MANTIS",green), "LONGSHOT":makeWeapon("LONGSHOT",blue), "BASTION":makeWeapon("BASTION",yellow) };
     weaponModels.VIPER.visible=true;
+    // Load the authored first-person rifle as the hero weapon while keeping the
+    // procedural six-weapon set as a reliable fallback.
+    const weaponAccents:Record<string,string>={"PH-9":"#f4c85d","VIPER":"#ff6875","SPECTRE":"#53c9f0","MANTIS":"#77e0a4","LONGSHOT":"#a58bff","BASTION":"#f0a45f"};
+    new GLTFLoader().load("/models/phantom-rifle.gltf",(gltf)=>{
+      for(const [kind,weapon] of Object.entries(weaponModels)){
+        const authored=gltf.scene.clone(true);
+        const scale=kind==="PH-9"||kind==="MANTIS"?.88:kind==="BASTION"?1.08:kind==="LONGSHOT"?1.04:1;
+        authored.scale.setScalar(scale);
+        authored.traverse((object:any)=>{
+          if(!object.isMesh)return;
+          object.castShadow=true;object.receiveShadow=true;
+          if(Array.isArray(object.material))object.material=object.material.map((m:THREE.Material)=>m.clone());
+          else object.material=object.material.clone();
+          const material=object.material as THREE.Material & {name:string;color?:THREE.Color;emissive?:THREE.Color;emissiveIntensity?:number};
+          if(material.name==="Weapon_Accent"&&material.color&&material.emissive){
+            material.color.set(weaponAccents[kind]||"#36d5ca");
+            material.emissive.set(weaponAccents[kind]||"#36d5ca");
+            material.emissiveIntensity=.38;
+          }
+        });
+        // Hide, but retain, the handcrafted fallback meshes.
+        weapon.children.forEach(child=>child.visible=false);
+        authored.name="PHANTOM_AUTHORED_RIFLE_"+kind;
+        weapon.add(authored);
+        weapon.userData.authoredAsset=true;
+      }
+    },undefined,(error)=>console.warn("Phantom rifle asset unavailable; using procedural weapon models",error));
     // Stylized first-person operator arms: angular sleeves, tactical gloves and luminous cuffs.
     const armRig = new THREE.Group();
     const armMaterial = new THREE.MeshStandardMaterial({color:"#263b50",roughness:.72,metalness:.08});
