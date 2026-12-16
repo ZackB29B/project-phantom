@@ -189,7 +189,6 @@ function App() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.useLegacyLights = false;
     host.appendChild(renderer.domElement);
 
     // Image-based lighting gives metal, glass and painted surfaces a consistent response.
