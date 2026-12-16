@@ -375,7 +375,7 @@ function App() {
     signCtx.fillStyle="#101d2a";signCtx.fillRect(0,0,512,128);
     signCtx.fillStyle=yard?"#54d7c8":"#f2b85f";signCtx.fillRect(0,0,12,128);signCtx.fillRect(20,15,472,3);signCtx.fillRect(20,110,472,3);
     signCtx.fillStyle="#eaf3f3";signCtx.font="900 43px Arial";signCtx.textAlign="left";signCtx.fillText(yard?"NEON YARD":"PHANTOM",28,68);
-    signCtx.fillStyle=yard?"#7de8dc":"#ffcf88";signCtx.font="700 15px Arial";signCtx.letterSpacing="4px";signCtx.fillText(yard?"INDUSTRIAL SECTOR // 07":"TACTICAL DISTRICT // 09",30,94);
+    signCtx.fillStyle=yard?"#7de8dc":"#ffcf88";signCtx.font="700 15px Arial";signCtx.fillText(yard?"INDUSTRIAL SECTOR // 07":"TACTICAL DISTRICT // 09",30,94);
     signCtx.fillStyle="#a9bec8";signCtx.font="700 11px Arial";signCtx.textAlign="right";signCtx.fillText("PH / 01",485,68);
     const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;signTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
     const signMaterial=new THREE.MeshBasicMaterial({map:signTexture,toneMapped:false});
