@@ -252,6 +252,68 @@ function App() {
       box(x, 3, -3, 2.4, .18, 2.4, red);
     }
 
+
+    // Art pass: layered, colorful tactical-district architecture with readable silhouettes.
+    const trimMat=emissive(yard?"#45d9e8":"#43cfc4",.7);
+    const warmTrim=emissive(yard?"#ff9b43":"#f2b85c",.55);
+    const windowFrame=mat("#263442",.48), facadeLight=mat(yard?"#82949a":"#d6cbb6"), facadeWarm=mat(yard?"#a16e4d":"#c88c61");
+    const detailBox=(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material)=>box(x,y,z,sx,sy,sz,m);
+    const addWindow=(x:number,y:number,z:number,w:number,h:number,front:1|-1,glow=false)=>{
+      detailBox(x,y,z,w+.16,h+.16,.16,windowFrame);
+      const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({color:yard?"#ffd18a":"#b9eced"}):glass);
+      pane.position.set(x,y,z+front*.095);pane.rotation.y=front===1?0:Math.PI;scene.add(pane);
+      detailBox(x,y-h/2-.09,z+front*.12,w+.28,.12,.28,dark);
+      detailBox(x-w/2-.08,y,z+front*.12,.12,h+.18,.28,dark);
+      detailBox(x+w/2+.08,y,z+front*.12,.12,h+.18,.28,dark);
+    };
+    for(const [x,z,front,accent] of [[-18,-13,1,teal],[18,-16,1,yellow]] as [number,number,1|-1,THREE.Material][]){
+      const base=x<0?facadeLight:facadeWarm;
+      detailBox(x,2.12,z+front*4.58,10.8,4.05,.16,base);
+      detailBox(x,4.18,z+front*4.7,11,.16,.22,accent);
+      for(let col=0;col<3;col++){
+        const wx=x-3.5+col*3.5;
+        addWindow(wx,2.65,z+front*4.72,2.15,1.35,front,col===1);
+        detailBox(wx,1.75,z+front*5.0,2.3,.12,.62,dark);
+      }
+      detailBox(x,3.55,z+front*5.25,8.8,.16,1.25,accent);
+      for(let i=0;i<8;i++)detailBox(x-3.85+i*1.1,3.42,z+front*5.82,.12,.34,.12,i%2?dark:pale);
+      detailBox(x,3.05,z+front*4.72,1.35,2.05,.12,dark);
+      detailBox(x,4.2,z+front*5.02,3.2,.38,.16,emissive(x<0?"#37d7d0":"#ffbd68",1.25));
+      detailBox(x,4.45,z,12.3,.32,9.7,dark);
+      for(let i=0;i<3;i++){detailBox(x-3+i*3,4.82,z-1.2,1.15,.42,1.2,blue);detailBox(x-3+i*3,5.05,z-1.2,1.25,.08,1.3,accent);}
+      detailBox(x+4.4,4.9,z-2.2,.22,.85,2.8,dark);
+    }
+    for(const [x,z] of [[-29,-8],[29,-8],[-29,11],[29,11],[-5,-25],[5,-25]] as [number,number][]){
+      cylinder(x,2.3,z,.075,4.6,dark);
+      cylinder(x,4.65,z,.22,.16,warmTrim);
+      const lamp=new THREE.PointLight(yard?"#64d9ff":"#f7d99a",1.15,9);lamp.position.set(x,4.35,z);scene.add(lamp);
+      detailBox(x,4.52,z,.58,.12,.32,pale);
+    }
+    for(const side of [-1,1]){
+      detailBox(side*30.4,.08,0,1.1,.16,49,facadeLight);
+      for(let z=-20;z<=20;z+=5)detailBox(side*29.8,.19,z,.16,.12,1.1,red);
+    }
+    for(let i=-3;i<=3;i++)detailBox(i*1.05,.012,21,.58,.025,4.4,pale);
+    for(const [x,z] of [[-13,1],[13,1],[-13,14],[13,14]] as [number,number][]){
+      const drain=new THREE.Mesh(new THREE.BoxGeometry(1.25,.025,.5),windowFrame);drain.position.set(x,.012,z);scene.add(drain);
+      for(let k=0;k<5;k++)detailBox(x-.48+k*.24,.03,z,.045,.02,.4,dark);
+    }
+    for(const [x,z,accent] of [[-13,-1,teal],[13,-2,yellow],[-25,7,red],[25,7,blue]] as [number,number,THREE.Material][]){
+      detailBox(x,1.35,z,2.8,2.7,2.8,facadeLight);
+      detailBox(x,2.73,z,2.9,.12,2.9,accent);
+      detailBox(x,1.35,z+1.43,2.3,1.55,.06,dark);
+      for(let k=0;k<3;k++)detailBox(x-.7+k*.7,1.35,z+1.48,.08,1.1,.04,accent);
+    }
+    for(const [x,z] of [[-11,6],[11,6],[-24,16],[24,16]] as [number,number][]){
+      cylinder(x,.55,z,.22,1.1,yellow);
+      cylinder(x,1.12,z,.29,.12,red);
+    }
+    for(const z of [-20,20]){
+      cylinder(-28,5.3,z,.055,10.6,dark);cylinder(28,5.3,z,.055,10.6,dark);
+      const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,56,6),windowFrame);cable.rotation.z=Math.PI/2;cable.position.set(0,5.5,z);scene.add(cable);
+      detailBox(0,4.65,z,3.6,1.25,.16,trimMat);
+    }
+
     const remoteAvatars = new Map<string,THREE.Group>();
     const dummies: TargetDummy[] = [];
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
