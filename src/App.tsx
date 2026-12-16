@@ -20,7 +20,6 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
   useEffect(() => {
     if (!capture) return;
     const onKey = (e:KeyboardEvent) => {
-      if (["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight"].includes(e.code)) return;
       e.preventDefault();
       const next = { ...bindings, [capture]:e.code };
       const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","walk","crouch","reload","weapon1","weapon2","weapon3"];
