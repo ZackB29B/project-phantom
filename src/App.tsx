@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
-type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
+type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; flashUntil?:number; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
 type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; walk:string; crouch:string; reload:string; weapon1:string; weapon2:string; weapon3:string; ability1:string; ability2:string; ability3:string; ability4:string; fire:number; aim:number; sensitivity:number; invertY:boolean };
 const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", walk:"AltLeft", crouch:"ControlLeft", reload:"KeyR", weapon1:"Digit1", weapon2:"Digit2", weapon3:"Digit3", ability1:"KeyC", ability2:"KeyE", ability3:"KeyX", ability4:"KeyF", fire:0, aim:2, sensitivity:1, invertY:false };
 const BINDINGS_KEY = "phantom-fps-controls-v1";
@@ -383,21 +383,70 @@ function App() {
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
       if(touchDeviceRef.current&&mobileFireHeldRef.current&&performance.now()-lastShotAt>180){lastShotAt=performance.now();shoot();}
       const now=performance.now();
+const hasClearShot=(from:THREE.Vector3,to:THREE.Vector3)=>{
+  const direction=to.clone().sub(from),distance=direction.length();
+  if(distance<0.1)return true;
+  raycaster.set(from,direction.normalize());
+  return !raycaster.intersectObjects(scene.children,true).some(hit=>!hit.object.userData.target&&hit.distance<distance-.7);
+};
 dummies.forEach((d,i)=>{
   if(!d.visible)return;
-  const enemy=d.userData.team==="ENEMY",target=enemy?camera.position:new THREE.Vector3(0,0,-12);
+  const enemy=d.userData.team==="ENEMY";
+  const target=enemy?camera.position:new THREE.Vector3(0,0,-12);
   const dx=target.x-d.position.x,dz=target.z-d.position.z,dist=Math.hypot(dx,dz),phase=now*.0004+(d.userData.phase||0);
+  const headPos=d.position.clone().add(new THREE.Vector3(0,1.45,0));
+  const body=d.children[0] as THREE.Mesh,bodyMat=body.material as THREE.MeshStandardMaterial;
+  bodyMat.emissive.set(now<(d.userData.flashUntil||0)?"#ffffff":"#000000");
   if(enemy){
-    if(dist>8){d.position.x+=dx/(dist||1)*dt*1.55+Math.sin(phase)*dt*.18;d.position.z+=dz/(dist||1)*dt*1.55;}
-    else{d.position.x+=Math.sin(phase+i)*dt*.55;d.position.z+=Math.cos(phase+i)*dt*.55;}
+    if(dist>9){d.position.x+=dx/(dist||1)*dt*1.45+Math.sin(phase)*dt*.22;d.position.z+=dz/(dist||1)*dt*1.45;}
+    else{d.position.x+=Math.sin(phase+i)*dt*.48;d.position.z+=Math.cos(phase+i)*dt*.48;}
     d.rotation.y=Math.atan2(dx,dz);
-    if(now>(d.userData.nextAbility||0)){d.userData.nextAbility=now+9000+Math.random()*3000;const glow=new THREE.PointLight("#ff5968",5,5);glow.position.copy(d.position).add(new THREE.Vector3(0,1.5,0));scene.add(glow);window.setTimeout(()=>scene.remove(glow),300);d.position.x=THREE.MathUtils.clamp(d.position.x+dx/(dist||1)*1.5,-28,28);d.position.z=THREE.MathUtils.clamp(d.position.z+dz/(dist||1)*1.5,-24,24);}
-    if(dist<28&&now>(d.userData.nextShot||0)){d.userData.nextShot=now+1000+Math.random()*900;if(Math.random()<(dist<10?.24:dist<18?.15:.08))setHealth(h=>{const n=Math.max(0,h-8);if(n===0){setMessage("OPÉRATEUR À TERRE — RÉAPPARITION");window.setTimeout(()=>setHealth(100),2200);}return n;});}
+    if(now>(d.userData.nextAbility||0)){
+      d.userData.nextAbility=now+8500+Math.random()*2500;
+      const glow=new THREE.PointLight("#ff5968",5,6);glow.position.copy(headPos);scene.add(glow);window.setTimeout(()=>scene.remove(glow),420);
+      d.position.x=THREE.MathUtils.clamp(d.position.x+dx/(dist||1)*2.1,-28,28);
+      d.position.z=THREE.MathUtils.clamp(d.position.z+dz/(dist||1)*2.1,-24,24);
+    }
+    if(dist<30&&now>(d.userData.nextShot||0)){
+      d.userData.nextShot=now+850+Math.random()*650;
+      if(hasClearShot(headPos,camera.position.clone())&&Math.random()<(dist<10?.48:dist<19?.29:.16)){
+        setHealth(h=>{
+          if(h<=0||!isAlive)return h;
+          const next=Math.max(0,h-9);
+          if(next===0&&isAlive){
+            isAlive=false;setTeamScore(v=>({...v,enemy:v.enemy+1}));
+            setMessage("OPÉRATEUR ÉLIMINÉ — RÉAPPARITION");
+            window.setTimeout(()=>{isAlive=true;setHealth(100);setMessage("RETOUR AU COMBAT");},2500);
+          }
+          return next;
+        });
+      }
+    }
   }else{
     const formation=(i-1.5)*3,tx=THREE.MathUtils.clamp(camera.position.x+formation,-26,26),tz=THREE.MathUtils.clamp(camera.position.z+7+(i%2)*2,-22,24);
-    d.position.x+=(tx-d.position.x)*Math.min(1,dt*.7);d.position.z+=(tz-d.position.z)*Math.min(1,dt*.7);d.rotation.y=Math.atan2(camera.position.x-d.position.x,camera.position.z-d.position.z);
-    if(now>(d.userData.nextAbility||0)){d.userData.nextAbility=now+10000;const pulse=new THREE.PointLight("#36d9e8",4,4);pulse.position.copy(d.position).add(new THREE.Vector3(0,1.5,0));scene.add(pulse);window.setTimeout(()=>scene.remove(pulse),280);}
-    if(now>(d.userData.nextShot||0)){d.userData.nextShot=now+1400+Math.random()*800;const foes=dummies.filter(bot=>bot.visible&&bot.userData.team==="ENEMY");let foe:TargetDummy|undefined;let best=Infinity;for(const bot of foes){const distance=d.position.distanceTo(bot.position);if(distance<best){best=distance;foe=bot;}}if(foe&&best<30){foe.userData.hp-=22;if(foe.userData.hp<=0){foe.visible=false;setTeamScore(v=>({...v,ally:v.ally+1}));window.setTimeout(()=>{foe!.userData.hp=100;foe!.visible=true;foe!.position.set(foe!.userData.homeX||0,0,foe!.userData.homeZ||-20);},5000);}}}
+    d.position.x+=(tx-d.position.x)*Math.min(1,dt*.7);d.position.z+=(tz-d.position.z)*Math.min(1,dt*.7);
+    d.rotation.y=Math.atan2(camera.position.x-d.position.x,camera.position.z-d.position.z);
+    if(now>(d.userData.nextAbility||0)){
+      d.userData.nextAbility=now+10500;
+      const pulse=new THREE.PointLight("#36d9e8",4,5);pulse.position.copy(headPos);scene.add(pulse);window.setTimeout(()=>scene.remove(pulse),360);
+      if(d.position.distanceTo(camera.position)<6)setHealth(h=>Math.min(100,h+5));
+    }
+    if(now>(d.userData.nextShot||0)){
+      d.userData.nextShot=now+1150+Math.random()*550;
+      const foes=dummies.filter(bot=>bot.visible&&bot.userData.team==="ENEMY");
+      let foe:TargetDummy|undefined,best=Infinity;
+      for(const bot of foes){const distance=d.position.distanceTo(bot.position);if(distance<best){best=distance;foe=bot;}}
+      if(foe&&best<32){
+        const foeHead=foe.position.clone().add(new THREE.Vector3(0,1.45,0));
+        if(hasClearShot(headPos,foeHead)){
+          foe.userData.hp-=26;foe.userData.flashUntil=now+170;
+          if(foe.userData.hp<=0){
+            foe.visible=false;setTeamScore(v=>({...v,ally:v.ally+1}));
+            window.setTimeout(()=>{foe!.userData.hp=100;foe!.position.set(foe!.userData.homeX||0,0,foe!.userData.homeZ||-20);foe!.visible=true;foe!.userData.nextShot=performance.now()+900;},4200);
+          }
+        }
+      }
+    }
   }
 });
       const onlinePlayers=networkPlayersRef.current.filter(p=>p.id!==selfIdRef.current);
