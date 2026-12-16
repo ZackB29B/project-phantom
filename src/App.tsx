@@ -268,7 +268,7 @@ function App() {
       window.setTimeout(() => setMessage(""), 650);
     };
     mobileShootRef.current=shoot;
-    const onMouseDown = (e: MouseEvent) => { const b=readBindings(); if (e.button===b.fire) shoot(); if (e.button===b.aim) { scoped=true; camera.fov=52; camera.updateProjectionMatrix(); } };
+    const onMouseDown = (e: MouseEvent) => { if (touchDeviceRef.current) return; const b=readBindings(); if (e.button===b.fire) shoot(); if (e.button===b.aim) { scoped=true; camera.fov=52; camera.updateProjectionMatrix(); } };
     const onMouseUp = (e: MouseEvent) => { if (e.button===readBindings().aim) { scoped=false; camera.fov=76; camera.updateProjectionMatrix(); } };
     const onWheel = (e:WheelEvent) => {
       if (document.pointerLockElement !== renderer.domElement) return;
@@ -336,11 +336,11 @@ function App() {
     };
   }, [paused,mapName]);
 
-  const requestGameOrientation=async()=>{try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch{}try{const o=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(o.lock)await o.lock("landscape");}catch{}};
+  const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setTimeLeft(90);setChallengeResult(null);setAmmo(25);} setStarted(true); setPaused(false); setMessage("ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
   const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
 
-  return <main className="game-shell">
+  return <main className={`game-shell ${isTouchDevice&&isPortrait?"mobile-landscape":""}`}>
     <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>TACTICAL TRAINING // WEB ALPHA 0.2</small></span></div><div className="server-state"><i/> TRAINING SERVER <span>EU-WEST / SOLO</span></div></header>
     <section className="game-stage">
       <div className="world" ref={hostRef}/>
@@ -355,7 +355,7 @@ function App() {
         <div className="mobile-action-stack"><button className="mobile-fire" onPointerDown={e=>{e.preventDefault();mobileFireHeldRef.current=true;mobileShootRef.current?.();}} onPointerUp={()=>mobileFireHeldRef.current=false} onPointerCancel={()=>mobileFireHeldRef.current=false}>TIR</button><button onPointerDown={e=>{e.preventDefault();mobileJumpRef.current=true;}} onPointerUp={()=>mobileJumpRef.current=false} onPointerCancel={()=>mobileJumpRef.current=false}>SAUT</button><button onPointerDown={e=>{e.preventDefault();mobileSprintRef.current=true;}} onPointerUp={()=>mobileSprintRef.current=false} onPointerCancel={()=>mobileSprintRef.current=false}>SPRINT</button><button onClick={()=>setWeapon(v=>["PH-9","VIPER","SPECTRE"][(["PH-9","VIPER","SPECTRE"].indexOf(v)+1)%3])}>ARME</button><button onClick={()=>{const e=new KeyboardEvent("keydown",{code:"KeyR"});document.dispatchEvent(e);}}>RECH.</button></div>
         <div className="mobile-ability-row">{["C","E","X","F"].map(k=><button key={k} onClick={()=>document.dispatchEvent(new KeyboardEvent("keydown",{code:"Key"+k}))}>{k}</button>)}</div>
       </div>}
-      {isPortrait && started && <div className="rotate-screen"><div className="rotate-phone">▱</div><b>TOURNE TON TÉLÉPHONE</b><span>PROJECT PHANTOM se joue en paysage.</span></div>}
+
       {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">{challengeResult?"RÉSULTAT DU DÉFI":"SESSION EN PAUSE"}</div><h2>{challengeResult||"PAUSE"}</h2><p>{challengeResult?`${kills} éliminations — ${hits} impacts — ${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")} restantes`:"La zone d’entraînement t’attend."}</p><button className="enter-button" onClick={enter}>{challengeResult?"RECOMMENCER LE DÉFI":"REPRENDRE"} <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
