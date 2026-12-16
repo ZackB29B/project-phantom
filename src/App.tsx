@@ -5,6 +5,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; flashUntil?:number; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
@@ -205,7 +206,14 @@ function App() {
       ambientOcclusion.minDistance=.004;
       ambientOcclusion.maxDistance=.12;
       composer.addPass(ambientOcclusion);
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.18,.28,.9));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.14,.24,.92));
+      // Competitive stylized grade: controlled contrast, clean team colors, warm sun and cool shadows.
+      const phantomGrade = new ShaderPass({
+        uniforms: { tDiffuse: { value: null }, uContrast: { value: 1.075 }, uSaturation: { value: 1.09 }, uVignette: { value: .16 } },
+        vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+        fragmentShader: "uniform sampler2D tDiffuse; uniform float uContrast; uniform float uSaturation; uniform float uVignette; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; c=(c-vec3(.5))*uContrast+vec3(.5); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSaturation); float shadow=1.0-smoothstep(.04,.48,l); float highlight=smoothstep(.58,1.0,l); c*=mix(vec3(1.035,1.025,1.0),vec3(.985,1.005,1.035),shadow); c+=highlight*vec3(.018,.009,-.006); vec2 p=vUv-.5; float vignette=1.0-uVignette*smoothstep(.22,.78,dot(p,p)*1.8); c*=vignette; gl_FragColor=vec4(max(c,vec3(0.0)),1.0); }"
+      });
+      composer.addPass(phantomGrade);
     }
 
     scene.add(new THREE.HemisphereLight("#e8f4ff", "#786b61", 2.45));
