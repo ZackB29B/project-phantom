@@ -301,6 +301,10 @@ function App() {
       if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || paused || currentAmmo <= 0) return;
       currentAmmo--; setAmmo(currentAmmo); recoil = .045;
       raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
+      if(matchRoom?.status==="started"&&matchSocket?.readyState===WebSocket.OPEN){
+        matchSocket.send(JSON.stringify({type:"fire",yaw,weapon:weaponRef.current==="SPECTRE"?3:weaponRef.current==="PH-9"?1:2}));
+        return;
+      }
       const objects = dummies.filter(d => d.visible && d.userData.team==="ENEMY").flatMap(d => d.children);
       const hit = raycaster.intersectObjects(objects, false)[0];
       if (hit && hit.distance < 65) {
@@ -459,15 +463,16 @@ dummies.forEach((d,i)=>{
         let avatar=remoteAvatars.get(player.id);
         if(!avatar){
           avatar=new THREE.Group();
-          const suit=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.78,4,8),new THREE.MeshStandardMaterial({color:player.agent==="NYX"?"#8b70d8":player.agent==="PULSE"?"#36bdb5":"#e58b54",roughness:.72}));
+          const suit=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.78,4,8),new THREE.MeshStandardMaterial({color:player.team==="ALPHA"?"#31cdbb":"#ff5968",roughness:.72}));
           suit.position.y=1.15;avatar.add(suit);
           const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,14,12),new THREE.MeshStandardMaterial({color:"#dce6e8",roughness:.45}));
           helmet.position.y=2.05;avatar.add(helmet);scene.add(avatar);remoteAvatars.set(player.id,avatar);
         }
         const pos=player.position||{x:0,y:0,z:13,yaw:0};
+        avatar.visible=player.alive!==false;
         avatar.position.set(pos.x,0,pos.z);avatar.rotation.y=pos.yaw;
       }
-      if(matchSocket?.readyState===WebSocket.OPEN&&matchRoom&&performance.now()-lastNetworkSend>50){
+      if(matchSocket?.readyState===WebSocket.OPEN&&matchRoom?.status==="started"&&performance.now()-lastNetworkSend>50){
         lastNetworkSend=performance.now();
         matchSocket.send(JSON.stringify({type:"player_state",x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw}));
       }
