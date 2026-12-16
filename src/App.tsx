@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -723,7 +724,7 @@ function App() {
       const armorLight=operatorMaterial(team==="ALLY"?"#4a8c86":"#a34e58","armor"), trim=emissive(team==="ALLY"?"#36d9cf":"#ff6875",.65);
       const fabric=operatorMaterial("#354454","fabric"), graphite=operatorMaterial("#1d2934","armor"), visor=new THREE.MeshStandardMaterial({color:team==="ALLY"?"#9affef":"#ffc0c5",emissive:team==="ALLY"?"#1b8c81":"#a52d42",emissiveIntensity:.3,metalness:.38,roughness:.2});
       const part=(geometry:THREE.BufferGeometry,material:THREE.Material,px:number,py:number,pz:number,rx=0,ry=0,rz=0,hit=false,headHit=false)=>{
-        const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,py,pz);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;
+        const shape=geometry instanceof THREE.BoxGeometry?new RoundedBoxGeometry(geometry.parameters.width,geometry.parameters.height,geometry.parameters.depth,3,Math.min(.035,Math.min(geometry.parameters.width,geometry.parameters.height,geometry.parameters.depth)*.16)):geometry;if(shape!==geometry)geometry.dispose();const mesh=new THREE.Mesh(shape,material);mesh.position.set(px,py,pz);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;
         if(hit)mesh.userData.target=group;if(headHit){mesh.userData.target=group;mesh.userData.head=true;}group.add(mesh);return mesh;
       };
       // Original tactical operator silhouette: layered chest, hard shoulder plates and field gear.
@@ -780,7 +781,7 @@ function App() {
       const steel=new THREE.MeshStandardMaterial({color:"#71818a",roughness:.32,metalness:.72});
       const glow=new THREE.MeshStandardMaterial({color:kind==="VIPER"?"#f05a62":"#36d5ca",emissive:kind==="VIPER"?"#a51d35":"#087d79",emissiveIntensity:.48,roughness:.3});
       const part=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
-        const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;model.add(mesh);return mesh;
+        const shape=geometry instanceof THREE.BoxGeometry?new RoundedBoxGeometry(geometry.parameters.width,geometry.parameters.height,geometry.parameters.depth,3,Math.min(.035,Math.min(geometry.parameters.width,geometry.parameters.height,geometry.parameters.depth)*.16)):geometry;if(shape!==geometry)geometry.dispose();const mesh=new THREE.Mesh(shape,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;model.add(mesh);return mesh;
       };
       // Faceted receiver and raised upper housing give each weapon a readable silhouette.
       part(new THREE.BoxGeometry(compact?.22:heavy?.34:.27,precision?.19:heavy?.3:.24,precision?1.12:heavy?1.08:compact?.64:.9),receiverMat,.38,-.31,precision||heavy?-.78:-.62);
@@ -1178,7 +1179,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           const roleMaterial=new THREE.MeshStandardMaterial({color:roleColor,emissive:roleColor,emissiveIntensity:.22,metalness:.28,roughness:.38});
           const skin=new THREE.MeshStandardMaterial({color:"#c99c7d",roughness:.86});
           const part=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
-            const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;avatar!.add(mesh);return mesh;
+            const shape=geometry instanceof THREE.BoxGeometry?new RoundedBoxGeometry(geometry.parameters.width,geometry.parameters.height,geometry.parameters.depth,3,Math.min(.035,Math.min(geometry.parameters.width,geometry.parameters.height,geometry.parameters.depth)*.16)):geometry;if(shape!==geometry)geometry.dispose();const mesh=new THREE.Mesh(shape,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;avatar!.add(mesh);return mesh;
           };
           // Distinct shoulder-to-hip silhouette with layered armor instead of a single capsule.
           part(new THREE.CapsuleGeometry(.29,.64,5,10),fabric,0,1.18,0);
