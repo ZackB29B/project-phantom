@@ -1046,12 +1046,16 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           avatar=new THREE.Group();
           const alpha=player.team==="ALPHA";
           const teamColor=alpha?"#31cdbb":"#ff5968";
-          const armor=new THREE.MeshStandardMaterial({color:alpha?"#244c52":"#542d39",roughness:.7,metalness:.16});
+          const agentName=String(player.agent||"NYX").toUpperCase();
+          const agentPalette:Record<string,string>={NYX:"#a58bff",PULSE:"#f4c85d",KAIRO:"#53c9f0",VANTA:"#e0e6f0",RIFT:"#ff8b62",ORACLE:"#77e0a4"};
+          const roleColor=agentPalette[agentName]||"#a58bff";
+          const armor=new THREE.MeshStandardMaterial({color:alpha?"#244c52":"#542d39",roughness:.62,metalness:.2});
           const armorLight=new THREE.MeshStandardMaterial({color:alpha?"#4a7775":"#8c4650",roughness:.58,metalness:.18});
           const graphite=new THREE.MeshStandardMaterial({color:"#202a35",roughness:.82,metalness:.08});
           const fabric=new THREE.MeshStandardMaterial({color:"#354354",roughness:.94});
           const trim=new THREE.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.42,roughness:.38});
-          const visor=new THREE.MeshStandardMaterial({color:alpha?"#8ce9df":"#ffabb0",emissive:teamColor,emissiveIntensity:.18,metalness:.42,roughness:.2});
+          const visor=new THREE.MeshPhysicalMaterial({color:alpha?"#8ce9df":"#ffabb0",emissive:teamColor,emissiveIntensity:.24,metalness:.5,roughness:.16,clearcoat:.8,clearcoatRoughness:.12});
+          const roleMaterial=new THREE.MeshStandardMaterial({color:roleColor,emissive:roleColor,emissiveIntensity:.22,metalness:.28,roughness:.38});
           const skin=new THREE.MeshStandardMaterial({color:"#c99c7d",roughness:.86});
           const part=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
             const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;avatar!.add(mesh);return mesh;
@@ -1092,9 +1096,37 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           part(new THREE.BoxGeometry(.13,.12,.13),trim,0,1.88,-.08);
           for(const side of [-1,1])part(new THREE.CylinderGeometry(.075,.075,.09,10),armorLight,side*.25,2.02,0,0,0,Math.PI/2);
           part(new THREE.BoxGeometry(.09,.24,.1),skin,0,1.78,-.01);
-          // Team ID stripe and small equipment panels remain legible at gameplay distance.
+          // Six original operator identities: role-coded silhouettes, not recolors of one generic soldier.
+          if(agentName==="NYX"){
+            part(new THREE.ConeGeometry(.095,.34,5),roleMaterial,-.17,2.34,.015,0,0,-.22);
+            part(new THREE.ConeGeometry(.095,.34,5),roleMaterial,.17,2.34,.015,0,0,.22);
+            part(new THREE.BoxGeometry(.12,.2,.08),graphite,0,1.72,.13);
+          }else if(agentName==="PULSE"){
+            part(new THREE.CylinderGeometry(.15,.15,.075,16),roleMaterial,-.39,1.52,-.015,0,0,Math.PI/2);
+            part(new THREE.CylinderGeometry(.075,.075,.085,12),graphite,-.44,1.52,-.015,0,0,Math.PI/2);
+            part(new THREE.BoxGeometry(.19,.12,.08),roleMaterial,0,1.72,-.12);
+          }else if(agentName==="KAIRO"){
+            part(new THREE.BoxGeometry(.14,.42,.12),roleMaterial,0,2.34,.08,-.24);
+            part(new THREE.BoxGeometry(.34,.09,.13),roleMaterial,0,2.2,-.18);
+            part(new THREE.BoxGeometry(.12,.26,.1),roleMaterial,.4,1.34,0,0,0,-.25);
+          }else if(agentName==="VANTA"){
+            const hood=part(new THREE.SphereGeometry(.29,14,10),graphite,0,2.1,.035);
+            hood.scale.set(1.12,1.02,1.05);
+            part(new THREE.BoxGeometry(.4,.13,.12),roleMaterial,0,1.82,.12);
+            part(new THREE.BoxGeometry(.18,.28,.1),graphite,0,1.68,.17);
+          }else if(agentName==="RIFT"){
+            part(new THREE.ConeGeometry(.1,.42,4),roleMaterial,-.31,1.67,-.03,0,0,.38);
+            part(new THREE.ConeGeometry(.1,.42,4),roleMaterial,.31,1.67,-.03,0,0,-.38);
+            part(new THREE.BoxGeometry(.16,.3,.1),roleMaterial,0,2.29,.02);
+          }else{
+            part(new THREE.TorusGeometry(.3,.035,6,20),roleMaterial,0,2.28,0,Math.PI/2,0);
+            part(new THREE.SphereGeometry(.09,10,8),roleMaterial,0,2.28,0);
+            part(new THREE.BoxGeometry(.18,.3,.1),roleMaterial,0,1.72,.12);
+          }
+          // Team ID stripe stays separate from the operator's signature color.
           part(new THREE.BoxGeometry(.08,.38,.035),trim,.25,1.32,-.205);
-          part(new THREE.BoxGeometry(.14,.11,.08),trim,-.22,1.02,-.21);
+          part(new THREE.BoxGeometry(.14,.11,.08),roleMaterial,-.22,1.02,-.21);
+          part(new THREE.BoxGeometry(.22,.045,.025),roleMaterial,0,1.48,-.235);
           avatar.userData.phase=Math.random()*Math.PI*2;
           avatar.userData.legs=avatar.children.filter((_,i)=>i===14||i===15);
           scene.add(avatar);remoteAvatars.set(player.id,avatar);
@@ -1102,8 +1134,11 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
         const pos=player.position||{x:0,y:0,z:13,yaw:0};
         avatar.visible=player.alive!==false;
         avatar.position.lerp(new THREE.Vector3(pos.x,0,pos.z),.38);avatar.rotation.y=THREE.MathUtils.lerp(avatar.rotation.y,pos.yaw,.38);
-        const stride=Math.sin(performance.now()*.009+(avatar.userData.phase||0))*.045;
+        const phase=performance.now()*.009+(avatar.userData.phase||0);
+        const stride=Math.sin(phase)*.045;
         avatar.position.y=player.alive===false?0:Math.abs(stride)*.35;
+        avatar.scale.y=1+Math.sin(phase*.42)*.008;
+        avatar.rotation.z=Math.sin(phase*.5)*.009;
       }
       if(matchSocketRef.current?.readyState===WebSocket.OPEN&&matchRoomRef.current?.status==="started"&&performance.now()-lastNetworkSend>50){
         lastNetworkSend=performance.now();
