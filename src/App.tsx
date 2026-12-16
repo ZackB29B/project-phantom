@@ -303,7 +303,44 @@ function App() {
       const abilityIndex=abilityKeys.indexOf(e.code);
       if(abilityIndex>=0 && !e.repeat && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
         if(abilityIndex===0){ const who=agentRef.current; const color=who==="NYX"?"#9b73ff":who==="VANTA"?"#344252":who==="RIFT"?"#e28cff":who==="ORACLE"?"#55e4c7":"#37d5c6"; const pulse=new THREE.Mesh(new THREE.SphereGeometry(who==="VANTA"?2.8:1.2,16,12),new THREE.MeshBasicMaterial({color,transparent:true,opacity:who==="VANTA"?.3:.45,wireframe:who!=="VANTA"})); pulse.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(5)); pulse.position.y=1.5; scene.add(pulse); window.setTimeout(()=>{scene.remove(pulse);pulse.geometry.dispose();(pulse.material as THREE.Material).dispose();},who==="VANTA"?2600:900); setMessage(({NYX:"VOILE PHASIQUE",PULSE:"IMPULSION DE SCAN",KAIRO:"MARQUE DE CHASSE",VANTA:"NUAGE FANTÔME",RIFT:"BALISE DE RÉSONANCE",ORACLE:"PULSE DE PROTECTION"} as Record<string,string>)[who]||"CAPACITÉ ACTIVÉE"); }
-        else if(abilityIndex===1){const who=agentRef.current;if(who==="ORACLE"){setHealth(h=>Math.min(100,h+18));const aura=new THREE.PointLight("#55e4c7",12,12);aura.position.copy(camera.position);scene.add(aura);window.setTimeout(()=>scene.remove(aura),900);setMessage("RELAIS MÉDICAL +18 PV");}else if(who==="VANTA"){const smoke=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,14),new THREE.MeshBasicMaterial({color:"#202d3a",transparent:true,opacity:.62}));smoke.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(7));smoke.position.y=2;scene.add(smoke);window.setTimeout(()=>{scene.remove(smoke);smoke.geometry.dispose();(smoke.material as THREE.Material).dispose();},3200);setMessage("ÉCRAN DE FUMÉE");}else{const flash=new THREE.PointLight("#b7f4ff",18,18);flash.position.copy(camera.position);scene.add(flash);window.setTimeout(()=>scene.remove(flash),180);setMessage(who==="RIFT"?"SURCHARGE SENSORIELLE":"ÉCLAT TACTIQUE");}}
+        else if(abilityIndex===1){
+          const who=agentRef.current;
+          const tint=who==="ORACLE"?"#55e4c7":who==="VANTA"?"#526779":who==="NYX"?"#a58aff":who==="RIFT"?"#e28cff":"#b7f4ff";
+          const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+          const origin=camera.position.clone().add(forward.multiplyScalar(who==="ORACLE"?0:6));
+          origin.y=who==="ORACLE"?1:1.55;
+          const fx=new THREE.Group();scene.add(fx);
+          const ringGeometry=new THREE.TorusGeometry(.42,.045,8,48);
+          const rings:THREE.Mesh[]=[];
+          for(let n=0;n<(who==="VANTA"?2:3);n++){
+            const mat=new THREE.MeshBasicMaterial({color:tint,transparent:true,opacity:.9,depthWrite:false});
+            const ring=new THREE.Mesh(ringGeometry,mat);ring.rotation.x=Math.PI/2;ring.position.copy(origin);ring.position.y+=n*.18;ring.scale.setScalar(.7+n*.2);fx.add(ring);rings.push(ring);
+          }
+          const particles:THREE.Mesh[]=[];
+          const particleGeometry=new THREE.SphereGeometry(who==="VANTA"?.22:.075,7,6);
+          for(let n=0;n<(who==="VANTA"?42:30);n++){
+            const mat=new THREE.MeshBasicMaterial({color:tint,transparent:true,opacity:who==="VANTA"?.42:.95,depthWrite:false});
+            const particle=new THREE.Mesh(particleGeometry,mat);
+            const angle=Math.random()*Math.PI*2,radius=who==="ORACLE"?.5:Math.random()*1.25;
+            particle.position.set(origin.x+Math.cos(angle)*radius,origin.y+(Math.random()-.5)*(who==="VANTA"?1.8:1.1),origin.z+Math.sin(angle)*radius);
+            particle.userData.velocity=new THREE.Vector3((Math.random()-.5)*.8,who==="VANTA"?.35+Math.random()*.55:.5+Math.random()*1.1,(Math.random()-.5)*.8);
+            fx.add(particle);particles.push(particle);
+          }
+          const light=new THREE.PointLight(tint,who==="ORACLE"?9:who==="VANTA"?3:16,who==="VANTA"?11:15);light.position.copy(origin);fx.add(light);
+          if(who==="ORACLE"){setHealth(h=>Math.min(100,h+18));setMessage("RELAIS MÉDICAL +18 PV");}
+          else if(who==="VANTA")setMessage("ÉCRAN DE FUMÉE");
+          else setMessage(who==="RIFT"?"SURCHARGE SENSORIELLE":"ÉCLAT TACTIQUE");
+          const began=performance.now(),duration=who==="VANTA"?3200:who==="ORACLE"?1900:1250;
+          const animateAbility=(time:number)=>{
+            const progress=Math.min(1,(time-began)/duration);
+            rings.forEach((ring,index)=>{const scale=.8+progress*(who==="VANTA"?5.2:who==="ORACLE"?3.2:7)+index*.35;ring.scale.setScalar(scale);(ring.material as THREE.MeshBasicMaterial).opacity=(1-progress)*.9;});
+            particles.forEach(particle=>{const velocity=particle.userData.velocity as THREE.Vector3;particle.position.addScaledVector(velocity,1/60);particle.scale.multiplyScalar(who==="VANTA"?1.006:.995);(particle.material as THREE.MeshBasicMaterial).opacity=(1-progress)*(who==="VANTA"?.48:.9);});
+            light.intensity=(1-progress)*(who==="ORACLE"?9:who==="VANTA"?3:16);
+            if(progress<1)requestAnimationFrame(animateAbility);
+            else{scene.remove(fx);const geometries=new Set<THREE.BufferGeometry>();const materials=new Set<THREE.Material>();fx.traverse(obj=>{if(obj instanceof THREE.Mesh){geometries.add(obj.geometry);const m=obj.material;for(const item of Array.isArray(m)?m:[m])materials.add(item);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}
+          };
+          requestAnimationFrame(animateAbility);
+        }
         else if(abilityIndex===2){camera.position.add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(agentRef.current==="KAIRO"?7:4));setMessage(agentRef.current==="KAIRO"?"RUPTURE":"DÉPLACEMENT PHASÉ");}
         else {const wall=new THREE.Mesh(new THREE.BoxGeometry(5,2.8,.35),new THREE.MeshStandardMaterial({color:agentRef.current==="NYX"?"#9473ff":"#38c8bf",transparent:true,opacity:.58,roughness:.25}));wall.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4));wall.position.y=1.4;wall.rotation.y=yaw;scene.add(wall);window.setTimeout(()=>{scene.remove(wall);wall.geometry.dispose();(wall.material as THREE.Material).dispose();},3500);setMessage("COUVERTURE DÉPLOYÉE");}
         window.setTimeout(()=>setMessage(""),1000);
