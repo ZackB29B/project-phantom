@@ -276,10 +276,28 @@ function App() {
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
     };
     // PHANTOM CITY — rebuilt as a composed tactical environment, not layered blockout props.
-    const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",roughness:.82});
-    const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",roughness:.8});
-    const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",roughness:.76});
-    const trimLight=new THREE.MeshStandardMaterial({color:yard?"#d2b88e":"#f2dfbd",roughness:.62});
+    // Painted architectural finish: panel seams, subtle edge wear, bolts and vertical color blocking.
+    const facadeCanvas=document.createElement("canvas");facadeCanvas.width=512;facadeCanvas.height=512;
+    const facadeCtx=facadeCanvas.getContext("2d")!;
+    facadeCtx.fillStyle="#bcbcbc";facadeCtx.fillRect(0,0,512,512);
+    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+      const x=col*128,y=row*128;
+      facadeCtx.fillStyle=(row+col)%2?"#c5c5c5":"#b5b5b5";facadeCtx.fillRect(x+3,y+3,122,122);
+      facadeCtx.fillStyle="rgba(255,255,255,.25)";facadeCtx.fillRect(x+5,y+5,118,3);facadeCtx.fillRect(x+5,y+5,3,118);
+      facadeCtx.fillStyle="rgba(25,35,42,.16)";facadeCtx.fillRect(x+5,y+122,118,3);facadeCtx.fillRect(x+122,y+5,3,118);
+      facadeCtx.fillStyle="rgba(30,40,45,.28)";
+      for(const [bx,by] of [[11,11],[116,11],[11,116],[116,116]]){facadeCtx.beginPath();facadeCtx.arc(x+bx,y+by,2.1,0,Math.PI*2);facadeCtx.fill();}
+      facadeCtx.fillStyle="rgba(255,255,255,.08)";facadeCtx.fillRect(x+18,y+18,92,2);
+    }
+    facadeCtx.fillStyle="rgba(39,194,183,.22)";facadeCtx.fillRect(0,0,14,512);
+    facadeCtx.fillStyle="rgba(255,255,255,.12)";for(let y=0;y<512;y+=32)facadeCtx.fillRect(0,y,512,1);
+    const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
+    facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.4,1.4);
+    facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,bumpMap:facadeTexture,bumpScale:.045,roughness:.84});
+    const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,bumpMap:facadeTexture,bumpScale:.04,roughness:.8});
+    const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,bumpMap:plasterMap,bumpScale:.025,roughness:.76});
+    const trimLight=new THREE.MeshStandardMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,roughness:.62});
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
     const metalEdge=new THREE.MeshStandardMaterial({color:"#71828a",roughness:.32,metalness:.64});
     const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#6ec7d0":"#8ecbd0",roughness:.18,metalness:.18,transparent:true,opacity:.88,clearcoat:.7});
@@ -345,6 +363,47 @@ function App() {
       addBox(scene,x,1.35,-4.85,6.4,2.5,.18,wallShadow);
       for(let i=0;i<4;i++){addBox(scene,x-2.25+i*1.5,1.4,-4.72,.92,1.95,.07,glassBlue);addBox(scene,x-2.25+i*1.5,1.4,-4.66,.07,1.8,.05,metalDark);}
       addBox(scene,x,3.25,-4.65,7.8,.16,.55,accent);
+    }
+    // Sidewalk modules, drainage, curb ramps and tactile street detailing.
+    const curbMat=new THREE.MeshStandardMaterial({color:yard?"#9aa9a5":"#ded2bd",roughness:.92,map:plasterMap});
+    const asphaltDark=new THREE.MeshStandardMaterial({color:"#343e45",roughness:.98,map:asphaltMap,bumpMap:asphaltMap,bumpScale:.055});
+    const drainMat=new THREE.MeshStandardMaterial({color:"#1e2b33",roughness:.68,metalness:.3});
+    for(const side of [-1,1]){
+      addBox(scene,side*27.4,.08,0,3.8,.16,54,curbMat);
+      addBox(scene,side*25.55,.16,0,.18,.28,54,trimLight);
+      for(let z=-24;z<25;z+=4){
+        addBox(scene,side*27.2,.17,z,3.5,.045,.09,wallShadow);
+        addBox(scene,side*25.6,.24,z, .22,.08,1.15,trimLight);
+      }
+      for(const z of [-18,-2,14]){
+        addBox(scene,side*25.9,.19,z,1.6,.08,2.2,drainMat);
+        for(let k=-4;k<=4;k++)addBox(scene,side*25.9+k*.16,.235,z,.035,.025,1.9,metalEdge);
+      }
+      // Short bollards frame the transitions between lane and sidewalk.
+      for(const z of [-22,-10,2,14,24]){
+        addCylinder(scene,side*24.9,.52,z,.13,.95,metalDark);
+        addCylinder(scene,side*24.9,1.01,z,.14,.12,glowAmber);
+      }
+    }
+    // Painted crosswalks, stop bars and lane-edge strips.
+    const roadPaint=new THREE.MeshBasicMaterial({color:yard?"#f2ad65":"#f4e8d1"});
+    for(let z=-24;z<=24;z+=2.2){
+      const stripe=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.72),roadPaint);
+      stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.018,z);scene.add(stripe);
+    }
+    for(const side of [-1,1]){
+      const line=new THREE.Mesh(new THREE.PlaneGeometry(.12,50),new THREE.MeshBasicMaterial({color:yard?"#e68d55":"#d16a62"}));
+      line.rotation.x=-Math.PI/2;line.position.set(side*5.2,.019,0);scene.add(line);
+    }
+    // Faceted utility kiosks add a distinct landmark at each flank.
+    for(const [x,z,accent] of [[-19,10,teal],[19,10,yellow]] as [number,number,THREE.Material][]){
+      const kiosk=new THREE.Group();kiosk.position.set(x,0,z);scene.add(kiosk);
+      addBox(kiosk,0,1.45,0,2.5,2.9,2.1,metalDark);
+      addBox(kiosk,0,2.98,0,2.72,.16,2.32,accent);
+      addBox(kiosk,0,1.7,-1.08,1.72,1.55,.08,glassBlue);
+      addBox(kiosk,0,.52,-1.16,1.8,.14,.12,metalEdge);
+      addBox(kiosk,0,2.62,-1.16,1.95,.12,.12,glowCyan);
+      for(let side of [-1,1])addBox(kiosk,side*1.12,1.55,-.82,.12,2.35,.35,trimLight);
     }
     // Painted lane graphics and objective pads.
     const paint=(x:number,z:number,w:number,d:number,color:string,opacity=1)=>{
