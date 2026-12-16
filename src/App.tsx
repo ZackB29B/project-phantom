@@ -44,8 +44,8 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
       <div className="controls-grid">{rows.map(row=><div className="control-row" key={row.key}><span>{row.label}</span><button className={capture===row.key?"is-capturing":""} onClick={()=>setCapture(row.key)}>{capture===row.key?"APPUYER…":bindingLabel(String(bindings[row.key]))}</button></div>)}</div>
       <div className="controls-section-title">SOURIS</div>
       <div className="controls-grid mouse-grid">
-        <div className="control-row"><span>TIRER</span><select value={bindings.fire} onChange={e=>save({...bindings,fire:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
-        <div className="control-row"><span>VISER</span><select value={bindings.aim} onChange={e=>save({...bindings,aim:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
+        <div className="control-row"><span>TIRER</span><select value={bindings.fire} onChange={e=>{const v=Number(e.target.value);if(v!==bindings.aim)save({...bindings,fire:v});}}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
+        <div className="control-row"><span>VISER</span><select value={bindings.aim} onChange={e=>{const v=Number(e.target.value);if(v!==bindings.fire)save({...bindings,aim:v});}}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
       </div>
       <div className="controls-section-title">SENSIBILITÉ DE LA SOURIS <b>{bindings.sensitivity.toFixed(2)}×</b></div>
       <input className="sensitivity-range" type="range" min="0.2" max="3" step="0.05" value={bindings.sensitivity} onChange={e=>save({...bindings,sensitivity:Number(e.target.value)})}/>
