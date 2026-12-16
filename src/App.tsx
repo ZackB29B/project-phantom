@@ -343,8 +343,9 @@ function App() {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#68777b":"#b2a895",map:asphaltMap,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.72,.72),bumpMap:asphaltMap,bumpScale:.035,roughness:.96,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
+    const bevelBoxGeometry=(sx:number,sy:number,sz:number)=>new RoundedBoxGeometry(sx,sy,sz,2,Math.max(.008,Math.min(sx,sy,sz)*.075));
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+      const mesh = new THREE.Mesh(bevelBoxGeometry(sx,sy,sz), material);
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
     };
     // PHANTOM CITY — rebuilt as a composed tactical environment, not layered blockout props.
@@ -376,8 +377,8 @@ function App() {
     const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
     facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.4,1.4);
     facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.34,.34),bumpMap:facadeTexture,bumpScale:.018,roughness:.82});
-    const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.3,.3),bumpMap:facadeTexture,bumpScale:.016,roughness:.78});
+    const wallWarm=new THREE.MeshPhysicalMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.34,.34),bumpMap:facadeTexture,bumpScale:.018,roughness:.78,clearcoat:.16,clearcoatRoughness:.82});
+    const wallCool=new THREE.MeshPhysicalMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.3,.3),bumpMap:facadeTexture,bumpScale:.016,roughness:.74,clearcoat:.2,clearcoatRoughness:.78});
     const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.38,.38),bumpMap:plasterMap,bumpScale:.012,roughness:.72});
     const trimLight=new THREE.MeshPhysicalMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
@@ -385,7 +386,7 @@ function App() {
     const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#6ec7d0":"#8ecbd0",roughness:.18,metalness:.18,transparent:true,opacity:.88,clearcoat:.7});
     const glowCyan=emissive("#38cfc4",.85),glowAmber=emissive("#f4b65d",.75);
     const addBox=(parent:THREE.Object3D,x:number,y:number,z:number,sx:number,sy:number,sz:number,material:THREE.Material)=>{
-      const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+      const mesh=new THREE.Mesh(bevelBoxGeometry(sx,sy,sz),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
     };
     const addCylinder=(parent:THREE.Object3D,x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{
       const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;
