@@ -240,7 +240,32 @@ function App() {
       texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
     };
     const plasterMap=makeSurfaceMap("plaster"), asphaltMap=makeSurfaceMap("asphalt");
-    const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, bumpMap:plasterMap, bumpScale:.035 });
+    // Hand-authored height-to-normal conversion: the surfaces catch light across
+    // panel seams and aggregate instead of reading as flat, noisy color.
+    const makeNormalMap=(source:THREE.Texture,strength=2.2)=>{
+      const sourceCanvas=source.image as HTMLCanvasElement;
+      const w=sourceCanvas.width,h=sourceCanvas.height;
+      const src=sourceCanvas.getContext("2d")!.getImageData(0,0,w,h).data;
+      const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext("2d")!,image=ctx.createImageData(w,h);
+      const heightAt=(x:number,y:number)=>src[((y+h)%h*w+(x+w)%w)*4]/255;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const dx=(heightAt(x+1,y)-heightAt(x-1,y))*strength;
+        const dy=(heightAt(x,y+1)-heightAt(x,y-1))*strength;
+        const length=Math.sqrt(dx*dx+dy*dy+1);
+        const i=(y*w+x)*4;
+        image.data[i]=Math.round((-.0-dx)/length*127+128);
+        image.data[i+1]=Math.round((dy)/length*127+128);
+        image.data[i+2]=Math.round(1/length*127+128);
+        image.data[i+3]=255;
+      }
+      ctx.putImageData(image,0,0);
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.NoColorSpace;
+      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.copy(source.repeat);
+      texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
+    };
+    const plasterNormal=makeNormalMap(plasterMap,1.8), asphaltNormal=makeNormalMap(asphaltMap,2.6);
+    const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.42,.42), bumpMap:plasterMap, bumpScale:.018 });
     const emissive = (color:string,intensity=1) => new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.36});
     const yard = mapName === "NEON YARD";
     const concrete = mat(yard?"#667d89":"#c5b9a6"), dark = mat(yard?"#203746":"#344454"), red = mat(yard?"#ff914f":"#ef5966"), pale = mat(yard?"#e1dfd4":"#f0e5d0"), green = mat(yard?"#36717a":"#72917c");
@@ -268,7 +293,7 @@ function App() {
       }
       scene.add(cloud);
     }
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#68777b":"#b2a895",map:asphaltMap,bumpMap:asphaltMap,bumpScale:.075,roughness:.98,metalness:0}));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#68777b":"#b2a895",map:asphaltMap,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.72,.72),bumpMap:asphaltMap,bumpScale:.035,roughness:.96,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
@@ -294,10 +319,10 @@ function App() {
     const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
     facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.4,1.4);
     facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,bumpMap:facadeTexture,bumpScale:.045,roughness:.84});
-    const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,bumpMap:facadeTexture,bumpScale:.04,roughness:.8});
-    const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,bumpMap:plasterMap,bumpScale:.025,roughness:.76});
-    const trimLight=new THREE.MeshStandardMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,roughness:.62});
+    const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.34,.34),bumpMap:facadeTexture,bumpScale:.018,roughness:.82});
+    const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.3,.3),bumpMap:facadeTexture,bumpScale:.016,roughness:.78});
+    const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.38,.38),bumpMap:plasterMap,bumpScale:.012,roughness:.72});
+    const trimLight=new THREE.MeshStandardMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
     const metalEdge=new THREE.MeshStandardMaterial({color:"#71828a",roughness:.32,metalness:.64});
     const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#6ec7d0":"#8ecbd0",roughness:.18,metalness:.18,transparent:true,opacity:.88,clearcoat:.7});
@@ -366,7 +391,7 @@ function App() {
     }
     // Sidewalk modules, drainage, curb ramps and tactile street detailing.
     const curbMat=new THREE.MeshStandardMaterial({color:yard?"#9aa9a5":"#ded2bd",roughness:.92,map:plasterMap});
-    const asphaltDark=new THREE.MeshStandardMaterial({color:"#343e45",roughness:.98,map:asphaltMap,bumpMap:asphaltMap,bumpScale:.055});
+    const asphaltDark=new THREE.MeshStandardMaterial({color:"#343e45",roughness:.98,map:asphaltMap,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.55,.55),bumpMap:asphaltMap,bumpScale:.025});
     const drainMat=new THREE.MeshStandardMaterial({color:"#1e2b33",roughness:.68,metalness:.3});
     for(const side of [-1,1]){
       addBox(scene,side*27.4,.08,0,3.8,.16,54,curbMat);
