@@ -89,7 +89,7 @@
 
 
 /* PROJECT PHANTOM // visual polish pass */
-.mode-select{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.mode-select{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0}
 .mode-select button{display:flex;flex-direction:column;gap:6px;min-width:0;padding:11px 9px;background:linear-gradient(145deg,#202c39,#131d28);border:1px solid #ffffff20;border-bottom:2px solid #425767;color:#f5f7fa;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
 .mode-select button:hover{transform:translateY(-2px);border-color:#5acfc8}
 .mode-select button.selected{background:linear-gradient(145deg,#3a2831,#1b202b);border-color:#ff6570;border-bottom-color:#ff6570;box-shadow:inset 0 0 22px #ff526012}
@@ -100,4 +100,4 @@
 .lobby-rail{background:linear-gradient(180deg,#0b1119f7,#0a0f16f2)}
 .enter-button{box-shadow:0 8px 28px #ff52602b;transition:transform .16s,box-shadow .16s}
 .enter-button:hover{transform:translateY(-2px);box-shadow:0 12px 34px #ff526055}
-@media(max-width:760px){.mode-select{gap:5px}.mode-select button{padding:8px 6px}.mode-select b{font-size:10px}.mode-select small{font-size:6px}}
+@media(max-width:760px){.mode-select{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.mode-select button{padding:8px 6px}.mode-select b{font-size:10px}.mode-select small{font-size:6px}}
