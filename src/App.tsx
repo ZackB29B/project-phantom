@@ -370,6 +370,15 @@ function App() {
     const addCylinder=(parent:THREE.Object3D,x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{
       const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;
     };
+    const signCanvas=document.createElement("canvas");signCanvas.width=512;signCanvas.height=128;
+    const signCtx=signCanvas.getContext("2d")!;
+    signCtx.fillStyle="#101d2a";signCtx.fillRect(0,0,512,128);
+    signCtx.fillStyle=yard?"#54d7c8":"#f2b85f";signCtx.fillRect(0,0,12,128);signCtx.fillRect(20,15,472,3);signCtx.fillRect(20,110,472,3);
+    signCtx.fillStyle="#eaf3f3";signCtx.font="900 43px Arial";signCtx.textAlign="left";signCtx.fillText(yard?"NEON YARD":"PHANTOM",28,68);
+    signCtx.fillStyle=yard?"#7de8dc":"#ffcf88";signCtx.font="700 15px Arial";signCtx.letterSpacing="4px";signCtx.fillText(yard?"INDUSTRIAL SECTOR // 07":"TACTICAL DISTRICT // 09",30,94);
+    signCtx.fillStyle="#a9bec8";signCtx.font="700 11px Arial";signCtx.textAlign="right";signCtx.fillText("PH / 01",485,68);
+    const signTexture=new THREE.CanvasTexture(signCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;signTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    const signMaterial=new THREE.MeshBasicMaterial({map:signTexture,toneMapped:false});
     const addBuilding=(x:number,z:number,w:number,h:number,d:number,base:THREE.Material,accent:THREE.Material,rotation=0)=>{
       const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rotation;scene.add(group);
       const shape=new THREE.Shape(),r=.28;
@@ -425,6 +434,10 @@ function App() {
         addBox(group,side*(w*.43),h*.52,d/2+.12,.18,h*.72,.24,trimLight);
         addBox(group,side*(w*.43),h*.52,d/2+.255,.055,h*.58,.045,accent);
       }
+      addBox(group,0,3.35,d/2+.28,3.65,.9,.22,metalDark);
+      const districtSign=new THREE.Mesh(new THREE.PlaneGeometry(3.42,.7),signMaterial);districtSign.position.set(0,3.35,d/2+.405);group.add(districtSign);
+      addBox(group,-2.05,3.35,d/2+.31,.12,.9,.25,accent);
+      addBox(group,2.05,3.35,d/2+.31,.12,.9,.25,trimLight);
       addBox(group,0,1.34,d/2+.07,1.8,2.68,.2,metalDark);
       addBox(group,0,1.28,d/2+.19,1.36,2.42,.08,wallShadow);
       addBox(group,.52,1.3,d/2+.25,.055,2.2,.045,glowCyan);
