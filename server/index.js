@@ -233,7 +233,7 @@ function startMatch(room) {
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
   }
-  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.startedAt = Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
+  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.startedAt = Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
   broadcastRoom(room);
   const state = matchState(room);
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
@@ -250,7 +250,7 @@ setInterval(() => {
       if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;room.score.BRAVO=(room.score.BRAVO||0)+1;room.status="round_over";room.roundResult="DÉSAMORÇAGE — BRAVO";}
       else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
     }
-    if(room.status==="round_over"){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});continue;}
+    if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
     for (const bot of room.players.filter(p => p.bot && p.alive)) {
       if(room.mode==="SPIKE"&&bot.team==="ALPHA"&&!room.spike?.planted){
         const sites=[{x:-20,z:-4,site:"A"},{x:20,z:-4,site:"B"}];sites.sort((a,b)=>Math.hypot(a.x-bot.position.x,a.z-bot.position.z)-Math.hypot(b.x-bot.position.x,b.z-bot.position.z));const site=sites[0],dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
