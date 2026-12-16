@@ -544,13 +544,21 @@ function App() {
       part(new THREE.BoxGeometry(.42,.52,.2),graphite,0,1.27,.25);
       part(new THREE.BoxGeometry(.34,.32,.12),armorLight,0,1.34,.37);
       for(const side of [-1,1]){
-        part(new THREE.SphereGeometry(.19,10,8),armorLight,side*.37,1.52,0,0,0,side*.12);
-        part(new THREE.CapsuleGeometry(.105,.43,4,8),fabric,side*.38,1.13,0,0,0,side*.12);
+        part(new THREE.SphereGeometry(.19,12,10),armorLight,side*.37,1.52,0,0,0,side*.12);
+        part(new THREE.CapsuleGeometry(.115,.3,5,9),fabric,side*.38,1.19,0,0,0,side*.12);
+        part(new THREE.CapsuleGeometry(.095,.22,5,8),graphite,side*.38,.91,-.025,0,0,side*.12);
         part(new THREE.BoxGeometry(.19,.2,.24),suit,side*.38,1.4,-.01,0,0,side*.12);
+        part(new THREE.BoxGeometry(.2,.11,.25),armorLight,side*.38,1.08,-.035,0,0,side*.12);
+        part(new THREE.CapsuleGeometry(.07,.22,4,7),graphite,side*.38,.7,-.02,0,0,side*.12);
+        part(new THREE.BoxGeometry(.18,.1,.18),trim,side*.38,.76,-.105,0,0,side*.12);
+        part(new THREE.BoxGeometry(.12,.12,.1),graphite,side*.38,.58,-.06);
         part(new THREE.CapsuleGeometry(.105,.43,4,8),graphite,side*.16,.43,0);
+        part(new THREE.BoxGeometry(.25,.24,.3),armorLight,side*.16,.52,-.015,0,0,side*.08);
         part(new THREE.BoxGeometry(.22,.15,.34),suit,side*.16,.16,-.035);
         part(new THREE.BoxGeometry(.13,.12,.12),trim,side*.16,.69,-.04);
         part(new THREE.BoxGeometry(.12,.12,.08),graphite,side*.16,.96,-.2);
+        part(new THREE.BoxGeometry(.22,.17,.22),armorLight,side*.16,.28,-.17);
+        part(new THREE.BoxGeometry(.16,.07,.2),trim,side*.16,.08,-.1);
         part(new THREE.BoxGeometry(.19,.16,.22),graphite,side*.39,.82,-.02);
       }
       // Helmet, brow and a bright horizontal visor keep the head readable at distance.
@@ -610,6 +618,15 @@ function App() {
       const guard=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,16,Math.PI),steel);guard.position.set(.38,-.43,-.57);guard.rotation.z=Math.PI;model.add(guard);
       if(!compact)part(new THREE.BoxGeometry(.24,.18,.42),polymer,.38,-.3,-.08);
       else part(new THREE.BoxGeometry(.2,.13,.25),polymer,.38,-.31,-.18);
+      // Sculpted stock cheek, rear sling points and reinforced handguard panels.
+      part(new THREE.BoxGeometry(.27,.19,.3),receiverMat,.38,-.25,-.08);
+      part(new THREE.BoxGeometry(.24,.055,.48),polymer,.38,-.13,-1.02);
+      part(new THREE.TorusGeometry(.07,.018,6,14),steel,.24,-.24,-.18,Math.PI/2);
+      part(new THREE.TorusGeometry(.07,.018,6,14),steel,.52,-.24,-1.1,Math.PI/2);
+      for(let n=0;n<5;n++){
+        part(new THREE.BoxGeometry(.018,.11,.045),steel,.245,-.31,-.5-n*.11);
+        part(new THREE.BoxGeometry(.018,.11,.045),steel,.515,-.31,-.5-n*.11);
+      }
       // Side plates, fasteners, cooling vents and illuminated weapon identity mark.
       part(new THREE.BoxGeometry(.018,.13,.42),accent,.52,-.3,-.78);
       part(new THREE.BoxGeometry(.025,.055,.22),glow,.535,-.24,-.76);
@@ -631,16 +648,28 @@ function App() {
     const cuffMaterial = new THREE.MeshStandardMaterial({color:"#35c9c4",emissive:"#167f83",emissiveIntensity:.65,roughness:.38});
     const makeArm = (side:number) => {
       const arm = new THREE.Group();
-      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(.115,.48,5,9),armMaterial);
-      sleeve.rotation.x=Math.PI/2-.28;
-      sleeve.position.set(side*.29,-.49,-.43);
-      arm.add(sleeve);
-      const cuff = new THREE.Mesh(new THREE.TorusGeometry(.12,.035,7,18),cuffMaterial);
-      cuff.rotation.x=Math.PI/2-.28;cuff.position.set(side*.29,-.49,-.65);arm.add(cuff);
+      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(.14,.55,6,10),armMaterial);
+      sleeve.rotation.x=Math.PI/2-.28;sleeve.position.set(side*.29,-.47,-.39);arm.add(sleeve);
+      const upperPlate=new THREE.Mesh(new THREE.BoxGeometry(.27,.2,.34),new THREE.MeshStandardMaterial({color:"#40576b",roughness:.62,metalness:.12}));
+      upperPlate.position.set(side*.29,-.38,-.4);upperPlate.rotation.x=-.18;arm.add(upperPlate);
+      const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.28,.018),cuffMaterial);
+      seam.position.set(side*.405,-.48,-.45);arm.add(seam);
+      const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.32,5,9),gloveMaterial);
+      forearm.rotation.x=Math.PI/2-.28;forearm.position.set(side*.29,-.48,-.62);arm.add(forearm);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(.125,.032,8,24),cuffMaterial);
+      cuff.rotation.x=Math.PI/2-.28;cuff.position.set(side*.29,-.49,-.7);arm.add(cuff);
+      const wristGuard=new THREE.Mesh(new THREE.BoxGeometry(.22,.075,.19),new THREE.MeshStandardMaterial({color:"#526b7a",roughness:.42,metalness:.35}));
+      wristGuard.position.set(side*.29,-.42,-.72);wristGuard.rotation.x=-.2;arm.add(wristGuard);
       const glove = new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.22),gloveMaterial);
-      glove.position.set(side*.29,-.48,-.78);glove.rotation.x=-.16;arm.add(glove);
-      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.12),new THREE.MeshStandardMaterial({color:"#526b7a",roughness:.48}));
-      knuckle.position.set(side*.29,-.39,-.82);arm.add(knuckle);
+      glove.position.set(side*.29,-.48,-.82);glove.rotation.x=-.16;arm.add(glove);
+      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(.17,.05,.13),new THREE.MeshStandardMaterial({color:"#71838c",roughness:.48,metalness:.28}));
+      knuckle.position.set(side*.29,-.39,-.86);arm.add(knuckle);
+      for(let finger=0;finger<4;finger++){
+        const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,5),gloveMaterial);
+        digit.position.set(side*.29-.065+finger*.043,-.54,-.91);digit.rotation.x=.25;arm.add(digit);
+      }
+      const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.027,.09,3,5),gloveMaterial);
+      thumb.position.set(side*.29+side*.105,-.49,-.84);thumb.rotation.z=side*.75;arm.add(thumb);
       armRig.add(arm);
       return arm;
     };
@@ -967,13 +996,21 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           part(new THREE.BoxGeometry(.42,.52,.2),graphite,0,1.27,.25);
           part(new THREE.BoxGeometry(.34,.32,.12),armorLight,0,1.34,.37);
           for(const side of [-1,1]){
-            part(new THREE.SphereGeometry(.19,10,8),armorLight,side*.37,1.52,0,0,0,side*.12);
-            part(new THREE.CapsuleGeometry(.105,.43,4,8),fabric,side*.38,1.13,0,0,0,side*.12);
+            part(new THREE.SphereGeometry(.19,12,10),armorLight,side*.37,1.52,0,0,0,side*.12);
+            part(new THREE.CapsuleGeometry(.115,.3,5,9),fabric,side*.38,1.19,0,0,0,side*.12);
+            part(new THREE.CapsuleGeometry(.095,.22,5,8),graphite,side*.38,.91,-.025,0,0,side*.12);
             part(new THREE.BoxGeometry(.19,.2,.24),armor,side*.38,1.4,-.01,0,0,side*.12);
+            part(new THREE.BoxGeometry(.2,.11,.25),armorLight,side*.38,1.08,-.035,0,0,side*.12);
+            part(new THREE.CapsuleGeometry(.07,.22,4,7),graphite,side*.38,.7,-.02,0,0,side*.12);
+            part(new THREE.BoxGeometry(.18,.1,.18),trim,side*.38,.76,-.105,0,0,side*.12);
+            part(new THREE.BoxGeometry(.12,.12,.1),graphite,side*.38,.58,-.06);
             part(new THREE.CapsuleGeometry(.105,.43,4,8),graphite,side*.16,.43,0);
+            part(new THREE.BoxGeometry(.25,.24,.3),armor,side*.16,.52,-.015,0,0,side*.08);
             part(new THREE.BoxGeometry(.22,.15,.34),armor,side*.16,.16,-.035);
             part(new THREE.BoxGeometry(.13,.12,.12),trim,side*.16,.69,-.04);
             part(new THREE.BoxGeometry(.12,.12,.08),graphite,side*.16,.96,-.2);
+            part(new THREE.BoxGeometry(.22,.17,.22),armorLight,side*.16,.28,-.17);
+            part(new THREE.BoxGeometry(.16,.07,.2),trim,side*.16,.08,-.1);
           }
           // Helmet, brow, panoramic visor and side comms.
           part(new THREE.SphereGeometry(.255,16,12),graphite,0,2.02,0);
