@@ -134,3 +134,70 @@
  .arsenal-grid b{font-size:18px}
  .arsenal-grid small{font-size:6px}
 }
+
+/* PROJECT PHANTOM — competitive tactical shooter presentation */
+.game-shell{max-width:1760px;padding:0 28px;background:radial-gradient(ellipse at 50% -25%,#26323d 0%,#111820 48%,#090d12 100%)}
+.game-top{height:82px;border-bottom:1px solid #ffffff20}
+.game-brand{gap:15px}
+.game-brand svg{width:29px;height:29px;filter:drop-shadow(0 0 10px #ff526077)}
+.game-brand span{font-size:15px;letter-spacing:2.5px}
+.game-brand small{font-size:8px;letter-spacing:2.3px;color:#929eaa}
+.server-state{padding:9px 13px;border:1px solid #ffffff20;background:#111923a8;font-weight:800}
+.game-stage{height:min(80vh,850px);min-height:560px;border:1px solid #ffffff30;box-shadow:0 28px 90px #000b,0 0 0 1px #ff526011}
+.start-screen.lobby-screen{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:auto;background:linear-gradient(110deg,#090f18f2 0%,#0d1620e8 48%,#111923d9 100%),radial-gradient(ellipse at 80% 30%,#ff53651b,transparent 55%);backdrop-filter:blur(8px)}
+.start-screen.lobby-screen:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,black,transparent 85%)}
+.lobby-rail{position:relative;z-index:1;background:#080e16d9;border-bottom:1px solid #ffffff20;box-shadow:0 12px 35px #0005}
+.lobby-mark{font:900 24px 'Barlow Condensed';letter-spacing:2px;color:#fff}
+.lobby-mark span{color:#ff5968}
+.lobby-rail-item{position:relative;transition:color .18s,background .18s}
+.lobby-rail-item.active{color:#fff;background:linear-gradient(180deg,#ff596820,transparent)}
+.lobby-rail-item.active:after{content:"";position:absolute;left:16px;right:16px;bottom:-1px;height:2px;background:#ff5968;box-shadow:0 0 12px #ff5968}
+.lobby-card{position:relative;z-index:1;width:min(940px,calc(100% - 48px));margin:34px auto 42px;padding:30px 38px 28px;background:linear-gradient(135deg,#151f2bdc,#101720f2);border:1px solid #ffffff24;border-left:3px solid #ff5968;box-shadow:0 25px 90px #0009}
+.lobby-topline{display:flex;justify-content:space-between;align-items:center;padding-bottom:18px;border-bottom:1px solid #ffffff1a}
+.lobby-status{display:flex;align-items:center;gap:8px;margin-top:9px;color:#a9b5c1;font-size:8px;font-weight:800;letter-spacing:1.6px}
+.lobby-status i{width:6px;height:6px;border-radius:50%;background:#48d9ae;box-shadow:0 0 12px #48d9ae}
+.lobby-avatar{display:grid;place-items:center;width:42px;height:42px;border:1px solid #ffffff35;background:linear-gradient(135deg,#273748,#131d29);font:800 17px 'Barlow Condensed';color:#fff}
+.lobby-avatar span{font:700 8px Inter;color:#ff6672}
+.lobby-card h1{font-size:clamp(54px,7vw,78px);letter-spacing:1.5px;margin:22px 0 8px;text-shadow:0 8px 35px #0008}
+.lobby-card>p{max-width:640px;margin:8px 0 22px;color:#aebbc7;font-size:11px;letter-spacing:.2px}
+.map-select,.agent-select{gap:12px}
+.map-select button,.agent-select button{position:relative;min-height:76px;padding:15px 16px;background:linear-gradient(140deg,#202d3b,#131c27);border:1px solid #ffffff24;border-bottom:2px solid #ffffff22;transition:transform .18s,border-color .18s,background .18s;overflow:hidden}
+.map-select button:before,.agent-select button:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,#ffffff0c 50%,transparent 75%);transform:translateX(-100%);transition:transform .35s}
+.map-select button:hover:before,.agent-select button:hover:before{transform:translateX(100%)}
+.map-select button:hover,.agent-select button:hover{transform:translateY(-2px);border-color:#ff6570}
+.map-select button.selected,.agent-select button.selected{border-color:#ff5968;border-bottom-color:#ff5968;background:linear-gradient(140deg,#35232c,#17212d);box-shadow:inset 0 0 24px #ff596811,0 0 18px #ff596811}
+.map-select b,.agent-select b{font:800 21px 'Barlow Condensed';letter-spacing:1.5px}
+.map-select small,.agent-select small{font-size:8px;letter-spacing:1.2px;color:#9eabb8}
+.agent-select button{min-height:82px}
+.agent-select button b{font-size:27px}
+.matchmaking-panel{margin-top:17px;padding:14px 16px;background:#0a111bd9;border:1px solid #ffffff1c}
+.matchmaking-head b{font:800 11px 'Barlow Condensed';letter-spacing:1.5px}
+.matchmaking-actions button,.matchmaking-room button{background:#263545;border:1px solid #ffffff26;color:#f5f7f9;font:800 8px Inter;letter-spacing:1px;padding:10px 12px}
+.matchmaking-actions input{min-width:80px;background:#0e1722;border:1px solid #ffffff24;color:#fff;padding:9px;font:700 10px Inter;text-align:center}
+.matchmaking-room{margin-top:12px;color:#d9e0e6}
+.matchmaking-room span{display:inline-block;margin:4px;padding:6px 8px;background:#1c2936;font-size:8px;color:#c5d0da}
+.lobby-queue{margin:14px 0 17px;padding:14px 16px;background:linear-gradient(90deg,#1b2b39,#151f2b);border:1px solid #ffffff1c;border-left:2px solid #45d6bd}
+.lobby-queue>div:first-child{display:flex;flex-direction:column;gap:5px}
+.lobby-queue small{color:#45d6bd}
+.lobby-queue b{font:800 19px 'Barlow Condensed';letter-spacing:1.5px}
+.lobby-queue span{font-size:8px;line-height:1.6;color:#a8b7c4;letter-spacing:.7px}
+.enter-button{background:linear-gradient(100deg,#ff4e5e,#d9364a);box-shadow:0 8px 26px #ff40552b}
+.enter-button:hover{background:linear-gradient(100deg,#ff6674,#e34354)}
+.start-foot{margin-top:16px}
+.lobby-content-panel{background:#0d1722;border-color:#ffffff20}
+.arsenal-grid button{background:linear-gradient(140deg,#243344,#121c28);transition:transform .16s,border-color .16s}
+.arsenal-grid button:hover{transform:translateY(-2px);border-color:#ff6874}
+.career-grid>div{background:linear-gradient(140deg,#243344,#121c28)}
+@media(max-width:760px){
+ .game-shell{padding:0 8px}
+ .lobby-card{width:calc(100% - 18px);margin:16px auto 24px;padding:19px 15px}
+ .lobby-card h1{font-size:48px}
+ .lobby-rail{padding:0 7px;gap:0}
+ .lobby-rail-item,.lobby-rail-item.active{font-size:7px;padding:0 7px}
+ .map-select,.agent-select{gap:6px}
+ .map-select button,.agent-select button{padding:10px 8px;min-height:66px}
+ .agent-select button b{font-size:20px}
+ .agent-select small,.map-select small{font-size:6px}
+ .lobby-queue{padding:10px}
+ .lobby-queue span{font-size:6px}
+}
