@@ -22,6 +22,7 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
     const onKey = (e:KeyboardEvent) => {
       if (["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight"].includes(e.code)) return;
       e.preventDefault();
+      if (e.code === "Escape") { setCapture(null); return; }
       const next = { ...bindings, [capture]:e.code };
       const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","reload"];
       const duplicate = keys.some(k => k !== capture && next[k] === e.code);
@@ -32,7 +33,7 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
     return () => window.removeEventListener("keydown",onKey,true);
   },[capture,bindings]);
   const save = (next:PhantomBindings) => { setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); };
-  const rows: {key:keyof PhantomBindings;label:string}[] = [
+  const rows: {key:KeyBinding;label:string}[] = [
     {key:"forward",label:"AVANCER"},{key:"back",label:"RECULER"},{key:"left",label:"GAUCHE"},{key:"right",label:"DROITE"},
     {key:"jump",label:"SAUTER"},{key:"sprint",label:"SPRINT"},{key:"reload",label:"RECHARGER"}
   ];
