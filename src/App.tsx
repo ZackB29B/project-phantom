@@ -1,147 +1,216 @@
-import { useEffect, useMemo, useState } from "react";
-import { Crosshair, Volume2, Monitor, Keyboard, RotateCcw, Save, ChevronRight, Shield, Gamepad2, MousePointer2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
-type Tab = "Touches" | "Sensibilité" | "Audio" | "Vidéo";
-type Binding = { id: string; label: string; group: string; key: string };
-type Settings = { bindings: Binding[]; sensitivity: number; scope: number; invert: boolean; volume: number; quality: string; crosshair: string };
-const STORAGE_KEY = "phantom-settings-v1";
-
-const DEFAULT_BINDINGS: Binding[] = [
-  {id:"forward",label:"Avancer",group:"Déplacements",key:"Z"},
-  {id:"back",label:"Reculer",group:"Déplacements",key:"S"},
-  {id:"left",label:"Aller à gauche",group:"Déplacements",key:"Q"},
-  {id:"right",label:"Aller à droite",group:"Déplacements",key:"D"},
-  {id:"jump",label:"Sauter",group:"Déplacements",key:"Espace"},
-  {id:"walk",label:"Marcher",group:"Déplacements",key:"Alt gauche"},
-  {id:"sprint",label:"Courir",group:"Déplacements",key:"Maj gauche"},
-  {id:"crouch",label:"S'accroupir",group:"Déplacements",key:"Ctrl gauche"},
-  {id:"fire",label:"Tirer",group:"Combat",key:"Clic gauche"},
-  {id:"aim",label:"Viser",group:"Combat",key:"Clic droit"},
-  {id:"reload",label:"Recharger",group:"Combat",key:"R"},
-  {id:"previous",label:"Arme précédente",group:"Combat",key:"Molette bas"},
-  {id:"next",label:"Arme suivante",group:"Combat",key:"Molette haut"},
-  {id:"weapon1",label:"Arme 1",group:"Combat",key:"1"},
-  {id:"weapon2",label:"Arme 2",group:"Combat",key:"2"},
-  {id:"weapon3",label:"Arme 3",group:"Combat",key:"3"},
-  {id:"skill1",label:"Compétence 1",group:"Compétences",key:"C"},
-  {id:"skill2",label:"Compétence 2",group:"Compétences",key:"E"},
-  {id:"skill3",label:"Compétence 3",group:"Compétences",key:"X"},
-  {id:"ultimate",label:"Compétence ultime",group:"Compétences",key:"F"},
-  {id:"score",label:"Tableau des scores",group:"Autres",key:"Tab"},
-  {id:"pause",label:"Menu pause",group:"Autres",key:"Échap"},
-  {id:"interact",label:"Interagir",group:"Autres",key:"G"}
-];
-
-const DEFAULT_SETTINGS: Settings = { bindings: DEFAULT_BINDINGS, sensitivity: 50, scope: 42, invert: false, volume: 70, quality: "Élevée", crosshair: "Classique" };
-
-function loadSettings(): Settings {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...parsed, bindings: Array.isArray(parsed.bindings) ? parsed.bindings : DEFAULT_BINDINGS };
-  } catch { return DEFAULT_SETTINGS; }
-}
-
-function keyName(event: KeyboardEvent): string | null {
-  if (["Shift", "Control", "Alt", "Meta"].includes(event.key)) return null;
-  const names: Record<string, string> = {
-    " ": "Espace", Escape: "Échap", Tab: "Tab", ArrowUp: "Flèche haut",
-    ArrowDown: "Flèche bas", ArrowLeft: "Flèche gauche", ArrowRight: "Flèche droite",
-    Backspace: "Retour arrière", Enter: "Entrée", CapsLock: "Verr. Maj"
-  };
-  return names[event.key] ?? (event.key.length === 1 ? event.key.toLocaleUpperCase("fr-FR") : event.key);
-}
+type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean } };
 
 function App() {
-  const [tab, setTab] = useState<Tab>("Touches");
-  const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [capturing, setCapturing] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
-  const [saved, setSaved] = useState(true);
-  const groups = useMemo(() => [...new Set(settings.bindings.map(binding => binding.group))], [settings.bindings]);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [started, setStarted] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [health, setHealth] = useState(100);
+  const [ammo, setAmmo] = useState(25);
+  const [hits, setHits] = useState(0);
+  const [kills, setKills] = useState(0);
+  const [message, setMessage] = useState("CLIQUE SUR ENTRER DANS L'ARÈNE");
+  const [weapon, setWeapon] = useState("VIPER");
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (!capturing) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.key === "Escape") { setCapturing(null); setNotice("Modification annulée."); return; }
-      const key = keyName(event);
-      if (!key) return;
-      const conflict = settings.bindings.find(binding => binding.id !== capturing && binding.key.toLocaleLowerCase("fr-FR") === key.toLocaleLowerCase("fr-FR"));
-      if (conflict) { setNotice("Touche déjà utilisée : « " + conflict.label + " »."); setCapturing(null); return; }
-      setSettings(current => ({ ...current, bindings: current.bindings.map(binding => binding.id === capturing ? { ...binding, key } : binding) }));
-      setSaved(false);
-      setNotice("Touche modifiée. N'oublie pas d'enregistrer.");
-      setCapturing(null);
+    const host = hostRef.current;
+    if (!host) return;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#9daab0");
+    scene.fog = new THREE.Fog("#9daab0", 34, 105);
+    const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
+    camera.position.set(0, 1.7, 13);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight("#e7f2ff", "#50515b", 2.0));
+    const sun = new THREE.DirectionalLight("#fff1d9", 2.4);
+    sun.position.set(-18, 30, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun);
+
+    const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
+    const concrete = mat("#777e82"), dark = mat("#343a42"), red = mat("#ed4554"), pale = mat("#c7c9c4"), green = mat("#586e68");
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), mat("#777e78"));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
+
+    const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+      mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
     };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [capturing, settings.bindings]);
+    // Original compact urban training map: central lane, flank corridors and hard cover.
+    box(0, 3, -28, 64, 6, 1, concrete); box(-32, 3, 0, 1, 6, 56, concrete); box(32, 3, 0, 1, 6, 56, concrete);
+    box(0, 3, 28, 64, 6, 1, concrete);
+    for (let i = -2; i <= 2; i++) {
+      box(i * 11, 2.1, -25.5, 0.22, 3.8, 0.12, red);
+      box(-31.5, 2, i * 10, 0.12, 3.5, 0.22, pale);
+    }
+    // Buildings and cover blocks.
+    box(-18, 2, -13, 12, 4, 9, pale); box(-18, 4.1, -13, 12.5, .25, 9.5, dark);
+    box(18, 2.2, -16, 11, 4.4, 10, green); box(18, 4.5, -16, 11.5, .25, 10.5, dark);
+    box(-10, 1.1, 2, 4, 2.2, 2.4, dark); box(10, 1.1, -1, 4, 2.2, 2.4, dark);
+    box(0, .85, -9, 6, 1.7, 2, concrete); box(-23, .9, 8, 4, 1.8, 3, green);
+    box(23, .9, 7, 4, 1.8, 3, green); box(0, .7, 17, 7, 1.4, 2, dark);
+    // Industrial details and lane markings.
+    for (let z = -22; z < 22; z += 7) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(.12, .02, 3.2), red);
+      stripe.position.set(0, .015, z); scene.add(stripe);
+    }
+    for (const x of [-27, 27]) {
+      box(x, 1.4, -3, 2.2, 2.8, 2.2, dark);
+      box(x, 3, -3, 2.4, .18, 2.4, red);
+    }
 
-  const update = <K extends keyof Settings,>(key: K, value: Settings[K]) => {
-    setSettings(current => ({ ...current, [key]: value }));
-    setSaved(false);
-  };
-  const save = () => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); setSaved(true); setNotice("Paramètres enregistrés sur cet appareil."); }
-    catch { setNotice("Impossible d'enregistrer les paramètres dans ce navigateur."); }
-  };
-  const reset = () => {
-    setSettings({ ...DEFAULT_SETTINGS, bindings: DEFAULT_BINDINGS.map(binding => ({ ...binding })) });
-    setSaved(false);
-    setNotice("Valeurs par défaut restaurées. Clique sur Enregistrer pour confirmer.");
-  };
+    const dummies: TargetDummy[] = [];
+    const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
+    const makeDummy = (x: number, z: number, scale = 1) => {
+      const group = new THREE.Group() as TargetDummy;
+      group.position.set(x, 0, z); group.scale.setScalar(scale); group.userData.hp = 100;
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.38, .72, 4, 8), targetMat);
+      torso.position.y = 1.25; torso.castShadow = true; torso.userData.target = group; group.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), pale);
+      head.position.y = 2.05; head.castShadow = true; head.userData.target = group; head.userData.head = true; group.add(head);
+      const legs = new THREE.Mesh(new THREE.BoxGeometry(.65, .25, .38), targetDark);
+      legs.position.y = .22; legs.userData.target = group; group.add(legs);
+      scene.add(group); dummies.push(group);
+    };
+    [[-13,-20],[0,-23],[13,-20],[-23,-4],[23,-5],[-13,12],[13,13],[0,22]].forEach(([x,z],i) => makeDummy(x,z, i%3===0 ? 1.08 : 1));
 
-  const tabs: { name: Tab; icon: typeof Keyboard }[] = [
-    { name: "Touches", icon: Keyboard }, { name: "Sensibilité", icon: Crosshair },
-    { name: "Audio", icon: Volume2 }, { name: "Vidéo", icon: Monitor }
-  ];
+    // First-person weapon model attached to the camera.
+    const gun = new THREE.Group();
+    const gunBody = new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.72), dark); gunBody.position.set(.38,-.31,-.62); gun.add(gunBody);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.52,10), mat("#171b22",.45));
+    barrel.rotation.x = Math.PI/2; barrel.position.set(.38,-.27,-1.13); gun.add(barrel);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(.13,.3,.18), red); grip.position.set(.38,-.52,-.43); grip.rotation.x=-.18; gun.add(grip);
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(.07,.08,.12), pale); sight.position.set(.38,-.18,-.67); gun.add(sight);
+    camera.add(gun); scene.add(camera);
 
-  return <main className="shell">
-    <header className="topbar">
-      <div className="brand"><div className="brand-mark"><Crosshair size={22}/></div><div><b>PROJECT <span>PHANTOM</span></b><small>TACTICAL TRAINING CLIENT</small></div></div>
-      <div className="top-right"><span className="online-dot"/> ALPHA 0.1 <span className="divider"/> <Shield size={15}/> CONFIGURATION</div>
-    </header>
-    <section className="hero"><div className="eyebrow">SYSTÈME / PRÉFÉRENCES</div><h1>PARAMÈTRES</h1><p>Configure ton équipement. Trouve tes réglages. Prends l'avantage.</p></section>
-    <div className="layout">
-      <aside className="sidebar">
-        <div className="side-label">CONFIGURATION</div>
-        {tabs.map(({ name, icon: Icon }) => <button key={name} className={tab === name ? "nav active" : "nav"} onClick={() => setTab(name)}><Icon size={18}/>{name}<ChevronRight size={15} className="chevron"/></button>)}
-        <div className="side-foot"><Gamepad2 size={18}/><span>PROFIL LOCAL<small>Paramètres de cet appareil</small></span></div>
-      </aside>
-      <section className="panel">
-        <div className="panel-head"><div><div className="eyebrow">PERSONNALISATION</div><h2>{tab}</h2></div><span className="tag">LOCAL / CLIENT</span></div>
-        {tab === "Touches" && <>
-          <div className="hint"><MousePointer2 size={17}/> Clique sur une touche puis appuie sur la nouvelle touche. Échap annule. Les doublons sont refusés.</div>
-          {groups.map(group => <div className="key-group" key={group}><h3>{group}</h3>
-            {settings.bindings.filter(binding => binding.group === group).map(binding => <div className="key-row" key={binding.id}><span>{binding.label}</span>
-              <button className={capturing === binding.id ? "key waiting" : "key"} onClick={() => { setCapturing(binding.id); setNotice("Appuie sur une touche…"); }}>{capturing === binding.id ? "APPUI…" : binding.key}</button>
-            </div>)}
-          </div>)}
-        </>}
-        {tab === "Sensibilité" && <div className="settings-block">
-          <Setting label="Sensibilité générale" value={settings.sensitivity} onChange={value => update("sensitivity", value)}/>
-          <Setting label="Sensibilité en visée" value={settings.scope} onChange={value => update("scope", value)}/>
-          <div className="toggle-row"><div><b>Inverser l'axe vertical</b><small>Inverse le mouvement vertical de la souris.</small></div><button className={settings.invert ? "toggle on" : "toggle"} onClick={() => update("invert", !settings.invert)} aria-label="Inverser l'axe vertical"><i/></button></div>
-        </div>}
-        {tab === "Audio" && <div className="settings-block"><Setting label="Volume général" value={settings.volume} onChange={value => update("volume", value)}/><p className="muted">Le niveau sera utilisé par le moteur audio lorsque les sons du jeu seront intégrés.</p></div>}
-        {tab === "Vidéo" && <div className="settings-block">
-          <div className="select-row"><div><b>Qualité graphique</b><small>Choisis le niveau de détails.</small></div><select value={settings.quality} onChange={event => update("quality", event.target.value)}>{["Faible", "Moyenne", "Élevée", "Ultra"].map(value => <option key={value}>{value}</option>)}</select></div>
-          <div className="select-row"><div><b>Style du viseur</b><small>Apparence du réticule en jeu.</small></div><select value={settings.crosshair} onChange={event => update("crosshair", event.target.value)}>{["Classique", "Point", "Croix fine"].map(value => <option key={value}>{value}</option>)}</select></div>
-          <div className="crosshair-preview"><span className={"reticle " + (settings.crosshair === "Point" ? "dot" : settings.crosshair === "Croix fine" ? "thin" : "")}/><small>APERÇU DU VISEUR</small></div>
-        </div>}
-        <div className="feedback" aria-live="polite">{notice || (saved ? "Tous les paramètres sont enregistrés." : "Modifications non enregistrées.")}</div>
-        <footer className="actions"><button className="reset" onClick={reset}><RotateCcw size={16}/> Réinitialiser</button><button className="save" onClick={save}><Save size={16}/> Enregistrer les paramètres</button></footer>
-      </section>
-    </div>
-    <footer className="page-foot">PROJECT PHANTOM <span>—</span> BUILD ALPHA 0.1 <span>—</span> WEB CLIENT</footer>
+    const keys = new Set<string>();
+    const raycaster = new THREE.Raycaster();
+    let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
+    let currentAmmo = 25, isAlive = true, raf = 0;
+    const onLock = () => setLocked(document.pointerLockElement === renderer.domElement);
+    const onKeyDown = (e: KeyboardEvent) => {
+      keys.add(e.code);
+      if (e.code === "Space") e.preventDefault();
+      if (e.code === "KeyR" && currentAmmo < 25) { currentAmmo = 25; setAmmo(25); setMessage("RECHARGÉ"); }
+      if (e.code === "Digit1") setWeapon("PH-9");
+      if (e.code === "Digit2") setWeapon("VIPER");
+      if (e.code === "Digit3") setWeapon("SPECTRE");
+      if (e.code === "Escape") { document.exitPointerLock(); setPaused(true); }
+    };
+    const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
+    const onMouseMove = (e: MouseEvent) => {
+      if (document.pointerLockElement !== renderer.domElement) return;
+      yaw -= e.movementX * .0022; pitch -= e.movementY * .0022;
+      pitch = Math.max(-1.35, Math.min(1.35, pitch));
+    };
+    const shoot = () => {
+      if (document.pointerLockElement !== renderer.domElement || paused || currentAmmo <= 0) return;
+      currentAmmo--; setAmmo(currentAmmo); recoil = .045;
+      raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
+      const objects = dummies.filter(d => d.visible).flatMap(d => d.children);
+      const hit = raycaster.intersectObjects(objects, false)[0];
+      if (hit && hit.distance < 65) {
+        const target = hit.object.userData.target as TargetDummy | undefined;
+        if (target) {
+          const headshot = Boolean(hit.object.userData.head);
+          target.userData.hp -= headshot ? 100 : 42;
+          setHits(v => v + 1);
+          setMessage(headshot ? "HEADSHOT  +100" : "IMPACT  +42");
+          if (target.userData.hp <= 0) {
+            target.visible = false; setKills(v => v + 1);
+            window.setTimeout(() => { target.userData.hp = 100; target.visible = true; }, 1800);
+          }
+        } else setMessage("IMPACT");
+      } else setMessage("TIR MANQUÉ");
+      window.setTimeout(() => setMessage(""), 650);
+    };
+    const onMouseDown = (e: MouseEvent) => { if (e.button === 0) shoot(); if (e.button === 2) { scoped = true; camera.fov = 52; camera.updateProjectionMatrix(); } };
+    const onMouseUp = (e: MouseEvent) => { if (e.button === 2) { scoped = false; camera.fov = 76; camera.updateProjectionMatrix(); } };
+    const onContext = (e: Event) => e.preventDefault();
+    renderer.domElement.addEventListener("click", () => { if (!paused) renderer.domElement.requestPointerLock(); });
+    document.addEventListener("pointerlockchange", onLock);
+    document.addEventListener("keydown", onKeyDown); document.addEventListener("keyup", onKeyUp);
+    document.addEventListener("mousemove", onMouseMove); document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("mouseup", onMouseUp); renderer.domElement.addEventListener("contextmenu", onContext);
+
+    const resize = () => {
+      if (!host) return;
+      camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix();
+      renderer.setSize(host.clientWidth, host.clientHeight);
+    };
+    window.addEventListener("resize", resize);
+    const clock = new THREE.Clock();
+    const animate = () => {
+      raf = requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), .04);
+      const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+      const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+      const move = new THREE.Vector3();
+      if (keys.has("KeyW") || keys.has("KeyZ")) move.add(forward);
+      if (keys.has("KeyS")) move.sub(forward);
+      if (keys.has("KeyD")) move.add(right);
+      if (keys.has("KeyA") || keys.has("KeyQ")) move.sub(right);
+      if (move.lengthSq()) {
+        move.normalize().multiplyScalar((keys.has("ShiftLeft") ? 8.5 : 5.2) * dt);
+        camera.position.add(move);
+      }
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29,29);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z,-25,25);
+      if (keys.has("Space") && grounded) { verticalVelocity = 6.3; grounded = false; }
+      verticalVelocity -= 17 * dt; camera.position.y += verticalVelocity * dt;
+      if (camera.position.y < 1.7) { camera.position.y = 1.7; verticalVelocity = 0; grounded = true; }
+      camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
+      gun.position.y = Math.sin(performance.now() * .009) * (move.lengthSq() ? .012 : .003);
+      gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
+      dummies.forEach((d,i) => { if (d.visible) d.rotation.y = Math.sin(performance.now()*.0006+i)*.035; });
+      renderer.render(scene,camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(raf); window.removeEventListener("resize",resize);
+      document.removeEventListener("pointerlockchange",onLock); document.removeEventListener("keydown",onKeyDown);
+      document.removeEventListener("keyup",onKeyUp); document.removeEventListener("mousemove",onMouseMove);
+      document.removeEventListener("mousedown",onMouseDown); document.removeEventListener("mouseup",onMouseUp);
+      renderer.domElement.removeEventListener("contextmenu",onContext);
+      if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+      scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
+      renderer.dispose(); renderer.domElement.remove();
+    };
+  }, [paused]);
+
+  const enter = () => { setStarted(true); setPaused(false); setMessage("ZONE D'ENTRAÎNEMENT — ÉLIMINE LES CIBLES"); };
+  const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
+
+  return <main className="game-shell">
+    <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>TACTICAL TRAINING // WEB ALPHA 0.2</small></span></div><div className="server-state"><i/> TRAINING SERVER <span>EU-WEST / SOLO</span></div></header>
+    <section className="game-stage">
+      <div className="world" ref={hostRef}/>
+      <div className="top-overlay"><div className="map-label"><small>CARTE // 01</small><b>PHANTOM CITY</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>MODE</span><b>PHANTOM TRAINING</b><small>ÉLIMINATIONS ILLIMITÉES</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
+      <div className="center-reticle"><i/><b/><i/></div>
+      {message && <div className="game-message">{message}</div>}
+      {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.2</div><h1>ENTRE DANS<br/><span>L'ARÈNE.</span></h1><p>Entraîne ta précision. Maîtrise tes déplacements. Domine la zone.</p><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> CARTE PHANTOM CITY</div></div></div>}
+      {started && !locked && !paused && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
+      {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">SESSION EN PAUSE</div><h2>PAUSE</h2><p>La zone d'entraînement t'attend.</p><button className="enter-button" onClick={enter}>REPRENDRE <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
+      <div className="left-stats"><div className="stat"><small>AGENT</small><b>PHANTOM</b><span>INITIATEUR</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
+      <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
+      <div className="bottom-hud"><div className="hud-hint"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>DÉPLACEMENT</span><kbd>SHIFT</kbd><span>COURIR</span><kbd>ESPACE</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div></div>
+    </section>
+    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.2.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
   </main>;
-}
-
-function Setting({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  return <div className="range-row"><div className="range-label"><b>{label}</b><strong>{value}%</strong></div><input type="range" min="0" max="100" value={value} onChange={event => onChange(Number(event.target.value))}/></div>;
 }
 
 export default App;
