@@ -73,6 +73,7 @@ function removeFromRoom(client) {
   broadcastRoom(room);
 }
 function addToRoom(client, room, profile = {}) {
+  if(profile.mode) room.mode=profile.mode==="SPIKE"?"SPIKE":"CLASSIQUE 5V5";
   if (room.players.length >= MAX_PARTY) return false;
   if (client.roomCode) removeFromRoom(client);
   leaveQueue(client);
@@ -146,12 +147,13 @@ function handle(client, message) {
     const room = rooms.get(client.roomCode);
     if (!room) return send(client, "error", { message: "Tu n'es dans aucun salon." });
     if (room.leaderId !== client.id) return send(client, "error", { message: "Seul le chef du groupe peut lancer la partie." });
+    if(message.mode) room.mode=message.mode==="SPIKE"?"SPIKE":"CLASSIQUE 5V5";
     startMatch(room);
     return;
   }
   if (message.type === "quick_match") {
     removeFromRoom(client); leaveQueue(client);
-    const room = { code: makeCode(), players: [], leaderId: client.id, status: "waiting", score: { ALPHA: 0, BRAVO: 0 }, startedAt: Date.now() };
+    const room = { code: makeCode(), players: [], leaderId: client.id, status: "waiting", mode:message.mode==="SPIKE"?"SPIKE":"CLASSIQUE 5V5", score: { ALPHA: 0, BRAVO: 0 }, startedAt: Date.now() };
     rooms.set(room.code, room); addToRoom(client, room, message); startMatch(room); return;
   }
   if (message.type === "player_state" && client.roomCode) {
@@ -179,7 +181,7 @@ function handle(client, message) {
       if(along>0&&along<best&&side<(target.bot?1.05:.8)){best=along;victim=target;}
     }
     if(victim){
-      victim.hp-=Number(message.weapon)===3?100:Number(message.weapon)===1?28:34;
+      const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
       if(victim.hp<=0){
         victim.hp=0;victim.alive=false;room.score[shooter.team]=(room.score[shooter.team]||0)+1;
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,score:room.score});
@@ -187,6 +189,21 @@ function handle(client, message) {
       }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
     }
     return;
+  }
+  if(message.type==="spike_interact"&&client.roomCode){
+    const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id);
+    if(!room||room.status!=="started"||room.mode!=="SPIKE"||!player?.alive)return;
+    const x=Number(message.x)||0,z=Number(message.z)||0;
+    const nearA=Math.hypot(x+20,z+4)<3.2,nearB=Math.hypot(x-20,z+4)<3.2;
+    if(!room.spike?.planted&&player.team==="ALPHA"&&(nearA||nearB)){
+      room.spike={planted:true,site:nearA?"A":"B",plantAt:Date.now(),explodeAt:Date.now()+40000,defusing:false,defuseAt:0};
+      for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});return;
+    }
+    if(room.spike?.planted&&player.team==="BRAVO"&&(nearA||nearB)&&((room.spike.site==="A"&&nearA)||(room.spike.site==="B"&&nearB))){
+      room.spike.defusing=true;room.spike.defuseAt=Date.now()+5000;room.spike.defuser=player.id;
+      for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});return;
+    }
+    send(client,"error",{message:"Approche du site A ou B avec le bon rôle pour interagir."});return;
   }
   if (message.type === "reload" && client.roomCode) {
     const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id);
@@ -216,18 +233,23 @@ function startMatch(room) {
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
   }
-  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.startedAt = Date.now();
+  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.startedAt = Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
   broadcastRoom(room);
   const state = matchState(room);
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
 }
 function matchState(room) {
-  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, alive:p.alive, position:p.position })), score:room.score, remaining:Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
+  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, alive:p.alive, position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", spike:room.spike||null, remaining:Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
 }
 setInterval(() => {
   for (const room of rooms.values()) {
     if (room.status !== "started") continue;
     const now = Date.now();
+    if(room.mode==="SPIKE"&&room.spike?.planted){
+      if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;room.score.BRAVO=(room.score.BRAVO||0)+1;room.status="round_over";room.roundResult="DÉSAMORÇAGE — BRAVO";}
+      else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
+    }
+    if(room.status==="round_over"){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});continue;}
     for (const bot of room.players.filter(p => p.bot && p.alive)) {
       const enemies = room.players.filter(p => p.team !== bot.team && p.alive);
       if (!enemies.length) continue;
