@@ -394,7 +394,7 @@ function App() {
     }
     for(const z of [-20,20]){
       const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,54,6),metalDark);cable.rotation.z=Math.PI/2;cable.position.set(0,5.35,z);scene.add(cable);
-      for(const x of [-25,-12,0,12,25])addCylinder(scene,x,5.32,z,.05,.22,metalEdge,8);
+      for(const x of [-25,-12,0,12,25])addCylinder(scene,x,5.32,z,.05,.22,metalEdge);
     }
     for(const [x,z,w,h,d] of [[-48,-48,13,17,8],[-26,-54,10,13,7],[-5,-58,15,21,9],[18,-55,12,16,8],[43,-49,14,19,9],[-48,8,10,14,12],[48,7,12,17,12]] as [number,number,number,number,number][]){
       const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:yard?"#314f5d":"#819aa3",roughness:.95}));
@@ -412,7 +412,7 @@ function App() {
     for(const [x,z] of [[-29,2],[29,2],[-7,24],[7,24]] as [number,number][]){
       addBox(scene,x,.35,z,2.8,.7,1.5,metalDark);addBox(scene,x,.73,z,2.62,.12,1.32,wallWarm);
       for(let i=0;i<3;i++){
-        addCylinder(scene,x-.7+i*.7,1.18,z,.09,.9,wallWarm,8);
+        addCylinder(scene,x-.7+i*.7,1.18,z,.09,.9,wallWarm);
         const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.52,1),new THREE.MeshStandardMaterial({color:i%2?"#628b72":"#779b75",roughness:.94}));
         crown.position.set(x-.7+i*.7,1.82,z);crown.scale.set(1,1.2,1);crown.castShadow=true;scene.add(crown);
       }
