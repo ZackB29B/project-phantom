@@ -10,7 +10,7 @@ function readBindings(): PhantomBindings {
   try { return { ...DEFAULT_BINDINGS, ...JSON.parse(localStorage.getItem(BINDINGS_KEY) || "{}") }; } catch { return DEFAULT_BINDINGS; }
 }
 function bindingLabel(code:string) {
-  const names:Record<string,string> = { Space:"ESPACE", ShiftLeft:"MAJ GAUCHE", ShiftRight:"MAJ DROITE", ControlLeft:"CTRL GAUCHE", AltLeft:"ALT GAUCHE", ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
+  const names:Record<string,string> = { Space:"ESPACE", ShiftLeft:"MAJ GAUCHE", ShiftRight:"MAJ DROITE", ControlLeft:"CTRL GAUCHE", ControlRight:"CTRL DROITE", AltLeft:"ALT GAUCHE", AltRight:"ALT DROITE", ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
   return names[code] || code.replace(/^Key/,"").replace(/^Digit/,"");
 }
 type KeyBinding = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "walk" | "crouch" | "reload" | "weapon1" | "weapon2" | "weapon3";
@@ -21,6 +21,7 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
     if (!capture) return;
     const onKey = (e:KeyboardEvent) => {
       e.preventDefault();
+      e.stopPropagation();
       const next = { ...bindings, [capture]:e.code };
       const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","walk","crouch","reload","weapon1","weapon2","weapon3"];
       const duplicate = keys.some(k => k !== capture && next[k] === e.code);
