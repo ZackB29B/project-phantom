@@ -277,7 +277,7 @@ function App() {
       if (e.code === binds.weapon3) setWeapon("SPECTRE");
       const abilityKeys=[binds.ability1,binds.ability2,binds.ability3,binds.ability4];
       const abilityIndex=abilityKeys.indexOf(e.code);
-      if(abilityIndex>=0 && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
+      if(abilityIndex>=0 && !e.repeat && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
         if(abilityIndex===0){ const pulse=new THREE.Mesh(new THREE.SphereGeometry(1.2,16,12),new THREE.MeshBasicMaterial({color:agentRef.current==="NYX"?"#9b73ff":"#37d5c6",transparent:true,opacity:.45,wireframe:true})); pulse.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(5)); pulse.position.y=1.5; scene.add(pulse); window.setTimeout(()=>{scene.remove(pulse);pulse.geometry.dispose();(pulse.material as THREE.Material).dispose();},900); setMessage(agentRef.current==="NYX"?"VOILE PHASIQUE":"IMPULSION DE SCAN"); }
         else if(abilityIndex===1){const flash=new THREE.PointLight("#b7f4ff",18,18);flash.position.copy(camera.position);scene.add(flash);window.setTimeout(()=>scene.remove(flash),180);setMessage("ÉCLAT TACTIQUE");}
         else if(abilityIndex===2){camera.position.add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(agentRef.current==="KAIRO"?7:4));setMessage(agentRef.current==="KAIRO"?"RUPTURE":"DÉPLACEMENT PHASÉ");}
