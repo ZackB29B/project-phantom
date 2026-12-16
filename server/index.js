@@ -203,7 +203,7 @@ function startMatch(room) {
       const index = count++;
       room.players.push({ id: "bot-" + randomUUID(), name: (team === "ALPHA" ? "PHANTOM-" : "HOSTILE-") + count,
         agent: ["NYX", "PULSE", "KAIRO"][index % 3], map: room.players[0]?.map || "PHANTOM CITY", team, bot: true, hp: 100, alive: true,
-        lastShot: Date.now() + 1000 + index * 300,
+        lastShot: Date.now() + 1000 + index * 300, nextAbility: Date.now() + 5000 + index * 900,
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
   }
@@ -225,6 +225,7 @@ setInterval(() => {
       enemies.sort((a,b) => Math.hypot(a.position.x-bot.position.x,a.position.z-bot.position.z)-Math.hypot(b.position.x-bot.position.x,b.position.z-bot.position.z));
       const target = enemies[0], dx = target.position.x-bot.position.x, dz = target.position.z-bot.position.z, dist = Math.hypot(dx,dz) || 1;
       if (dist > 10) { bot.position.x += dx/dist*.16; bot.position.z += dz/dist*.16; }
+      if (dist > 12 && now > (bot.nextAbility || 0)) { bot.position.x += dx/dist*2.4; bot.position.z += dz/dist*2.4; bot.nextAbility = now + 9000; }
       bot.position.x = Math.max(-28,Math.min(28,bot.position.x)); bot.position.z = Math.max(-24,Math.min(24,bot.position.z)); bot.position.yaw = Math.atan2(-dx,-dz);
       if (dist < 32 && now > bot.lastShot) {
         bot.lastShot = now + 900 + Math.random()*700;
