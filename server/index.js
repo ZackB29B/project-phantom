@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 
 const PORT = Number(process.env.PORT || 10000);
-const MAX_PARTY = 5;
+const MAX_PARTY = 10;
+const TEAM_SIZE = 5;
+const TICK_MS = 100;
 const rooms = new Map();
 const queue = [];
 const clients = new Map();
@@ -28,7 +30,7 @@ function roomSnapshot(room) {
     code: room.code,
     status: room.status,
     leaderId: room.leaderId,
-    players: room.players.map(p => ({ id: p.id, name: p.name, agent: p.agent, map: p.map, leader: p.id === room.leaderId })),
+    players: room.players.map(p => ({ id: p.id, name: p.name, agent: p.agent, map: p.map, team: p.team, bot: !!p.bot, leader: p.id === room.leaderId })),
   };
 }
 function broadcastRoom(room) {
@@ -70,13 +72,13 @@ function addToRoom(client, room, profile = {}) {
   if (room.players.length >= MAX_PARTY) return false;
   if (client.roomCode) removeFromRoom(client);
   leaveQueue(client);
-  room.players.push({
-    id: client.id,
-    name: cleanName(profile.name || client.name),
-    agent: String(profile.agent || "NYX").slice(0, 12),
-    map: String(profile.map || "PHANTOM CITY").slice(0, 24),
-    position: { x: 0, y: 0, z: 13, yaw: 0 },
-  });
+  const counts = ["ALPHA","BRAVO"].map(team => room.players.filter(p => p.team === team).length);
+  const team = counts[0] <= counts[1] ? "ALPHA" : "BRAVO";
+  room.players.push({ id: client.id, name: cleanName(profile.name || client.name),
+    agent: String(profile.agent || "NYX").slice(0, 12), map: String(profile.map || "PHANTOM CITY").slice(0, 24),
+    team, bot: false, hp: 100, alive: true,
+    position: { x: team === "ALPHA" ? -4 : 4, y: 1.7, z: team === "ALPHA" ? 13 : -13, yaw: team === "ALPHA" ? 0 : Math.PI },
+    lastShot: 0 });
   client.roomCode = room.code;
   client.name = cleanName(profile.name || client.name);
   room.status = room.players.length === MAX_PARTY ? "ready" : "waiting";
@@ -140,11 +142,13 @@ function handle(client, message) {
     const room = rooms.get(client.roomCode);
     if (!room) return send(client, "error", { message: "Tu n'es dans aucun salon." });
     if (room.leaderId !== client.id) return send(client, "error", { message: "Seul le chef du groupe peut lancer la partie." });
-    if (room.players.length !== MAX_PARTY) return send(client, "error", { message: "Il faut 5 opérateurs pour lancer la recherche." });
-    room.status = "started";
-    broadcastRoom(room);
-    for (const p of room.players) send(clients.get(p.id), "game_start", { room: roomSnapshot(room) });
+    startMatch(room);
     return;
+  }
+  if (message.type === "quick_match") {
+    removeFromRoom(client); leaveQueue(client);
+    const room = { code: makeCode(), players: [], leaderId: client.id, status: "waiting", score: { ALPHA: 0, BRAVO: 0 }, startedAt: Date.now() };
+    rooms.set(room.code, room); addToRoom(client, room, message); startMatch(room); return;
   }
   if (message.type === "player_state" && client.roomCode) {
     const room = rooms.get(client.roomCode);
