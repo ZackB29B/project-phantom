@@ -406,7 +406,7 @@ function App() {
     }
     for(const side of [-1,1]){
       addBox(scene,side*30.6,.12,0,1.2,.24,53,wallWarm);
-      for(let z=-23;z<=23;z+=5)addBox(scene,side*29.8,.22,z,.18,.12,1.15,accentMaterial(yard));
+      for(let z=-23;z<=23;z+=5)addBox(scene,side*29.8,.22,z,.18,.12,1.15,yard?teal:yellow);
     }
     // Planters provide controlled natural color contrast against the hard-surface arena.
     for(const [x,z] of [[-29,2],[29,2],[-7,24],[7,24]] as [number,number][]){
