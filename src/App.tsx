@@ -63,6 +63,14 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
 function App() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
+  const [isPortrait,setIsPortrait] = useState(false);
+  const touchMoveRef=useRef({x:0,y:0});
+  const touchLookRef=useRef({id:null as number|null,x:0,y:0});
+  const mobileFireHeldRef=useRef(false);
+  const mobileShootRef=useRef<(()=>void)|null>(null);
+  const mobileJumpRef=useRef(false);
+  const mobileSprintRef=useRef(false);
+  const touchDeviceRef=useRef(false);
   const [locked, setLocked] = useState(false);
   const [health, setHealth] = useState(100);
   const [ammo, setAmmo] = useState(25);
@@ -79,6 +87,7 @@ function App() {
   const weaponRef = useRef(weapon);
   const agentRef = useRef(agent);
   useEffect(() => { agentRef.current = agent; }, [agent]);
+  useEffect(()=>{const q=window.matchMedia("(orientation: portrait) and (pointer: coarse)");const update=()=>setIsPortrait(q.matches);update();q.addEventListener("change",update);return()=>q.removeEventListener("change",update);},[]);
   useEffect(() => { weaponRef.current = weapon; }, [weapon]);
   useEffect(() => {
     if(!started || paused || challengeResult) return;
@@ -204,6 +213,7 @@ function App() {
     camera.add(gun); scene.add(camera);
 
     const keys = new Set<string>();
+    touchDeviceRef.current=window.matchMedia("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
     let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0;
@@ -234,7 +244,7 @@ function App() {
       pitch = Math.max(-1.35, Math.min(1.35, pitch));
     };
     const shoot = () => {
-      if (document.pointerLockElement !== renderer.domElement || paused || currentAmmo <= 0) return;
+      if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || paused || currentAmmo <= 0) return;
       currentAmmo--; setAmmo(currentAmmo); recoil = .045;
       raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
       const objects = dummies.filter(d => d.visible).flatMap(d => d.children);
@@ -255,6 +265,7 @@ function App() {
       } else setMessage("TIR MANQUÉ");
       window.setTimeout(() => setMessage(""), 650);
     };
+    mobileShootRef.current=shoot;
     const onMouseDown = (e: MouseEvent) => { const b=readBindings(); if (e.button===b.fire) shoot(); if (e.button===b.aim) { scoped=true; camera.fov=52; camera.updateProjectionMatrix(); } };
     const onMouseUp = (e: MouseEvent) => { if (e.button===readBindings().aim) { scoped=false; camera.fov=76; camera.updateProjectionMatrix(); } };
     const onWheel = (e:WheelEvent) => {
@@ -264,6 +275,8 @@ function App() {
     };
     const onContext = (e: Event) => e.preventDefault();
     renderer.domElement.addEventListener("click", () => { if (!paused) renderer.domElement.requestPointerLock(); });
+    const onTouchLook=(event:Event)=>{const d=(event as CustomEvent<{dx:number;dy:number}>).detail;yaw-=d.dx*.004;pitch=Math.max(-1.35,Math.min(1.35,pitch-d.dy*.004));};
+    window.addEventListener("phantom-touch-look",onTouchLook);
     document.addEventListener("pointerlockchange", onLock);
     document.addEventListener("keydown", onKeyDown); document.addEventListener("keyup", onKeyUp);
     document.addEventListener("mousemove", onMouseMove); document.addEventListener("mousedown", onMouseDown);
@@ -284,31 +297,33 @@ function App() {
       const move = new THREE.Vector3();
       const binds=readBindings();
       if (keys.has(binds.forward)) move.add(forward);
+      if(touchDeviceRef.current){move.addScaledVector(forward,-touchMoveRef.current.y);move.addScaledVector(right,touchMoveRef.current.x);}
       if (keys.has(binds.back)) move.sub(forward);
       if (keys.has(binds.right)) move.add(right);
       if (keys.has(binds.left)) move.sub(right);
       if (move.lengthSq()) {
-        const speed = keys.has(binds.sprint) ? 8.5 : keys.has(binds.walk) ? 2.8 : keys.has(binds.crouch) ? 2.2 : 5.2;
+        const speed = (keys.has(binds.sprint)||mobileSprintRef.current) ? 8.5 : keys.has(binds.walk) ? 2.8 : keys.has(binds.crouch) ? 2.2 : 5.2;
         move.normalize().multiplyScalar(speed * dt);
         camera.position.add(move);
       }
       const eyeHeight = keys.has(binds.crouch) ? 1.15 : 1.7;
       camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29,29);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z,-25,25);
-      if (keys.has(binds.jump) && grounded) { verticalVelocity = 6.3; grounded = false; }
+      if ((keys.has(binds.jump)||mobileJumpRef.current) && grounded) { verticalVelocity = 6.3; grounded = false; }
       verticalVelocity -= 17 * dt; camera.position.y += verticalVelocity * dt;
       if (camera.position.y < eyeHeight) { camera.position.y = eyeHeight; verticalVelocity = 0; grounded = true; }
       camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
       gun.position.y = Math.sin(performance.now() * .009) * (move.lengthSq() ? .012 : .003);
       gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
+      if(touchDeviceRef.current&&mobileFireHeldRef.current&&performance.now()-lastShotAt>180){lastShotAt=performance.now();shoot();}
       dummies.forEach((d,i) => { if (d.visible) { const t=performance.now()*.00045+(d.userData.phase||0); d.position.x=(d.userData.homeX||0)+Math.sin(t)*((d.userData.patrol||1.5)); d.position.z=(d.userData.homeZ||0)+Math.cos(t*.72)*.75; d.rotation.y=Math.sin(t+i)*.12; } });
       renderer.render(scene,camera);
     };
     animate();
 
     return () => {
-      cancelAnimationFrame(raf); window.removeEventListener("resize",resize);
+      cancelAnimationFrame(raf); window.removeEventListener("resize",resize); window.removeEventListener("phantom-touch-look",onTouchLook); mobileShootRef.current=null;
       document.removeEventListener("pointerlockchange",onLock); document.removeEventListener("keydown",onKeyDown);
       document.removeEventListener("keyup",onKeyUp); document.removeEventListener("mousemove",onMouseMove);
       document.removeEventListener("mousedown",onMouseDown); document.removeEventListener("mouseup",onMouseUp); document.removeEventListener("wheel",onWheel);
@@ -319,7 +334,8 @@ function App() {
     };
   }, [paused,mapName]);
 
-  const enter = () => { if(challengeResult){setKills(0);setHits(0);setTimeLeft(90);setChallengeResult(null);setAmmo(25);} setStarted(true); setPaused(false); setMessage("ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
+  const requestGameOrientation=async()=>{try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch{}try{const o=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(o.lock)await o.lock("landscape");}catch{}};
+  const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setTimeLeft(90);setChallengeResult(null);setAmmo(25);} setStarted(true); setPaused(false); setMessage("ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
   const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
 
   return <main className="game-shell">
@@ -330,7 +346,14 @@ function App() {
       <div className="center-reticle"><i/><b/><i/></div>
       {message && <div className="game-message">{message}</div>}
       {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.3</div><h1>CHOISIS TON<br/><span>PROTOCOLE.</span></h1><p>Trois opérateurs expérimentaux. Un terrain d'entraînement tactique.</p><div className="map-select"><button className={mapName==="PHANTOM CITY"?"selected":""} onClick={()=>setMapName("PHANTOM CITY")}><b>01 // PHANTOM CITY</b><small>QUARTIER URBAIN</small></button><button className={mapName==="NEON YARD"?"selected":""} onClick={()=>setMapName("NEON YARD")}><b>02 // NEON YARD</b><small>ZONE INDUSTRIELLE</small></button></div><div className="agent-select"><button className={agent==="NYX"?"selected":""} onClick={()=>setAgent("NYX")}><b>NYX</b><small>CONTRÔLE // VOILE & BARRIÈRE</small></button><button className={agent==="PULSE"?"selected":""} onClick={()=>setAgent("PULSE")}><b>PULSE</b><small>INFO // SCAN & ÉCLAT</small></button><button className={agent==="KAIRO"?"selected":""} onClick={()=>setAgent("KAIRO")}><b>KAIRO</b><small>DUELLISTE // MOBILITÉ</small></button></div><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> 2 CARTES</div></div></div>}
-      {started && !locked && !paused && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
+      {started && !locked && !paused && !touchDeviceRef.current && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
+      {started && touchDeviceRef.current && !paused && <div className="mobile-controls" onContextMenu={e=>e.preventDefault()}>
+        <div className="look-zone" onPointerDown={e=>{touchLookRef.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=touchLookRef.current;if(p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;window.dispatchEvent(new CustomEvent("phantom-touch-look",{detail:{dx,dy}}));}} onPointerUp={()=>{touchLookRef.current.id=null;}}/>
+        <div className="mobile-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();touchMoveRef.current={x:Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.34))),y:Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.34)))};}} onPointerMove={e=>{if(e.buttons===0)return;const r=e.currentTarget.getBoundingClientRect();touchMoveRef.current={x:Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.34))),y:Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.34)))};}} onPointerUp={()=>touchMoveRef.current={x:0,y:0}} onPointerCancel={()=>touchMoveRef.current={x:0,y:0}}><span/></div>
+        <div className="mobile-action-stack"><button className="mobile-fire" onPointerDown={e=>{e.preventDefault();mobileFireHeldRef.current=true;mobileShootRef.current?.();}} onPointerUp={()=>mobileFireHeldRef.current=false} onPointerCancel={()=>mobileFireHeldRef.current=false}>TIR</button><button onPointerDown={e=>{e.preventDefault();mobileJumpRef.current=true;}} onPointerUp={()=>mobileJumpRef.current=false} onPointerCancel={()=>mobileJumpRef.current=false}>SAUT</button><button onPointerDown={e=>{e.preventDefault();mobileSprintRef.current=true;}} onPointerUp={()=>mobileSprintRef.current=false} onPointerCancel={()=>mobileSprintRef.current=false}>SPRINT</button><button onClick={()=>setWeapon(v=>["PH-9","VIPER","SPECTRE"][(["PH-9","VIPER","SPECTRE"].indexOf(v)+1)%3])}>ARME</button><button onClick={()=>{const e=new KeyboardEvent("keydown",{code:"KeyR"});document.dispatchEvent(e);}}>RECH.</button></div>
+        <div className="mobile-ability-row">{["C","E","X","F"].map(k=><button key={k} onClick={()=>document.dispatchEvent(new KeyboardEvent("keydown",{code:"Key"+k}))}>{k}</button>)}</div>
+      </div>}
+      {isPortrait && started && <div className="rotate-screen"><div className="rotate-phone">▱</div><b>TOURNE TON TÉLÉPHONE</b><span>PROJECT PHANTOM se joue en paysage.</span></div>}
       {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">{challengeResult?"RÉSULTAT DU DÉFI":"SESSION EN PAUSE"}</div><h2>{challengeResult||"PAUSE"}</h2><p>{challengeResult?`${kills} éliminations — ${hits} impacts — ${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")} restantes`:"La zone d’entraînement t’attend."}</p><button className="enter-button" onClick={enter}>{challengeResult?"RECOMMENCER LE DÉFI":"REPRENDRE"} <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
