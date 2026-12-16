@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean } };
-type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; walk:string; crouch:string; reload:string; weapon1:string; weapon2:string; weapon3:string; fire:number; aim:number; sensitivity:number; invertY:boolean };
-const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", walk:"AltLeft", crouch:"ControlLeft", reload:"KeyR", weapon1:"Digit1", weapon2:"Digit2", weapon3:"Digit3", fire:0, aim:2, sensitivity:1, invertY:false };
+type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; walk:string; crouch:string; reload:string; weapon1:string; weapon2:string; weapon3:string; ability1:string; ability2:string; ability3:string; ability4:string; fire:number; aim:number; sensitivity:number; invertY:boolean };
+const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", walk:"AltLeft", crouch:"ControlLeft", reload:"KeyR", weapon1:"Digit1", weapon2:"Digit2", weapon3:"Digit3", ability1:"KeyC", ability2:"KeyE", ability3:"KeyX", ability4:"KeyF", fire:0, aim:2, sensitivity:1, invertY:false };
 const BINDINGS_KEY = "phantom-fps-controls-v1";
 function readBindings(): PhantomBindings {
   try { return { ...DEFAULT_BINDINGS, ...JSON.parse(localStorage.getItem(BINDINGS_KEY) || "{}") }; } catch { return DEFAULT_BINDINGS; }
@@ -23,7 +23,7 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
       e.preventDefault();
       e.stopPropagation();
       const next = { ...bindings, [capture]:e.code };
-      const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","walk","crouch","reload","weapon1","weapon2","weapon3"];
+      const keys: KeyBinding[] = ["forward","back","left","right","jump","sprint","walk","crouch","reload","weapon1","weapon2","weapon3","ability1","ability2","ability3","ability4"];
       const duplicate = keys.some(k => k !== capture && next[k] === e.code);
       if (duplicate) { setCapture(null); return; }
       setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); setCapture(null);
@@ -34,7 +34,7 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
   const save = (next:PhantomBindings) => { setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); };
   const rows: {key:KeyBinding;label:string}[] = [
     {key:"forward",label:"AVANCER"},{key:"back",label:"RECULER"},{key:"left",label:"GAUCHE"},{key:"right",label:"DROITE"},
-    {key:"jump",label:"SAUTER"},{key:"sprint",label:"SPRINT"},{key:"walk",label:"MARCHER"},{key:"crouch",label:"S'ACCROUPIR"},{key:"reload",label:"RECHARGER"},{key:"weapon1",label:"ARME 1"},{key:"weapon2",label:"ARME 2"},{key:"weapon3",label:"ARME 3"}
+    {key:"jump",label:"SAUTER"},{key:"sprint",label:"SPRINT"},{key:"walk",label:"MARCHER"},{key:"crouch",label:"S'ACCROUPIR"},{key:"reload",label:"RECHARGER"},{key:"weapon1",label:"ARME 1"},{key:"weapon2",label:"ARME 2"},{key:"weapon3",label:"ARME 3"},{key:"ability1",label:"POUVOIR 1"},{key:"ability2",label:"POUVOIR 2"},{key:"ability3",label:"POUVOIR 3"},{key:"ability4",label:"ULTIME"}
   ];
   const mouseName = (n:number) => n===0?"CLIC GAUCHE":n===1?"CLIC MOLETTE":n===2?"CLIC DROIT":n===3?"BOUTON 4":"BOUTON 5";
   const setMouse = (kind:"fire"|"aim", value:number) => { if (value === bindings[kind === "fire" ? "aim" : "fire"]) return; save({...bindings,[kind]:value}); };
@@ -72,14 +72,18 @@ function App() {
   const [weapon, setWeapon] = useState("VIPER");
   const [paused, setPaused] = useState(false);
   const [showControls, setShowControls] = useState(false);
+  const [agent, setAgent] = useState("NYX");
+  const [abilityReady, setAbilityReady] = useState(true);
+  const weaponRef = useRef(weapon);
+  useEffect(() => { weaponRef.current = weapon; }, [weapon]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#9daab0");
-    scene.fog = new THREE.Fog("#9daab0", 34, 105);
+    scene.background = new THREE.Color("#9bb7c4");
+    scene.fog = new THREE.Fog("#9bb7c4", 42, 125);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -98,7 +102,8 @@ function App() {
     scene.add(sun);
 
     const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
-    const concrete = mat("#777e82"), dark = mat("#343a42"), red = mat("#ed4554"), pale = mat("#c7c9c4"), green = mat("#586e68");
+    const concrete = mat("#a6a7a0"), dark = mat("#263746"), red = mat("#ff5364"), pale = mat("#e8dfcb"), green = mat("#557c72");
+    const teal = mat("#27a6a1"), yellow = mat("#f2c45c"), blue = mat("#4f718f"), glass = new THREE.MeshStandardMaterial({color:"#83cbd0",metalness:.25,roughness:.22,transparent:true,opacity:.72});
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), mat("#777e78"));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
@@ -113,9 +118,26 @@ function App() {
       box(i * 11, 2.1, -25.5, 0.22, 3.8, 0.12, red);
       box(-31.5, 2, i * 10, 0.12, 3.5, 0.22, pale);
     }
-    // Buildings and cover blocks.
+    // Stylized original district architecture: bold color blocking, clean silhouettes and readable windows.
     box(-18, 2, -13, 12, 4, 9, pale); box(-18, 4.1, -13, 12.5, .25, 9.5, dark);
     box(18, 2.2, -16, 11, 4.4, 10, green); box(18, 4.5, -16, 11.5, .25, 10.5, dark);
+    box(-18,4.8,-13,8,.18,7,teal); box(18,5,-16,7,.18,7,yellow);
+    for (let row=0;row<2;row++) for(let col=0;col<4;col++) {
+      box(-22.2+col*2.7,2.6+row*1.35,-8.42,.95,.72,.08,glass);
+      box(14.2+col*2.45,2.8+row*1.4,-10.92,.88,.78,.08,glass);
+    }
+    // Rooftop silhouettes, colored signs, site markers and environmental props.
+    box(-8,3.8,-27,10,.5,2,blue); box(9,3.8,-27,10,.5,2,teal);
+    box(-27,1.8,-18,2.6,3.6,2.6,yellow); box(27,1.8,-18,2.6,3.6,2.6,red);
+    box(-25,.18,0,5,.12,8,yellow); box(25,.18,0,5,.12,8,teal);
+    const siteA = new THREE.Mesh(new THREE.RingGeometry(2.2,2.38,4),yellow); siteA.rotation.x=-Math.PI/2; siteA.position.set(-20,.04,-4); scene.add(siteA);
+    const siteB = new THREE.Mesh(new THREE.RingGeometry(2.2,2.38,4),teal); siteB.rotation.x=-Math.PI/2; siteB.position.set(20,.04,-4); scene.add(siteB);
+    for(const x of [-29,-22,22,29]) { box(x,2.5,18,1.1,5,1.1,dark); box(x,5.1,18,1.4,.22,1.4,red); }
+    for(let i=0;i<8;i++){ const lamp= new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.24),yellow); lamp.position.set(-21+i*6,5.45,-26); scene.add(lamp); }
+    // Low cover with graphic diagonal accents.
+    for(const [x,z,c] of [[-8,8,red],[8,9,teal],[-25,12,yellow],[25,12,blue]] as [number,number,THREE.Material][]) {
+      box(x,1.25,z,4.8,2.5,2.2,c); box(x,2.53,z,5,.12,2.4,dark);
+    }
     box(-10, 1.1, 2, 4, 2.2, 2.4, dark); box(10, 1.1, -1, 4, 2.2, 2.4, dark);
     box(0, .85, -9, 6, 1.7, 2, concrete); box(-23, .9, 8, 4, 1.8, 3, green);
     box(23, .9, 7, 4, 1.8, 3, green); box(0, .7, 17, 7, 1.4, 2, dark);
@@ -146,11 +168,17 @@ function App() {
 
     // First-person weapon model attached to the camera.
     const gun = new THREE.Group();
-    const gunBody = new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.72), dark); gunBody.position.set(.38,-.31,-.62); gun.add(gunBody);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.52,10), mat("#171b22",.45));
-    barrel.rotation.x = Math.PI/2; barrel.position.set(.38,-.27,-1.13); gun.add(barrel);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(.13,.3,.18), red); grip.position.set(.38,-.52,-.43); grip.rotation.x=-.18; gun.add(grip);
-    const sight = new THREE.Mesh(new THREE.BoxGeometry(.07,.08,.12), pale); sight.position.set(.38,-.18,-.67); gun.add(sight);
+    const makeWeapon = (kind:"PH-9"|"VIPER"|"SPECTRE",accent:THREE.Material) => {
+      const model=new THREE.Group();
+      const body=new THREE.Mesh(new THREE.BoxGeometry(kind==="PH-9"?.18:.24,kind==="SPECTRE"?.16:.22,kind==="SPECTRE"?1.05:kind==="VIPER"?.82:.55),dark); body.position.set(.38,-.31,kind==="SPECTRE"?-.78:-.62); model.add(body);
+      const tube=new THREE.Mesh(new THREE.CylinderGeometry(kind==="PH-9"?.035:.05,.055,kind==="SPECTRE"?.8:.48,12),mat("#141b22",.35)); tube.rotation.x=Math.PI/2; tube.position.set(.38,-.27,kind==="SPECTRE"?-1.42:-1.05); model.add(tube);
+      const gripMesh=new THREE.Mesh(new THREE.BoxGeometry(.13,.3,.18),accent); gripMesh.position.set(.38,-.52,-.43); gripMesh.rotation.x=-.18; model.add(gripMesh);
+      const optic=new THREE.Mesh(new THREE.BoxGeometry(kind==="SPECTRE"?.12:.07,.1,.16),pale); optic.position.set(.38,-.17,-.7); model.add(optic);
+      if(kind==="SPECTRE"){const scope=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.28,12),teal);scope.rotation.x=Math.PI/2;scope.position.set(.38,-.08,-.78);model.add(scope);}
+      model.visible=false; gun.add(model); return model;
+    };
+    const weaponModels={ "PH-9":makeWeapon("PH-9",yellow), "VIPER":makeWeapon("VIPER",red), "SPECTRE":makeWeapon("SPECTRE",teal) };
+    weaponModels.VIPER.visible=true;
     camera.add(gun); scene.add(camera);
 
     const keys = new Set<string>();
@@ -166,6 +194,15 @@ function App() {
       if (e.code === binds.weapon1) setWeapon("PH-9");
       if (e.code === binds.weapon2) setWeapon("VIPER");
       if (e.code === binds.weapon3) setWeapon("SPECTRE");
+      const abilityKeys=[binds.ability1,binds.ability2,binds.ability3,binds.ability4];
+      const abilityIndex=abilityKeys.indexOf(e.code);
+      if(abilityIndex>=0 && document.pointerLockElement===renderer.domElement){
+        if(abilityIndex===0){ const pulse=new THREE.Mesh(new THREE.SphereGeometry(1.2,16,12),new THREE.MeshBasicMaterial({color:agent==="NYX"?"#9b73ff":"#37d5c6",transparent:true,opacity:.45,wireframe:true})); pulse.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(5)); pulse.position.y=1.5; scene.add(pulse); window.setTimeout(()=>{scene.remove(pulse);pulse.geometry.dispose();(pulse.material as THREE.Material).dispose();},900); setMessage(agent==="NYX"?"VOILE PHASIQUE":"IMPULSION DE SCAN"); }
+        else if(abilityIndex===1){const flash=new THREE.PointLight("#b7f4ff",18,18);flash.position.copy(camera.position);scene.add(flash);window.setTimeout(()=>scene.remove(flash),180);setMessage("ÉCLAT TACTIQUE");}
+        else if(abilityIndex===2){camera.position.add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(agent==="KAIRO"?7:4));setMessage(agent==="KAIRO"?"RUPTURE":"DÉPLACEMENT PHASÉ");}
+        else {const wall=new THREE.Mesh(new THREE.BoxGeometry(5,2.8,.35),new THREE.MeshStandardMaterial({color:agent==="NYX"?"#9473ff":"#38c8bf",transparent:true,opacity:.58,roughness:.25}));wall.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4));wall.position.y=1.4;wall.rotation.y=yaw;scene.add(wall);window.setTimeout(()=>{scene.remove(wall);wall.geometry.dispose();(wall.material as THREE.Material).dispose();},3500);setMessage("COUVERTURE DÉPLOYÉE");}
+        window.setTimeout(()=>setMessage(""),1000);
+      }
       if (e.code === "Escape") { document.exitPointerLock(); setPaused(true); }
     };
     const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
@@ -241,6 +278,7 @@ function App() {
       camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
       gun.position.y = Math.sin(performance.now() * .009) * (move.lengthSq() ? .012 : .003);
       gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
+      (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
       dummies.forEach((d,i) => { if (d.visible) d.rotation.y = Math.sin(performance.now()*.0006+i)*.035; });
       renderer.render(scene,camera);
     };
@@ -268,15 +306,15 @@ function App() {
       <div className="top-overlay"><div className="map-label"><small>CARTE // 01</small><b>PHANTOM CITY</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>MODE</span><b>PHANTOM TRAINING</b><small>ÉLIMINATIONS ILLIMITÉES</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
       <div className="center-reticle"><i/><b/><i/></div>
       {message && <div className="game-message">{message}</div>}
-      {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.2</div><h1>ENTRE DANS<br/><span>L'ARÈNE.</span></h1><p>Entraîne ta précision. Maîtrise tes déplacements. Domine la zone.</p><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> CARTE PHANTOM CITY</div></div></div>}
+      {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.3</div><h1>CHOISIS TON<br/><span>PROTOCOLE.</span></h1><p>Trois opérateurs expérimentaux. Un terrain d'entraînement tactique.</p><div className="agent-select"><button className={agent==="NYX"?"selected":""} onClick={()=>setAgent("NYX")}><b>NYX</b><small>CONTRÔLE // VOILE & BARRIÈRE</small></button><button className={agent==="PULSE"?"selected":""} onClick={()=>setAgent("PULSE")}><b>PULSE</b><small>INFO // SCAN & ÉCLAT</small></button><button className={agent==="KAIRO"?"selected":""} onClick={()=>setAgent("KAIRO")}><b>KAIRO</b><small>DUELLISTE // MOBILITÉ</small></button></div><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> CARTE PHANTOM CITY</div></div></div>}
       {started && !locked && !paused && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
       {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">SESSION EN PAUSE</div><h2>PAUSE</h2><p>La zone d'entraînement t'attend.</p><button className="enter-button" onClick={enter}>REPRENDRE <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
-      <div className="left-stats"><div className="stat"><small>AGENT</small><b>PHANTOM</b><span>INITIATEUR</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
+      <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
-      <div className="bottom-hud"><div className="hud-hint"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>DÉPLACEMENT</span><kbd>SHIFT</kbd><span>COURIR</span><kbd>ESPACE</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div></div>
+      <div className="bottom-hud"><div className="hud-hint"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>DÉPLACEMENT</span><kbd>SHIFT</kbd><span>COURIR</span><kbd>ESPACE</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="ability-hud"><kbd>C</kbd><kbd>E</kbd><kbd>X</kbd><kbd>F</kbd><span>POUVOIRS</span></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div></div>
     </section>
     {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}
-    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.2.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
+    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.3.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
   </main>;
 }
 
