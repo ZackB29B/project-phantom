@@ -222,7 +222,7 @@ function startMatch(room) {
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
 }
 function matchState(room) {
-  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, alive:p.alive, position:p.position })), score:room.score, remaining:Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
+  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, alive:p.alive, position:p.position })), score:room.score, remaining:Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
 }
 setInterval(() => {
   for (const room of rooms.values()) {
