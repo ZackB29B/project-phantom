@@ -59,8 +59,12 @@ function removeFromRoom(client) {
   const room = rooms.get(code);
   client.roomCode = null;
   if (!room) return;
+  const departing = room.players.find(p => p.id === client.id);
   room.players = room.players.filter(p => p.id !== client.id);
-  if (!room.players.length) {
+  if (room.status === "started" && departing) {
+    room.players.push({ id:"bot-" + randomUUID(), name:"PHANTOM-REPLACEMENT", agent:departing.agent, map:departing.map, team:departing.team, bot:true, hp:100, alive:true, lastShot:Date.now()+1200, position:{...departing.position} });
+  }
+  if (!room.players.some(p => !p.bot)) {
     rooms.delete(code);
     return;
   }
@@ -120,7 +124,7 @@ function handle(client, message) {
     const room = rooms.get(code);
     if (!room) return send(client, "error", { message: "Salon introuvable. Vérifie le code." });
     if (room.status === "started") return send(client, "error", { message: "Cette partie a déjà commencé." });
-    if (!addToRoom(client, room, message)) send(client, "error", { message: "Ce salon est complet (5/5)." });
+    if (!addToRoom(client, room, message)) send(client, "error", { message: "Ce salon est complet (10/10)." });
     return;
   }
   if (message.type === "join_queue") {
@@ -228,7 +232,7 @@ setInterval(() => {
           target.hp -= 8;
           if (target.hp <= 0) {
             target.hp = 0; target.alive = false; room.score[bot.team] = (room.score[bot.team] || 0) + 1;
-            for (const p of room.players) if (!p.bot) send(clients.get(p.id), "combat_event", { event:"elimination", target:target.id, score:room.score });
+            for (const p of room.players) if (!p.bot) send(clients.get(p.id), "combat_event", { event:"elimination", target:target.id, killer:bot.id, score:room.score });
             setTimeout(() => { if (room.status !== "started") return; target.hp=100; target.alive=true; target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI}; }, 3000);
           }
         }
