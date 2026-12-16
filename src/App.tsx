@@ -13,7 +13,7 @@ function bindingLabel(code:string) {
   const names:Record<string,string> = { Space:"ESPACE", ShiftLeft:"MAJ GAUCHE", ShiftRight:"MAJ DROITE", ControlLeft:"CTRL GAUCHE", ControlRight:"CTRL DROITE", AltLeft:"ALT GAUCHE", AltRight:"ALT DROITE", ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
   return names[code] || code.replace(/^Key/,"").replace(/^Digit/,"");
 }
-type KeyBinding = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "walk" | "crouch" | "reload" | "weapon1" | "weapon2" | "weapon3";
+type KeyBinding = "forward" | "back" | "left" | "right" | "jump" | "sprint" | "walk" | "crouch" | "reload" | "weapon1" | "weapon2" | "weapon3" | "ability1" | "ability2" | "ability3" | "ability4";
 function ControlsPanel({ onClose }: { onClose:()=>void }) {
   const [bindings,setBindings] = useState<PhantomBindings>(readBindings);
   const [capture,setCapture] = useState<KeyBinding|null>(null);
