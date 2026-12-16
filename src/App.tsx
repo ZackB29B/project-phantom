@@ -586,6 +586,26 @@ function App() {
       ring.rotation.x=-Math.PI/2;ring.position.set(x,.06,z);scene.add(ring);
       for(let k=0;k<6;k++){const a=k*Math.PI/3;addBox(scene,x+Math.cos(a)*3.55,.09,z+Math.sin(a)*3.55,.42,.12,.42,trimLight);}
       addBox(scene,x,.14,z,2.4,.16,2.4,metalDark);addBox(scene,x,.25,z,1.7,.08,1.7,color==="#efb85f"?glowAmber:glowCyan);
+      const siteLetter=x<0?"A":"B";
+      const floorCanvas=document.createElement("canvas");floorCanvas.width=256;floorCanvas.height=256;
+      const floorCtx=floorCanvas.getContext("2d")!;floorCtx.clearRect(0,0,256,256);
+      floorCtx.strokeStyle=color;floorCtx.lineWidth=10;floorCtx.strokeRect(16,16,224,224);
+      floorCtx.fillStyle=color;floorCtx.font="900 174px Arial";floorCtx.textAlign="center";floorCtx.textBaseline="middle";floorCtx.fillText(siteLetter,128,126);
+      const floorMark=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(floorCanvas),transparent:true,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+      floorMark.rotation.x=-Math.PI/2;floorMark.position.set(x,.31,z);scene.add(floorMark);
+      const pylon=new THREE.Group();pylon.position.set(x,0,z+3.45);scene.add(pylon);
+      addBox(pylon,0,.92,0,.16,1.84,.18,metalDark);
+      addBox(pylon,0,1.92,0,1.12,1.72,.22,metalDark);
+      addBox(pylon,0,2.82,0,1.2,.1,.3,color==="#efb85f"?glowAmber:glowCyan);
+      addBox(pylon,-.59,1.92,0,.08,1.84,.28,trimLight);addBox(pylon,.59,1.92,0,.08,1.84,.28,trimLight);
+      const signCanvas=document.createElement("canvas");signCanvas.width=128;signCanvas.height=192;
+      const signCtx=signCanvas.getContext("2d")!;signCtx.fillStyle="#101d2a";signCtx.fillRect(0,0,128,192);
+      signCtx.strokeStyle=color;signCtx.lineWidth=7;signCtx.strokeRect(5,5,118,182);
+      signCtx.fillStyle=color;signCtx.font="900 105px Arial";signCtx.textAlign="center";signCtx.fillText(siteLetter,64,117);
+      signCtx.fillStyle="#eaf4f5";signCtx.font="700 15px Arial";signCtx.fillText("SITE",64,158);
+      const signFace=new THREE.Mesh(new THREE.PlaneGeometry(.96,1.52),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(signCanvas),toneMapped:false}));
+      signFace.position.set(0,1.94,.125);pylon.add(signFace);
+      const siteLight=new THREE.PointLight(color==="#efb85f"?"#ffc66f":"#50e0d1",.75,7,2);siteLight.position.set(0,2.4,1);pylon.add(siteLight);
     }
     // Sloped, beveled barricades replace the old plain rectangular cover blocks.
     const makeBarricade=(x:number,z:number,accent:THREE.Material,rotation=0)=>{
