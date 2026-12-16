@@ -365,11 +365,11 @@ function App() {
     }
 
     // Art pass 02: layered streetscape, architectural depth and readable combat cover.
-    const trimMat=mat(yard?"#172d3a":"#596775"), facadeLight=mat(yard?"#9bb2b8":"#e6d9c5"), facadeWarm=mat(yard?"#bd8059":"#c88f70"), windowFrame=mat(yard?"#18313d":"#53616b");
+    const art2Trim=mat(yard?"#172d3a":"#596775"), art2FacadeLight=mat(yard?"#9bb2b8":"#e6d9c5"), art2FacadeWarm=mat(yard?"#bd8059":"#c88f70"), art2WindowFrame=mat(yard?"#18313d":"#53616b");
     // Continuous sidewalks and raised curb segments frame the playable lanes.
     for(const side of [-1,1]){
-      box(side*29.9,.12,0,3.8,.24,53,facadeLight);
-      box(side*27.9,.16,0,.22,.32,53,trimMat);
+      box(side*29.9,.12,0,3.8,.24,53,art2FacadeLight);
+      box(side*27.9,.16,0,.22,.32,53,art2Trim);
       for(let z=-24;z<=24;z+=6) box(side*29,.255,z,1.35,.025,.12,pale);
     }
     // Painted lane guides and crossing bars give the ground a designed, game-map finish.
@@ -383,7 +383,7 @@ function App() {
       box(x,1.45,z,w,2.45,.16,dark);
       box(x,2.72,z-.16,w+.5,.18,.55,accent);
       box(x,2.58,z-.43,w+.5,.12,.16,pale);
-      for(let j=0;j<4;j++) box(x-w*.42+j*(w*.28),1.25,z-.22,.07,1.85,.1,windowFrame);
+      for(let j=0;j<4;j++) box(x-w*.42+j*(w*.28),1.25,z-.22,.07,1.85,.1,art2WindowFrame);
       box(x,3.75,z-.34,w*.78,.12,.9,trimMat);
       box(x,3.35,z-.78,w*.78,.12,.12,accent);
       for(let j=0;j<5;j++) box(x-w*.34+j*w*.17,3.12,z-.8,.055,.5,.08,windowFrame);
