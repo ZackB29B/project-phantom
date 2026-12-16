@@ -455,6 +455,78 @@ function App() {
       addBox(kiosk,0,2.62,-1.16,1.95,.12,.12,glowCyan);
       for(let side of [-1,1])addBox(kiosk,side*1.12,1.55,-.82,.12,2.35,.35,trimLight);
     }
+    // Environmental storytelling pass: street furniture, service hardware and planted edges.
+    const planterMat=new THREE.MeshStandardMaterial({color:yard?"#344b49":"#59685e",roughness:.9});
+    const foliageMats=["#547e68","#6d936f","#8aa477"].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
+    const lampGlow=new THREE.MeshStandardMaterial({color:"#fff0c8",emissive:"#ffca72",emissiveIntensity:1.6});
+    const makePlanter=(x:number,z:number,scale=1)=>{
+      const planter=new THREE.Group();planter.position.set(x,0,z);scene.add(planter);
+      addBox(planter,0,.32,0,1.9*scale,.64,1.1*scale,planterMat);
+      addBox(planter,0,.66,0,2.02*scale,.09,1.2*scale,trimLight);
+      for(let n=0;n<5;n++){
+        const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*scale,1),foliageMats[n%3]);
+        bush.position.set((-0.65+n*.32)*scale,.98*scale,((n%2)-.5)*.25*scale);
+        bush.scale.set(1,1.15,.92);bush.castShadow=true;planter.add(bush);
+      }
+    };
+    const makeLamp=(x:number,z:number,flip=1)=>{
+      const lamp=new THREE.Group();lamp.position.set(x,0,z);scene.add(lamp);
+      addCylinder(lamp,0,2.35,0,.075,4.7,metalDark);
+      addCylinder(lamp,0,4.62,0,.13,.16,metalEdge);
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.15,8),metalEdge);
+      arm.rotation.z=Math.PI/2*flip;arm.position.set(flip*.48,4.48,0);lamp.add(arm);
+      addBox(lamp,flip*.94,4.43,0,.42,.12,.3,metalDark);
+      const glow=new THREE.Mesh(new THREE.BoxGeometry(.32,.045,.2),lampGlow);glow.position.set(flip*.94,4.35,0);lamp.add(glow);
+      const light=new THREE.PointLight("#ffdda6",.65,8,2);light.position.set(flip*.94,4.2,0);lamp.add(light);
+    };
+    for(const side of [-1,1]){
+      for(const z of [-20,-8,8,20])makePlanter(side*23.4,z,(z%2===0)?1:.82);
+      for(const z of [-15,0,15])makeLamp(side*24.1,z,side);
+      // Service pipes, meter boxes and cable junctions dress the side elevations.
+      for(const z of [-21,-7,7,21]){
+        addBox(scene,side*31.95,1.15,z,.14,2.3,.16,metalEdge);
+        addBox(scene,side*31.78,1.42,z,.22,.52,.62,metalDark);
+        addBox(scene,side*31.64,1.42,z,.045,.28,.34,glowCyan);
+      }
+    }
+    // Benches and low cover are kept on the sidewalk margins, clear of the main lanes.
+    for(const [x,z,rot] of [[-22,-11,0],[22,11,Math.PI],[ -22,11,0],[22,-11,Math.PI]] as [number,number,number][]){
+      const bench=new THREE.Group();bench.position.set(x,.22,z);bench.rotation.y=rot;scene.add(bench);
+      addBox(bench,0,.48,0,2.15,.13,.58,wallWarm);
+      addBox(bench,0,.83,.24,2.15,.72,.12,wallWarm);
+      for(const leg of [-.78,.78]){addBox(bench,leg,.2,0,.12,.48,.12,metalDark);addBox(bench,leg,.64,.2,.12,.1,.5,metalDark);}
+      for(let slat=0;slat<4;slat++)addBox(bench,-.82+slat*.55,.57,-.305,.48,.035,.025,trimLight);
+    }
+    // Overhead utility lines and suspended district banners create a layered skyline.
+    for(const z of [-17,-3,11]){
+      const cable=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,46,6),metalDark);
+      cable.rotation.z=Math.PI/2;cable.position.set(0,7.3,z);scene.add(cable);
+      for(const side of [-1,1]){
+        addBox(scene,side*8.5,6.45,z,.12,1.15,.12,metalEdge);
+        const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.35),new THREE.MeshStandardMaterial({color:side<0?"#3b7779":"#9b5555",roughness:.88,side:THREE.DoubleSide}));
+        banner.position.set(side*8.5,5.75,z+.08);banner.rotation.y=side<0?.08:-.08;scene.add(banner);
+        addBox(scene,side*8.5,6.46,z+.1,1.12,.08,.08,trimLight);
+      }
+    }
+    // Rooftop ventilation clusters and facade-mounted signage add mid-distance detail.
+    for(const [x,z] of [[-23,-17],[23,-17],[-23,17],[23,17]] as [number,number][]){
+      const rooftop=new THREE.Group();rooftop.position.set(x,7.9,z);scene.add(rooftop);
+      for(let n=0;n<3;n++){
+        addBox(rooftop,-2+n*2, .35,0,1.35,.7,1.15,metalDark);
+        addBox(rooftop,-2+n*2,.73,0,1.12,.08,.92,metalEdge);
+        for(let vent=0;vent<4;vent++)addBox(rooftop,-2+n*2,.4,-.44+vent*.28,1.05,.035,.035,trimLight);
+      }
+      addBox(rooftop,0,1.1,-.62,5.8,.22,.18,accentMaterial(yard));
+      addBox(rooftop,0,1.48,-.62,5.4,.42,.08,wallShadow);
+    }
+    // A few industrial crates with corner castings and diagonal hazard braces.
+    for(const [x,z] of [[-17,-14],[17,14],[-17,14],[17,-14]] as [number,number][]){
+      const crate=new THREE.Group();crate.position.set(x,0,z);scene.add(crate);
+      addBox(crate,0,.72,0,1.7,1.44,1.35,wallShadow);
+      for(const sx of [-1,1])for(const sz of [-1,1])addBox(crate,sx*.78,.72,sz*.62,.12,1.48,.12,metalEdge);
+      for(let level=0;level<4;level++)addBox(crate,0,.22+level*.33,-.69,1.48,.045,.045,trimLight);
+      addBox(crate,0,1.48,0,1.82,.12,1.46,accentMaterial(yard));
+    }
     // Painted lane graphics and objective pads.
     const paint=(x:number,z:number,w:number,d:number,color:string,opacity=1)=>{
       const material=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
