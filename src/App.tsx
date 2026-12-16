@@ -131,19 +131,19 @@ function App() {
   useEffect(()=>{const q=window.matchMedia("(orientation: portrait) and (pointer: coarse)");const update=()=>setIsPortrait(q.matches);update();q.addEventListener("change",update);return()=>q.removeEventListener("change",update);},[]);
   useEffect(() => { weaponRef.current = weapon; }, [weapon]);
   useEffect(() => {
-    if(!started || paused || challengeResult) return;
+    if(!started || paused || challengeResult || matchRoom?.status==="started") return;
     const timer=window.setInterval(()=>setTimeLeft(value=>{
       if(value<=1){window.clearInterval(timer);setChallengeResult("TEMPS ÉCOULÉ");setPaused(true);return 0;}
       return value-1;
     }),1000);
     return ()=>window.clearInterval(timer);
-  },[started,paused,challengeResult]);
+  },[started,paused,challengeResult,matchRoom?.status]);
 
   useEffect(()=>{
     const socket=new WebSocket("wss://project-phantom-matchmaking.onrender.com/ws");
     setMatchSocket(socket);
     socket.onopen=()=>setMatchStatus("SERVEUR EN LIGNE");
-    socket.onclose=()=>{setMatchStatus("SERVEUR HORS LIGNE");setMatchRoom(null);setLaunchPending(false);if(launchPending)setStarted(false);};
+    socket.onclose=()=>{setMatchStatus("SERVEUR HORS LIGNE");setMatchRoom(null);setLaunchPending(false);if(matchRoomRef.current?.status!=="started")setStarted(false);};
     socket.onerror=()=>setMatchStatus("CONNEXION IMPOSSIBLE");
     socket.onmessage=(event)=>{
       try{
