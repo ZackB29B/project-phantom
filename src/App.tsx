@@ -106,6 +106,26 @@ function App() {
     return ()=>window.clearInterval(timer);
   },[started,paused,challengeResult]);
 
+  useEffect(()=>{
+    const socket=new WebSocket("wss://project-phantom-matchmaking.onrender.com/ws");
+    setMatchSocket(socket);
+    socket.onopen=()=>setMatchStatus("SERVEUR EN LIGNE");
+    socket.onclose=()=>{setMatchStatus("SERVEUR HORS LIGNE");setMatchRoom(null);};
+    socket.onerror=()=>setMatchStatus("CONNEXION IMPOSSIBLE");
+    socket.onmessage=(event)=>{
+      try{
+        const data=JSON.parse(event.data);
+        if(data.type==="hello")socket.send(JSON.stringify({type:"profile",name:"OPÉRATEUR",agent,map:mapName}));
+        if(data.type==="connected")setMatchStatus("SERVEUR CONNECTÉ");
+        if(data.type==="room_update")setMatchRoom(data.room);
+        if(data.type==="error")setMatchError(data.message||"Erreur serveur");
+        if(data.type==="left")setMatchRoom(null);
+        if(data.type==="match_found")setMatchStatus("MATCH TROUVÉ · "+data.code);
+      }catch{}
+    };
+    return ()=>{socket.close();setMatchSocket(null);};
+  },[]);
+  useEffect(()=>{if(matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({type:"update_profile",agent,map:mapName}));},[agent,mapName,matchSocket]);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -361,6 +381,7 @@ function App() {
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setTimeLeft(90);setChallengeResult(null);setAmmo(25);} setStarted(true); setPaused(false); setMessage("ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
   const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
 
+  const sendMatch=(payload:Record<string,unknown>)=>{setMatchError("");if(matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({...payload,name:"OPÉRATEUR",agent,map:mapName}));else setMatchError("Serveur en cours de connexion. Réessaie dans un instant.");};
   return <main className={`game-shell ${isTouchDevice&&isPortrait?"mobile-landscape":""}`}>
     <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>TACTICAL TRAINING // WEB ALPHA 0.2</small></span></div><div className="server-state"><i/> TRAINING SERVER <span>EU-WEST / SOLO</span></div></header>
     <section className="game-stage">
