@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; flashUntil?:number; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
@@ -184,8 +188,20 @@ function App() {
     renderer.info.autoReset = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.12;
+    renderer.useLegacyLights = false;
     host.appendChild(renderer.domElement);
+
+    // Image-based lighting gives metal, glass and painted surfaces a consistent response.
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const environmentTarget = pmrem.fromScene(new RoomEnvironment(), .04);
+    scene.environment = environmentTarget.texture;
+    pmrem.dispose();
+    const composer = touchRenderMode ? null : new EffectComposer(renderer);
+    if(composer){
+      composer.addPass(new RenderPass(scene,camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.2,.32,.88));
+    }
 
     scene.add(new THREE.HemisphereLight("#e8f4ff", "#786b61", 2.45));
     const sun = new THREE.DirectionalLight("#fff4df", 3.1);
@@ -765,6 +781,7 @@ function App() {
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDeviceRef.current ? 1.25 : 1.7));
       renderer.setSize(width, height, false);
+      composer?.setSize(width,height);
     };
     window.addEventListener("resize", resize);
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
@@ -944,7 +961,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
         lastNetworkSend=performance.now();
         matchSocketRef.current.send(JSON.stringify({type:"player_state",x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw}));
       }
-      renderer.render(scene,camera);
+      if(composer)composer.render();else renderer.render(scene,camera);
     };
     animate();
 
@@ -956,7 +973,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       renderer.domElement.removeEventListener("contextmenu",onContext);
       if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
-      renderer.dispose(); renderer.domElement.remove();
+      composer?.dispose(); environmentTarget.dispose(); renderer.dispose(); renderer.domElement.remove();
     };
   }, [mapName]);
 
