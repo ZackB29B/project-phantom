@@ -68,6 +68,8 @@ function App() {
   const [ammo, setAmmo] = useState(25);
   const [hits, setHits] = useState(0);
   const [kills, setKills] = useState(0);
+  const [timeLeft,setTimeLeft] = useState(90);
+  const [challengeResult,setChallengeResult] = useState<"VICTOIRE"|"TEMPS ÉCOULÉ"|null>(null);
   const [message, setMessage] = useState("CLIQUE SUR ENTRER DANS L'ARÈNE");
   const [weapon, setWeapon] = useState("VIPER");
   const [paused, setPaused] = useState(false);
@@ -78,6 +80,14 @@ function App() {
   const agentRef = useRef(agent);
   useEffect(() => { agentRef.current = agent; }, [agent]);
   useEffect(() => { weaponRef.current = weapon; }, [weapon]);
+  useEffect(() => {
+    if(!started || paused || challengeResult) return;
+    const timer=window.setInterval(()=>setTimeLeft(value=>{
+      if(value<=1){window.clearInterval(timer);setChallengeResult("TEMPS ÉCOULÉ");setPaused(true);return 0;}
+      return value-1;
+    }),1000);
+    return ()=>window.clearInterval(timer);
+  },[started,paused,challengeResult]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -238,7 +248,7 @@ function App() {
           setHits(v => v + 1);
           setMessage(headshot ? `HEADSHOT  +${damage}` : `IMPACT  +${damage}`);
           if (target.userData.hp <= 0) {
-            target.visible = false; setKills(v => v + 1);
+            target.visible = false; setKills(v => { const next=v+1; if(next>=12){setChallengeResult("VICTOIRE");setPaused(true);document.exitPointerLock();} return next; });
             window.setTimeout(() => { target.userData.hp = 100; target.visible = true; }, 1800);
           }
         } else setMessage("IMPACT");
@@ -309,19 +319,19 @@ function App() {
     };
   }, [paused,mapName]);
 
-  const enter = () => { setStarted(true); setPaused(false); setMessage("ZONE D'ENTRAÎNEMENT — ÉLIMINE LES CIBLES"); };
-  const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
+  const enter = () => { if(challengeResult){setKills(0);setHits(0);setTimeLeft(90);setChallengeResult(null);setAmmo(25);} setStarted(true); setPaused(false); setMessage("ÉLIMINE 12 CIBLES AVANT LA FIN DU TEMPS"); };
+  const reset = () => { setHealth(100); setAmmo(25); setHits(0); setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
 
   return <main className="game-shell">
     <header className="game-top"><div className="game-brand"><Crosshair size={25}/><span>PROJECT <b>PHANTOM</b><small>TACTICAL TRAINING // WEB ALPHA 0.2</small></span></div><div className="server-state"><i/> TRAINING SERVER <span>EU-WEST / SOLO</span></div></header>
     <section className="game-stage">
       <div className="world" ref={hostRef}/>
-      <div className="top-overlay"><div className="map-label"><small>CARTE // {mapName==="PHANTOM CITY"?"01":"02"}</small><b>{mapName}</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>MODE</span><b>PHANTOM TRAINING</b><small>ÉLIMINATIONS ILLIMITÉES</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
+      <div className="top-overlay"><div className="map-label"><small>CARTE // {mapName==="PHANTOM CITY"?"01":"02"}</small><b>{mapName}</b><span>ZONE D'ENTRAÎNEMENT</span></div><div className="round-label"><span>DÉFI // 01</span><b>{String(Math.floor(timeLeft/60)).padStart(2,"0")}:{String(timeLeft%60).padStart(2,"0")}</b><small>{kills} / 12 ÉLIMINATIONS</small></div><div className="score-box"><small>ÉLIMINATIONS</small><b>{String(kills).padStart(2,"0")}</b></div></div>
       <div className="center-reticle"><i/><b/><i/></div>
       {message && <div className="game-message">{message}</div>}
       {!started && <div className="start-screen"><div className="start-card"><div className="eyebrow">PROJECT PHANTOM // ALPHA 0.3</div><h1>CHOISIS TON<br/><span>PROTOCOLE.</span></h1><p>Trois opérateurs expérimentaux. Un terrain d'entraînement tactique.</p><div className="map-select"><button className={mapName==="PHANTOM CITY"?"selected":""} onClick={()=>setMapName("PHANTOM CITY")}><b>01 // PHANTOM CITY</b><small>QUARTIER URBAIN</small></button><button className={mapName==="NEON YARD"?"selected":""} onClick={()=>setMapName("NEON YARD")}><b>02 // NEON YARD</b><small>ZONE INDUSTRIELLE</small></button></div><div className="agent-select"><button className={agent==="NYX"?"selected":""} onClick={()=>setAgent("NYX")}><b>NYX</b><small>CONTRÔLE // VOILE & BARRIÈRE</small></button><button className={agent==="PULSE"?"selected":""} onClick={()=>setAgent("PULSE")}><b>PULSE</b><small>INFO // SCAN & ÉCLAT</small></button><button className={agent==="KAIRO"?"selected":""} onClick={()=>setAgent("KAIRO")}><b>KAIRO</b><small>DUELLISTE // MOBILITÉ</small></button></div><button className="enter-button" onClick={enter}>ENTRER DANS L'ARÈNE <span>→</span></button><div className="start-foot">SOLO TRAINING <i/> 8 CIBLES <i/> 2 CARTES</div></div></div>}
       {started && !locked && !paused && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
-      {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">SESSION EN PAUSE</div><h2>PAUSE</h2><p>La zone d'entraînement t'attend.</p><button className="enter-button" onClick={enter}>REPRENDRE <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
+      {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">{challengeResult?"RÉSULTAT DU DÉFI":"SESSION EN PAUSE"}</div><h2>{challengeResult||"PAUSE"}</h2><p>{challengeResult?`${kills} éliminations — ${hits} impacts — ${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")} restantes`:"La zone d’entraînement t’attend."}</p><button className="enter-button" onClick={enter}>{challengeResult?"RECOMMENCER LE DÉFI":"REPRENDRE"} <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
       <div className="bottom-hud"><div className="hud-hint"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>DÉPLACEMENT</span><kbd>SHIFT</kbd><span>COURIR</span><kbd>ESPACE</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="ability-hud"><kbd>C</kbd><kbd>E</kbd><kbd>X</kbd><kbd>F</kbd><span>POUVOIRS</span></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div></div>
