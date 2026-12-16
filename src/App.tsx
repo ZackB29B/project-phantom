@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
-type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean } };
+type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; homeX?: number; homeZ?: number; phase?: number; patrol?: number } };
 type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; walk:string; crouch:string; reload:string; weapon1:string; weapon2:string; weapon3:string; ability1:string; ability2:string; ability3:string; ability4:string; fire:number; aim:number; sensitivity:number; invertY:boolean };
 const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", walk:"AltLeft", crouch:"ControlLeft", reload:"KeyR", weapon1:"Digit1", weapon2:"Digit2", weapon3:"Digit3", ability1:"KeyC", ability2:"KeyE", ability3:"KeyX", ability4:"KeyF", fire:0, aim:2, sensitivity:1, invertY:false };
 const BINDINGS_KEY = "phantom-fps-controls-v1";
@@ -167,7 +167,7 @@ function App() {
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
     const makeDummy = (x: number, z: number, scale = 1) => {
       const group = new THREE.Group() as TargetDummy;
-      group.position.set(x, 0, z); group.scale.setScalar(scale); group.userData.hp = 100;
+      group.position.set(x, 0, z); group.scale.setScalar(scale); group.userData.hp = 100; group.userData.homeX=x; group.userData.homeZ=z; group.userData.phase=Math.random()*Math.PI*2; group.userData.patrol=(Math.abs(x)>18?1.8:2.8);
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.38, .72, 4, 8), targetMat);
       torso.position.y = 1.25; torso.castShadow = true; torso.userData.target = group; group.add(torso);
       const head = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), pale);
@@ -196,7 +196,7 @@ function App() {
     const keys = new Set<string>();
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
-    let currentAmmo = 25, isAlive = true, raf = 0;
+    let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0;
     const onLock = () => setLocked(document.pointerLockElement === renderer.domElement);
     const onKeyDown = (e: KeyboardEvent) => {
       keys.add(e.code);
@@ -233,9 +233,9 @@ function App() {
         const target = hit.object.userData.target as TargetDummy | undefined;
         if (target) {
           const headshot = Boolean(hit.object.userData.head);
-          target.userData.hp -= headshot ? 100 : 42;
+          const damage=weaponRef.current==="PH-9"?(headshot?100:38):weaponRef.current==="SPECTRE"?(headshot?200:78):(headshot?145:34);\n          target.userData.hp -= damage;
           setHits(v => v + 1);
-          setMessage(headshot ? "HEADSHOT  +100" : "IMPACT  +42");
+          setMessage(headshot ? `HEADSHOT  +${damage}` : `IMPACT  +${damage}`);
           if (target.userData.hp <= 0) {
             target.visible = false; setKills(v => v + 1);
             window.setTimeout(() => { target.userData.hp = 100; target.visible = true; }, 1800);
@@ -291,7 +291,7 @@ function App() {
       gun.position.y = Math.sin(performance.now() * .009) * (move.lengthSq() ? .012 : .003);
       gun.position.z = recoil; recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
-      dummies.forEach((d,i) => { if (d.visible) d.rotation.y = Math.sin(performance.now()*.0006+i)*.035; });
+      dummies.forEach((d,i) => { if (d.visible) { const t=performance.now()*.00045+(d.userData.phase||0); d.position.x=(d.userData.homeX||0)+Math.sin(t)*((d.userData.patrol||1.5)); d.position.z=(d.userData.homeZ||0)+Math.cos(t*.72)*.75; d.rotation.y=Math.sin(t+i)*.12; } });
       renderer.render(scene,camera);
     };
     animate();
