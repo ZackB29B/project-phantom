@@ -20,7 +20,8 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: "/ws" });
 
 function send(client, type, data = {}) {
-  if (client?.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type, ...data }));
+  const socket = client?.socket || client;
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, ...data }));
 }
 function roomSnapshot(room) {
   return {
@@ -157,7 +158,7 @@ function handle(client, message) {
 
 wss.on("connection", socket => {
   const client = { id: randomUUID(), socket, roomCode: null, name: "OPÉRATEUR", profile: {} };
-  clients.set(client.id, socket);
+  clients.set(client.id, client);
   socket.on("message", raw => {
     if (raw.length > 4096) return socket.close(1009, "Message too large");
     try { handle(client, JSON.parse(raw.toString())); } catch { send(socket, "error", { message: "Message invalide." }); }
