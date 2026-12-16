@@ -596,13 +596,36 @@ function App() {
       const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,54,6),metalDark);cable.rotation.z=Math.PI/2;cable.position.set(0,5.35,z);scene.add(cable);
       for(const x of [-25,-12,0,12,25])addCylinder(scene,x,5.32,z,.05,.22,metalEdge);
     }
-    for(const [x,z,w,h,d] of [[-48,-48,13,17,8],[-26,-54,10,13,7],[-5,-58,15,21,9],[18,-55,12,16,8],[43,-49,14,19,9],[-48,8,10,14,12],[48,7,12,17,12]] as [number,number,number,number,number][]){
-      const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:yard?"#314f5d":"#819aa3",roughness:.95}));
-      tower.position.set(x,h/2-1,z);tower.castShadow=false;scene.add(tower);
-      for(let row=0;row<Math.floor(h/2.5);row++)for(let col=0;col<Math.max(2,Math.floor(w/2.8));col++){
-        const pane=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.035),new THREE.MeshStandardMaterial({color:yard?"#527786":"#b3c5c6",roughness:.5}));
-        pane.position.set(x-w*.38+col*(w*.76/Math.max(1,Math.floor(w/2.8)-1)),1.2+row*2.15,z+d/2+.025);scene.add(pane);
+    const skylineGlass=new THREE.MeshStandardMaterial({color:yard?"#77b9c3":"#d4e5df",emissive:yard?"#174a55":"#496b69",emissiveIntensity:.22,roughness:.28,metalness:.18});
+    const skylineAccent=new THREE.MeshStandardMaterial({color:yard?"#4a8f91":"#d18b65",roughness:.72});
+    for(const [idx,x,z,w,h,d] of [[0,-48,-48,13,17,8],[1,-26,-54,10,13,7],[2,-5,-58,15,21,9],[3,18,-55,12,16,8],[4,43,-49,14,19,9],[5,-48,8,10,14,12],[6,48,7,12,17,12]] as [number,number,number,number,number,number][]){
+      const tower=new THREE.Group();tower.position.set(x,0,z);scene.add(tower);
+      const baseMat=new THREE.MeshStandardMaterial({color:yard?(idx%2?"#42616a":"#34515e"):(idx%2?"#9aabb0":"#8299a3"),roughness:.9});
+      const shape=new THREE.Shape(),cut=.42;
+      shape.moveTo(-w/2+cut,0);shape.lineTo(w/2-cut,0);shape.lineTo(w/2,h*.78);shape.lineTo(w*.28,h*.78);shape.lineTo(w*.28,h);shape.lineTo(-w*.24,h);shape.lineTo(-w*.24,h*.88);shape.lineTo(-w/2,h*.88);shape.closePath();
+      const shellGeo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.12,bevelThickness:.1});shellGeo.translate(0,0,-d/2);
+      const shell=new THREE.Mesh(shellGeo,baseMat);shell.position.y=-1;shell.castShadow=false;shell.receiveShadow=true;tower.add(shell);
+      const faceZ=d/2+.08;
+      addBox(tower,0,h*.43,faceZ,w*.84,h*.72,.1,wallShadow);
+      addBox(tower,-w*.39,h*.48,faceZ+.09,.12,h*.8,.16,skylineAccent);
+      addBox(tower,w*.39,h*.48,faceZ+.09,.12,h*.8,.16,skylineAccent);
+      const cols=Math.max(2,Math.floor(w/2.5)),rows=Math.floor(h/2.5);
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+        const px=-w*.32+col*(w*.64/Math.max(1,cols-1)),py=1.15+row*2.15;
+        addBox(tower,px,py,faceZ+.17,.86,1.12,.08,metalDark);
+        addBox(tower,px,py,faceZ+.225,.68,.88,.035,skylineGlass);
+        addBox(tower,px,py-.49,faceZ+.25,.82,.07,.11,skylineAccent);
       }
+      for(let level=0;level<Math.floor(h/4);level++)addBox(tower,0,1.1+level*4,faceZ+.28,w*.9,.075,.12,trimLight);
+      addBox(tower,0,h+.08,0,w*.7,.22,d+.5,wallShadow);
+      addBox(tower,w*.12,h+.32,-d*.12,w*.42,.22,d*.48,skylineAccent);
+      addBox(tower,-w*.29,h+.58,-d*.12,.16,1.05,.16,metalEdge);
+      addCylinder(tower,-w*.29,h+1.12,-d*.12,.045,.18,glowCyan);
+      for(let vent=0;vent<3;vent++){
+        addBox(tower,-w*.12+vent*.8,h+.34,d*.12,.52,.52,.58,metalDark);
+        addBox(tower,-w*.12+vent*.8,h+.62,d*.12,.55,.06,.6,metalEdge);
+      }
+      addBox(tower,w*.27,h*.52,faceZ+.34,.16,Math.min(4,h*.36),.12,idx%2?glowAmber:glowCyan);
     }
     for(const side of [-1,1]){
       addBox(scene,side*30.6,.12,0,1.2,.24,53,wallWarm);
