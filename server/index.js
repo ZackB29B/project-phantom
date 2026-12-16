@@ -191,6 +191,53 @@ function handle(client, message) {
   }
 }
 
+function startMatch(room) {
+  if (room.status === "started") return;
+  for (const team of ["ALPHA", "BRAVO"]) {
+    let count = room.players.filter(p => p.team === team).length;
+    while (count < TEAM_SIZE) {
+      const index = count++;
+      room.players.push({ id: "bot-" + randomUUID(), name: (team === "ALPHA" ? "PHANTOM-" : "HOSTILE-") + count,
+        agent: ["NYX", "PULSE", "KAIRO"][index % 3], map: room.players[0]?.map || "PHANTOM CITY", team, bot: true, hp: 100, alive: true,
+        lastShot: Date.now() + 1000 + index * 300,
+        position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
+    }
+  }
+  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.startedAt = Date.now();
+  broadcastRoom(room);
+  const state = matchState(room);
+  for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
+}
+function matchState(room) {
+  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, alive:p.alive, position:p.position })), score:room.score, remaining:Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
+}
+setInterval(() => {
+  for (const room of rooms.values()) {
+    if (room.status !== "started") continue;
+    const now = Date.now();
+    for (const bot of room.players.filter(p => p.bot && p.alive)) {
+      const enemies = room.players.filter(p => p.team !== bot.team && p.alive);
+      if (!enemies.length) continue;
+      enemies.sort((a,b) => Math.hypot(a.position.x-bot.position.x,a.position.z-bot.position.z)-Math.hypot(b.position.x-bot.position.x,b.position.z-bot.position.z));
+      const target = enemies[0], dx = target.position.x-bot.position.x, dz = target.position.z-bot.position.z, dist = Math.hypot(dx,dz) || 1;
+      if (dist > 10) { bot.position.x += dx/dist*.16; bot.position.z += dz/dist*.16; }
+      bot.position.x = Math.max(-28,Math.min(28,bot.position.x)); bot.position.z = Math.max(-24,Math.min(24,bot.position.z)); bot.position.yaw = Math.atan2(-dx,-dz);
+      if (dist < 32 && now > bot.lastShot) {
+        bot.lastShot = now + 900 + Math.random()*700;
+        if (Math.random() < (dist < 12 ? .62 : .34)) {
+          target.hp -= 8;
+          if (target.hp <= 0) {
+            target.hp = 0; target.alive = false; room.score[bot.team] = (room.score[bot.team] || 0) + 1;
+            for (const p of room.players) if (!p.bot) send(clients.get(p.id), "combat_event", { event:"elimination", target:target.id, score:room.score });
+            setTimeout(() => { if (room.status !== "started") return; target.hp=100; target.alive=true; target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI}; }, 3000);
+          }
+        }
+      }
+    }
+    const state = matchState(room);
+    for (const p of room.players) if (!p.bot) send(clients.get(p.id), "match_state", state);
+  }
+}, TICK_MS);
 wss.on("connection", socket => {
   const client = { id: randomUUID(), socket, roomCode: null, name: "OPÉRATEUR", profile: {} };
   clients.set(client.id, client);
