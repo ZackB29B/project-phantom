@@ -3,6 +3,58 @@ import * as THREE from "three";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean } };
+type PhantomBindings = { forward:string; back:string; left:string; right:string; jump:string; sprint:string; reload:string; fire:number; aim:number; sensitivity:number };
+const DEFAULT_BINDINGS: PhantomBindings = { forward:"KeyZ", back:"KeyS", left:"KeyQ", right:"KeyD", jump:"Space", sprint:"ShiftLeft", reload:"KeyR", fire:0, aim:2, sensitivity:1 };
+const BINDINGS_KEY = "phantom-fps-controls-v1";
+function readBindings(): PhantomBindings {
+  try { return { ...DEFAULT_BINDINGS, ...JSON.parse(localStorage.getItem(BINDINGS_KEY) || "{}") }; } catch { return DEFAULT_BINDINGS; }
+}
+function bindingLabel(code:string) {
+  const names:Record<string,string> = { Space:"ESPACE", ShiftLeft:"MAJ GAUCHE", ShiftRight:"MAJ DROITE", ControlLeft:"CTRL GAUCHE", AltLeft:"ALT GAUCHE", ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
+  return names[code] || code.replace(/^Key/,"").replace(/^Digit/,"");
+}
+function ControlsPanel({ onClose }: { onClose:()=>void }) {
+  const [bindings,setBindings] = useState<PhantomBindings>(readBindings);
+  const [capture,setCapture] = useState<keyof PhantomBindings|null>(null);
+  useEffect(() => {
+    if (!capture) return;
+    const onKey = (e:KeyboardEvent) => {
+      if (["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight"].includes(e.code)) return;
+      e.preventDefault();
+      const next = { ...bindings, [capture]:e.code };
+      const keys = ["forward","back","left","right","jump","sprint","reload"] as const;
+      const duplicate = keys.some(k => k !== capture && next[k] === e.code);
+      if (duplicate) { setCapture(null); return; }
+      setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); setCapture(null);
+    };
+    window.addEventListener("keydown",onKey,true);
+    return () => window.removeEventListener("keydown",onKey,true);
+  },[capture,bindings]);
+  const save = (next:PhantomBindings) => { setBindings(next); localStorage.setItem(BINDINGS_KEY,JSON.stringify(next)); };
+  const rows: {key:keyof PhantomBindings;label:string}[] = [
+    {key:"forward",label:"AVANCER"},{key:"back",label:"RECULER"},{key:"left",label:"GAUCHE"},{key:"right",label:"DROITE"},
+    {key:"jump",label:"SAUTER"},{key:"sprint",label:"SPRINT"},{key:"reload",label:"RECHARGER"}
+  ];
+  const mouseName = (n:number) => n===0?"CLIC GAUCHE":n===1?"CLIC MOLETTE":n===2?"CLIC DROIT":n===3?"BOUTON 4":"BOUTON 5";
+  return <div className="controls-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <section className="controls-panel">
+      <div className="controls-heading"><div><small>PROJECT PHANTOM // CONFIGURATION</small><h2>COMMANDES</h2></div><button onClick={onClose}>FERMER ✕</button></div>
+      <p className="controls-caption">Clique sur une touche puis appuie sur la nouvelle commande. Les réglages sont sauvegardés automatiquement.</p>
+      <div className="controls-section-title">CLAVIER</div>
+      <div className="controls-grid">{rows.map(row=><div className="control-row" key={row.key}><span>{row.label}</span><button className={capture===row.key?"is-capturing":""} onClick={()=>setCapture(row.key)}>{capture===row.key?"APPUYER…":bindingLabel(String(bindings[row.key]))}</button></div>)}</div>
+      <div className="controls-section-title">SOURIS</div>
+      <div className="controls-grid mouse-grid">
+        <div className="control-row"><span>TIRER</span><select value={bindings.fire} onChange={e=>save({...bindings,fire:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
+        <div className="control-row"><span>VISER</span><select value={bindings.aim} onChange={e=>save({...bindings,aim:Number(e.target.value)})}>{[0,1,2,3,4].map(n=><option value={n} key={n}>{mouseName(n)}</option>)}</select></div>
+      </div>
+      <div className="controls-section-title">SENSIBILITÉ DE LA SOURIS <b>{bindings.sensitivity.toFixed(2)}×</b></div>
+      <input className="sensitivity-range" type="range" min="0.2" max="3" step="0.05" value={bindings.sensitivity} onChange={e=>save({...bindings,sensitivity:Number(e.target.value)})}/>
+      <div className="controls-actions"><button onClick={()=>{save(DEFAULT_BINDINGS);setCapture(null);}}>RÉINITIALISER</button><button className="controls-done" onClick={onClose}>TERMINÉ</button></div>
+      {capture && <div className="capture-note">En attente d'une touche pour {rows.find(r=>r.key===capture)?.label} — Échap pour annuler</div>}
+    </section>
+  </div>;
+}
+
 
 function App() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -14,7 +66,7 @@ function App() {
   const [kills, setKills] = useState(0);
   const [message, setMessage] = useState("CLIQUE SUR ENTRER DANS L'ARÈNE");
   const [weapon, setWeapon] = useState("VIPER");
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(false);\n  const [showControls, setShowControls] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -104,7 +156,7 @@ function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       keys.add(e.code);
       if (e.code === "Space") e.preventDefault();
-      if (e.code === "KeyR" && currentAmmo < 25) { currentAmmo = 25; setAmmo(25); setMessage("RECHARGÉ"); }
+      if (e.code === readBindings().reload && currentAmmo < 25) { currentAmmo = 25; setAmmo(25); setMessage("RECHARGÉ"); }
       if (e.code === "Digit1") setWeapon("PH-9");
       if (e.code === "Digit2") setWeapon("VIPER");
       if (e.code === "Digit3") setWeapon("SPECTRE");
@@ -113,7 +165,7 @@ function App() {
     const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
     const onMouseMove = (e: MouseEvent) => {
       if (document.pointerLockElement !== renderer.domElement) return;
-      yaw -= e.movementX * .0022; pitch -= e.movementY * .0022;
+      const sensitivity = readBindings().sensitivity; yaw -= e.movementX * .0022 * sensitivity; pitch -= e.movementY * .0022 * sensitivity;
       pitch = Math.max(-1.35, Math.min(1.35, pitch));
     };
     const shoot = () => {
@@ -169,7 +221,7 @@ function App() {
       }
       camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29,29);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z,-25,25);
-      if (keys.has("Space") && grounded) { verticalVelocity = 6.3; grounded = false; }
+      if (keys.has(binds.jump) && grounded) { verticalVelocity = 6.3; grounded = false; }
       verticalVelocity -= 17 * dt; camera.position.y += verticalVelocity * dt;
       if (camera.position.y < 1.7) { camera.position.y = 1.7; verticalVelocity = 0; grounded = true; }
       camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
@@ -209,7 +261,7 @@ function App() {
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
       <div className="bottom-hud"><div className="hud-hint"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>DÉPLACEMENT</span><kbd>SHIFT</kbd><span>COURIR</span><kbd>ESPACE</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div></div>
     </section>
-    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.2.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
+    {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}\n    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.2.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
   </main>;
 }
 
