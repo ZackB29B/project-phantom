@@ -263,7 +263,8 @@ function App() {
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
       <div className="bottom-hud"><div className="hud-hint"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>DÉPLACEMENT</span><kbd>SHIFT</kbd><span>COURIR</span><kbd>ESPACE</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div></div>
     </section>
-    {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}\n    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.2.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
+    {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}
+    <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.2.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
   </main>;
 }
 
