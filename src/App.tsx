@@ -282,238 +282,142 @@ function App() {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
     };
-    // Original compact urban training map: central lane, flank corridors and hard cover.
-    box(0, 3, -28, 64, 6, 1, concrete); box(-32, 3, 0, 1, 6, 56, concrete); box(32, 3, 0, 1, 6, 56, concrete);
-    box(0, 3, 28, 64, 6, 1, concrete);
-    for (let i = -2; i <= 2; i++) {
-      box(i * 11, 2.1, -25.5, 0.22, 3.8, 0.12, red);
-      box(-31.5, 2, i * 10, 0.12, 3.5, 0.22, pale);
-    }
-    // Stylized original district architecture: bold color blocking, clean silhouettes and readable windows.
-    box(-18, 2, -13, 12, 4, 9, pale); box(-18, 4.1, -13, 12.5, .25, 9.5, dark);
-    box(18, 2.2, -16, 11, 4.4, 10, green); box(18, 4.5, -16, 11.5, .25, 10.5, dark);
-    box(-18,4.8,-13,8,.18,7,teal); box(18,5,-16,7,.18,7,yellow);
-    for (let row=0;row<2;row++) for(let col=0;col<4;col++) {
-      box(-22.2+col*2.7,2.6+row*1.35,-8.42,.95,.72,.08,glass);
-      box(14.2+col*2.45,2.8+row*1.4,-10.92,.88,.78,.08,glass);
-    }
-    // Rooftop silhouettes, colored signs, site markers and environmental props.
-    box(-8,3.8,-27,10,.5,2,blue); box(9,3.8,-27,10,.5,2,teal);
-    box(-27,1.8,-18,2.6,3.6,2.6,yellow); box(27,1.8,-18,2.6,3.6,2.6,red);
-    box(-25,.18,0,5,.12,8,yellow); box(25,.18,0,5,.12,8,teal);
-    const siteA = new THREE.Mesh(new THREE.RingGeometry(2.2,2.38,4),yellow); siteA.rotation.x=-Math.PI/2; siteA.position.set(-20,.04,-4); scene.add(siteA);
-    const siteB = new THREE.Mesh(new THREE.RingGeometry(2.2,2.38,4),teal); siteB.rotation.x=-Math.PI/2; siteB.position.set(20,.04,-4); scene.add(siteB);
-    for(const x of [-29,-22,22,29]) { box(x,2.5,18,1.1,5,1.1,dark); box(x,5.1,18,1.4,.22,1.4,red); }
-    for(let i=0;i<8;i++){ const lamp= new THREE.Mesh(new THREE.BoxGeometry(.24,.24,.24),yellow); lamp.position.set(-21+i*6,5.45,-26); scene.add(lamp); }
-    // Rounded landmarks, layered facades and luminous trims break up the blockout silhouettes.
-    const cylinder=(x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),material);m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;};
-    const arch=(x:number,z:number,color:THREE.Material)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.2,10,28,Math.PI),color);ring.position.set(x,2.1,z);ring.rotation.z=Math.PI;scene.add(ring);box(x-2.1,1.05,z,.4,2.1,.45,dark);box(x+2.1,1.05,z,.4,2.1,.45,dark);};
-    arch(-8,-18,teal); arch(8,-18,yellow);
-    for(const [x,z] of [[-18,-13],[18,-16],[-26,4],[26,4]] as [number,number][]) {cylinder(x,3.1,z,.14,5.8,teal);cylinder(x,6,z,.3,.14,yellow);}
-    for(let i=0;i<5;i++){box(-23+i*2.35,2.15,-8.25,.12,3.7,.18,dark);box(15+i*2.2,2.25,-10.72,.12,3.9,.18,dark);}
-    box(-18,3.5,-8.05,5.5,.12,.08,emissive("#37d7d0",1.3));box(18,3.65,-10.35,5.2,.12,.08,emissive("#ffb44d",1.2));
-    for(const [x,z] of [[-13,5],[13,5],[-5,18],[5,18]] as [number,number][]) {cylinder(x,.65,z,.16,1.3,yellow);cylinder(x,1.32,z,.23,.16,emissive("#ff6b70",1.5));}
-    // Low cover with graphic diagonal accents.
-    for(const [x,z,c] of [[-8,8,red],[8,9,teal],[-25,12,yellow],[25,12,blue]] as [number,number,THREE.Material][]) {
-      box(x,1.25,z,4.8,2.5,2.2,c); box(x,2.53,z,5,.12,2.4,dark);
-    }
-    box(-10, 1.1, 2, 4, 2.2, 2.4, dark); box(10, 1.1, -1, 4, 2.2, 2.4, dark);
-    box(0, .85, -9, 6, 1.7, 2, concrete); box(-23, .9, 8, 4, 1.8, 3, green);
-    box(23, .9, 7, 4, 1.8, 3, green); box(0, .7, 17, 7, 1.4, 2, dark);
-    if(yard){
-      // Alternate map dressing: stacked cargo blocks, gantry rails and luminous yard beacons.
-      for(const [x,z,c] of [[-21,-18,red],[-21,-12,blue],[21,-19,teal],[21,-13,yellow],[-7,19,blue],[7,19,red]] as [number,number,THREE.Material][]) {
-        box(x,1.35,z,6,2.7,2.8,c); box(x,2.74,z,6.1,.12,2.9,dark);
-        for(let stripe=-2;stripe<=2;stripe++) box(x+stripe*1.1,1.35,z+1.43,.07,2.1,.04,pale);
-      }
-      box(0,5.6,-22,35,.28,.35,teal); box(-17,3.8,-22,.3,3.5,.3,dark); box(17,3.8,-22,.3,3.5,.3,dark);
-      for(let i=0;i<5;i++){const beacon=new THREE.PointLight("#3ed9ef",2.5,9);beacon.position.set(-20+i*10,3,-2);scene.add(beacon);}
-    }
-    // Industrial details and lane markings.
-    for (let z = -22; z < 22; z += 7) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(.12, .02, 3.2), red);
-      stripe.position.set(0, .015, z); scene.add(stripe);
-    }
-    for (const x of [-27, 27]) {
-      box(x, 1.4, -3, 2.2, 2.8, 2.2, dark);
-      box(x, 3, -3, 2.4, .18, 2.4, red);
-    }
-
-
-    // Art pass: layered, colorful tactical-district architecture with readable silhouettes.
-    const trimMat=emissive(yard?"#45d9e8":"#43cfc4",.7);
-    const warmTrim=emissive(yard?"#ff9b43":"#f2b85c",.55);
-    const windowFrame=mat("#263442",.48), facadeLight=mat(yard?"#82949a":"#d6cbb6"), facadeWarm=mat(yard?"#a16e4d":"#c88c61");
-    const detailBox=(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material)=>box(x,y,z,sx,sy,sz,m);
-    // Beveled architectural masses catch highlights like purpose-built stylized game assets.
-    const architecturalBlock=(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material)=>{
-      const shape=new THREE.Shape();
-      const r=Math.min(.22,w*.035,h*.035);
-      shape.moveTo(-w/2+r,-h/2);shape.lineTo(w/2-r,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
-      shape.lineTo(w/2,h/2-r);shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
-      shape.lineTo(-w/2+r,h/2);shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
-      shape.lineTo(-w/2,-h/2+r);shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
-      const geometry=new THREE.ExtrudeGeometry(shape,{depth:d-.18,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.09,bevelThickness:.09,curveSegments:3});
-      geometry.translate(0,0,-(d-.18)/2);
-      const mesh=new THREE.Mesh(geometry,m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+    // PHANTOM CITY — rebuilt as a composed tactical environment, not layered blockout props.
+    const wallWarm=new THREE.MeshStandardMaterial({color:yard?"#a77a5b":"#d6b995",roughness:.82});
+    const wallCool=new THREE.MeshStandardMaterial({color:yard?"#56717d":"#a8bdc2",roughness:.8});
+    const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",roughness:.76});
+    const trimLight=new THREE.MeshStandardMaterial({color:yard?"#d2b88e":"#f2dfbd",roughness:.62});
+    const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
+    const metalEdge=new THREE.MeshStandardMaterial({color:"#71828a",roughness:.32,metalness:.64});
+    const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#6ec7d0":"#8ecbd0",roughness:.18,metalness:.18,transparent:true,opacity:.88,clearcoat:.7});
+    const glowCyan=emissive("#38cfc4",.85),glowAmber=emissive("#f4b65d",.75);
+    const addBox=(parent:THREE.Object3D,x:number,y:number,z:number,sx:number,sy:number,sz:number,material:THREE.Material)=>{
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
     };
-    const addWindow=(x:number,y:number,z:number,w:number,h:number,front:1|-1,glow=false)=>{
-      detailBox(x,y,z,w+.16,h+.16,.16,windowFrame);
-      const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glow?new THREE.MeshBasicMaterial({color:yard?"#ffd18a":"#b9eced"}):glass);
-      pane.position.set(x,y,z+front*.095);pane.rotation.y=front===1?0:Math.PI;scene.add(pane);
-      detailBox(x,y-h/2-.09,z+front*.12,w+.28,.12,.28,dark);
-      detailBox(x-w/2-.08,y,z+front*.12,.12,h+.18,.28,dark);
-      detailBox(x+w/2+.08,y,z+front*.12,.12,h+.18,.28,dark);
+    const addCylinder=(parent:THREE.Object3D,x:number,y:number,z:number,r:number,h:number,material:THREE.Material)=>{
+      const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;
     };
-    for(const [x,z,front,accent] of [[-18,-13,1,teal],[18,-16,1,yellow]] as [number,number,1|-1,THREE.Material][]){
-      const base=x<0?facadeLight:facadeWarm;
-      detailBox(x,2.12,z+front*4.58,10.8,4.05,.16,base);
-      detailBox(x,4.18,z+front*4.7,11,.16,.22,accent);
-      for(let col=0;col<3;col++){
-        const wx=x-3.5+col*3.5;
-        addWindow(wx,2.65,z+front*4.72,2.15,1.35,front,col===1);
-        detailBox(wx,1.75,z+front*5.0,2.3,.12,.62,dark);
+    const addBuilding=(x:number,z:number,w:number,h:number,d:number,base:THREE.Material,accent:THREE.Material,rotation=0)=>{
+      const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rotation;scene.add(group);
+      const shape=new THREE.Shape(),r=.28;
+      shape.moveTo(-w/2+r,0);shape.lineTo(w/2-r,0);shape.quadraticCurveTo(w/2,0,w/2,r);shape.lineTo(w/2,h-r);shape.quadraticCurveTo(w/2,h,w/2-r,h);shape.lineTo(-w/2+r,h);shape.quadraticCurveTo(-w/2,h,-w/2,h-r);shape.lineTo(-w/2,r);shape.quadraticCurveTo(-w/2,0,-w/2+r,0);
+      const geo=new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.12,bevelThickness:.1,curveSegments:4});geo.translate(0,0,-d/2);
+      const body=new THREE.Mesh(geo,base);body.castShadow=true;body.receiveShadow=true;group.add(body);
+      addBox(group,0,.24,d/2+.04,w+.24,.38,.16,wallShadow);
+      addBox(group,0,h+.16,0,w+.55,.32,d+.48,wallShadow);
+      addBox(group,0,h+.35,0,w*.7,.12,d*.7,accent);
+      for(const side of [-1,1])addBox(group,side*(w/2-.2),h*.5,d/2+.07,.2,h*.9,.2,accent);
+      const count=Math.max(2,Math.floor(w/3.2));
+      for(let j=0;j<count;j++){
+        const wx=-w*.34+j*(w*.68/Math.max(1,count-1)),wy=h*.56;
+        addBox(group,wx,wy,d/2+.045,1.56,1.98,.16,metalDark);
+        addBox(group,wx,wy,d/2+.14,1.22,1.62,.045,glassBlue);
+        addBox(group,wx,wy-.88,d/2+.19,1.65,.13,.32,accent);
+        addBox(group,wx-.78,wy,d/2+.19,.1,2.02,.2,trimLight);
+        addBox(group,wx+.78,wy,d/2+.19,.1,2.02,.2,trimLight);
+        addBox(group,wx,wy+1.02,d/2+.19,1.66,.12,.2,trimLight);
+        addBox(group,wx,wy,d/2+.205,.055,1.68,.045,metalDark);
+        addBox(group,wx,wy+1.12,d/2+.4,1.9,.13,.72,accent);
       }
-      detailBox(x,3.55,z+front*5.25,8.8,.16,1.25,accent);
-      for(let i=0;i<8;i++)detailBox(x-3.85+i*1.1,3.42,z+front*5.82,.12,.34,.12,i%2?dark:pale);
-      detailBox(x,3.05,z+front*4.72,1.35,2.05,.12,dark);
-      detailBox(x,4.2,z+front*5.02,3.2,.38,.16,emissive(x<0?"#37d7d0":"#ffbd68",1.25));
-      detailBox(x,4.45,z,12.3,.32,9.7,dark);
-      for(let i=0;i<3;i++){detailBox(x-3+i*3,4.82,z-1.2,1.15,.42,1.2,blue);detailBox(x-3+i*3,5.05,z-1.2,1.25,.08,1.3,accent);}
-      detailBox(x+4.4,4.9,z-2.2,.22,.85,2.8,dark);
-    }
-    for(const [x,z] of [[-29,-8],[29,-8],[-29,11],[29,11],[-5,-25],[5,-25]] as [number,number][]){
-      cylinder(x,2.3,z,.075,4.6,dark);
-      cylinder(x,4.65,z,.22,.16,warmTrim);
-      const lamp=new THREE.PointLight(yard?"#64d9ff":"#f7d99a",1.15,9);lamp.position.set(x,4.35,z);scene.add(lamp);
-      detailBox(x,4.52,z,.58,.12,.32,pale);
-    }
+      addBox(group,0,1.34,d/2+.07,1.8,2.68,.2,metalDark);
+      addBox(group,0,1.28,d/2+.19,1.36,2.42,.08,wallShadow);
+      addBox(group,.52,1.3,d/2+.25,.055,2.2,.045,glowCyan);
+      addBox(group,0,2.78,d/2+.42,2.2,.22,.85,accent);
+      for(const side of [-1,1])addBox(group,side*(w/2-.12),h+.4,0,.24,.62,d+.25,wallShadow);
+      for(let n=0;n<3;n++){
+        const vx=-w*.27+n*w*.27;
+        addBox(group,vx,h+.55,-d*.13,1.35,.72,1.12,metalDark);
+        addBox(group,vx,h+.94,-d*.13,1.42,.09,1.18,metalEdge);
+        for(let fin=0;fin<4;fin++)addBox(group,vx-.42+fin*.28,h+.58,-d*.13-.57,.045,.36,.06,trimLight);
+      }
+      addBox(group,0,h*.72,d/2+.31,w*.42,.24,.16,accent);
+      addBox(group,0,h*.72-.02,d/2+.405,w*.3,.045,.035,glowAmber);
+    };
+    // Perimeter and four major structures establish readable lanes and cover.
+    addBox(scene,0,3,-29,66,6,.8,wallShadow);addBox(scene,-33,3,0,.8,6,58,wallShadow);
+    addBox(scene,33,3,0,.8,6,58,wallShadow);addBox(scene,0,3,29,66,6,.8,wallShadow);
+    addBuilding(-23,-17,13,8,10,wallWarm,teal,Math.PI/2);
+    addBuilding(23,-17,13,8.5,10,wallCool,yellow,-Math.PI/2);
+    addBuilding(-23,17,13,7.2,10,wallCool,blue,Math.PI/2);
+    addBuilding(23,17,13,7.6,10,wallWarm,red,-Math.PI/2);
+    // Landmark gateway at the far end of the central lane.
+    const gate=new THREE.Group();gate.position.set(0,0,-26.8);scene.add(gate);
+    addBox(gate,0,3.1,0,15,6.2,1.2,wallShadow);addBox(gate,0,2.55,.68,9.3,5.1,.2,teal);
+    addBox(gate,0,2.45,.82,7.8,4.7,.18,wallWarm);addBox(gate,0,5.55,.8,10,.34,1.2,trimLight);
+    addBox(gate,-5.1,2.8,.85,.3,5.7,1.15,glowCyan);addBox(gate,5.1,2.8,.85,.3,5.7,1.15,glowAmber);
+    // Recessed shopfronts and broad canopies make the flank routes feel authored.
     for(const side of [-1,1]){
-      detailBox(side*30.4,.08,0,1.1,.16,49,facadeLight);
-      for(let z=-20;z<=20;z+=5)detailBox(side*29.8,.19,z,.16,.12,1.1,red);
+      const x=side*15.3,accent=side<0?teal:yellow;
+      addBox(scene,x,2.8,-7,7.1,.22,4.2,accent);addBox(scene,x,2.62,-4.95,7.3,.16,.22,trimLight);
+      addBox(scene,x,1.35,-4.85,6.4,2.5,.18,wallShadow);
+      for(let i=0;i<4;i++){addBox(scene,x-2.25+i*1.5,1.4,-4.72,.92,1.95,.07,glassBlue);addBox(scene,x-2.25+i*1.5,1.4,-4.66,.07,1.8,.05,metalDark);}
+      addBox(scene,x,3.25,-4.65,7.8,.16,.55,accent);
     }
-    for(let i=-3;i<=3;i++)detailBox(i*1.05,.012,21,.58,.025,4.4,pale);
-    for(const [x,z] of [[-13,1],[13,1],[-13,14],[13,14]] as [number,number][]){
-      const drain=new THREE.Mesh(new THREE.BoxGeometry(1.25,.025,.5),windowFrame);drain.position.set(x,.012,z);scene.add(drain);
-      for(let k=0;k<5;k++)detailBox(x-.48+k*.24,.03,z,.045,.02,.4,dark);
+    // Painted lane graphics and objective pads.
+    const paint=(x:number,z:number,w:number,d:number,color:string,opacity=1)=>{
+      const material=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material);mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.012,z);scene.add(mesh);
+    };
+    paint(0,0,7,48,yard?"#596c70":"#c4b8a5",.24);
+    for(let i=-3;i<=3;i++)paint(i*1.05,21,.58,4.4,"#f4e8d1");
+    for(let z=-20;z<=20;z+=8)paint(0,z,.12,3.4,yard?"#f4a45f":"#d76c65",.85);
+    for(const [x,z,color] of [[-19,-4,"#efb85f"],[19,-4,"#45cfc3"]] as [number,number,string][]){
+      const site=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,.06,6),new THREE.MeshStandardMaterial({color,roughness:.85,transparent:true,opacity:.32}));
+      site.position.set(x,.02,z);scene.add(site);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(3.12,3.28,6),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+      ring.rotation.x=-Math.PI/2;ring.position.set(x,.06,z);scene.add(ring);
+      for(let k=0;k<6;k++){const a=k*Math.PI/3;addBox(scene,x+Math.cos(a)*3.55,.09,z+Math.sin(a)*3.55,.42,.12,.42,trimLight);}
+      addBox(scene,x,.14,z,2.4,.16,2.4,metalDark);addBox(scene,x,.25,z,1.7,.08,1.7,color==="#efb85f"?glowAmber:glowCyan);
     }
-    for(const [x,z,accent] of [[-13,-1,teal],[13,-2,yellow],[-25,7,red],[25,7,blue]] as [number,number,THREE.Material][]){
-      detailBox(x,1.35,z,2.8,2.7,2.8,facadeLight);
-      detailBox(x,2.73,z,2.9,.12,2.9,accent);
-      detailBox(x,1.35,z+1.43,2.3,1.55,.06,dark);
-      for(let k=0;k<3;k++)detailBox(x-.7+k*.7,1.35,z+1.48,.08,1.1,.04,accent);
+    // Sloped, beveled barricades replace the old plain rectangular cover blocks.
+    const makeBarricade=(x:number,z:number,accent:THREE.Material,rotation=0)=>{
+      const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rotation;scene.add(group);
+      const shape=new THREE.Shape();shape.moveTo(-2,0);shape.lineTo(2,0);shape.lineTo(1.7,1.65);shape.lineTo(-1.7,1.65);shape.closePath();
+      const geo=new THREE.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:true,bevelSegments:2,bevelSize:.08,bevelThickness:.08});geo.translate(0,0,-.4);
+      const shell=new THREE.Mesh(geo,wallShadow);shell.castShadow=true;shell.receiveShadow=true;group.add(shell);
+      addBox(group,0,1.12,.43,2.85,.16,.1,accent);
+      for(let i=-2;i<=2;i++)addBox(group,i*.62,.72,.44,.12,.48,.12,metalEdge);
+      addBox(group,0,.12,0,4.3,.24,1.1,metalDark);
+    };
+    makeBarricade(-8,7,red,.12);makeBarricade(8,8,teal,-.12);
+    makeBarricade(-25,7,yellow,Math.PI/2);makeBarricade(25,7,blue,Math.PI/2);
+    for(const [x,z,accent] of [[-12,-1,teal],[12,-2,yellow],[-12,16,blue],[12,16,red]] as [number,number,THREE.Material][]){
+      addBox(scene,x,.92,z,2.4,1.84,2.5,metalDark);addBox(scene,x,1.9,z,2.52,.14,2.62,accent);
+      addBox(scene,x,1.1,z-1.28,1.55,.82,.08,wallCool);
+      for(let k=-1;k<=1;k++)addBox(scene,x+k*.62,1.1,z-1.34,.08,.68,.04,metalDark);
+      for(let k=-1;k<=1;k++)addBox(scene,x+k*.68,.95,z+1.28,.045,1.25,.04,accent);
     }
-    for(const [x,z] of [[-11,6],[11,6],[-24,16],[24,16]] as [number,number][]){
-      cylinder(x,.55,z,.22,1.1,yellow);
-      cylinder(x,1.12,z,.29,.12,red);
+    // Street lamps, cable runs and a distant skyline create depth without cluttering sightlines.
+    for(const [x,z] of [[-29,-9],[29,-9],[-29,11],[29,11],[-8,-24],[8,-24]] as [number,number][]){
+      addCylinder(scene,x,2.45,z,.075,4.9,metalDark);addBox(scene,x,4.92,z,.62,.12,.5,metalEdge);addBox(scene,x,4.82,z,.42,.08,.32,glowAmber);
+      const lamp=new THREE.PointLight(yard?"#7ed9e8":"#ffd49a",.8,8);lamp.position.set(x,4.5,z);scene.add(lamp);
     }
     for(const z of [-20,20]){
-      cylinder(-28,5.3,z,.055,10.6,dark);cylinder(28,5.3,z,.055,10.6,dark);
-      const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,56,6),windowFrame);cable.rotation.z=Math.PI/2;cable.position.set(0,5.5,z);scene.add(cable);
-      detailBox(0,4.65,z,3.6,1.25,.16,trimMat);
+      const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,54,6),metalDark);cable.rotation.z=Math.PI/2;cable.position.set(0,5.35,z);scene.add(cable);
+      for(const x of [-25,-12,0,12,25])addCylinder(scene,x,5.32,z,.05,.22,metalEdge,8);
     }
-
-
-    // Signature stylized architecture: chunky color-blocked facades, deep reveals and graphic rooflines.
-    const addFacade=(x:number,z:number,w:number,h:number,depth:number,base:THREE.Material,accent:THREE.Material,front:number)=>{
-      architecturalBlock(x,h/2,z,w,h,depth,base);
-      // Heavy parapet, lower plinth and corner pilasters unify the building silhouette.
-      detailBox(x,h+.16,z,w+.5,.34,depth+.4,dark);
-      detailBox(x,.22,z,w+.18,.38,depth+.22,accent);
-      detailBox(x-w*.49,h*.5,z+front*(depth/2+.13),.24,h*.9,.22,dark);
-      detailBox(x+w*.49,h*.5,z+front*(depth/2+.13),.24,h*.9,.22,dark);
-      detailBox(x,h*.68,z+front*(depth/2+.055),w*.92,.2,.16,accent);
-      detailBox(x,h*.68-.2,z+front*(depth/2+.075),w*.88,.055,.18,pale);
-      detailBox(x-w*.48,h*.5,z+front*(depth/2+.07),.18,h*.88,.14,dark);
-      detailBox(x+w*.48,h*.5,z+front*(depth/2+.07),.18,h*.88,.14,dark);
-      const count=Math.max(2,Math.floor(w/3));
-      for(let j=0;j<count;j++){
-        const wx=x-w*.36+j*(w*.72/Math.max(1,count-1));
-        const frame=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.5,.18),dark);frame.position.set(wx,h*.48,z+front*(depth/2+.1));scene.add(frame);
-        const pane=new THREE.Mesh(new THREE.PlaneGeometry(.82,1.26),glass);pane.position.set(wx,h*.48,z+front*(depth/2+.2));pane.rotation.y=front===1?0:Math.PI;scene.add(pane);
-        detailBox(wx,h*.48-.83,z+front*(depth/2+.23),1.2,.12,.32,accent);
+    for(const [x,z,w,h,d] of [[-48,-48,13,17,8],[-26,-54,10,13,7],[-5,-58,15,21,9],[18,-55,12,16,8],[43,-49,14,19,9],[-48,8,10,14,12],[48,7,12,17,12]] as [number,number,number,number,number][]){
+      const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:yard?"#314f5d":"#819aa3",roughness:.95}));
+      tower.position.set(x,h/2-1,z);tower.castShadow=false;scene.add(tower);
+      for(let row=0;row<Math.floor(h/2.5);row++)for(let col=0;col<Math.max(2,Math.floor(w/2.8));col++){
+        const pane=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.035),new THREE.MeshStandardMaterial({color:yard?"#527786":"#b3c5c6",roughness:.5}));
+        pane.position.set(x-w*.38+col*(w*.76/Math.max(1,Math.floor(w/2.8)-1)),1.2+row*2.15,z+d/2+.025);scene.add(pane);
       }
-    };
-    addFacade(-24,-19,10,7,7,facadeLight,teal,1);
-    addFacade(24,-20,10,8,7,facadeWarm,yellow,1);
-    addFacade(-25,13,9,6,6,facadeWarm,red,-1);
-    addFacade(25,13,9,6,6,facadeLight,blue,-1);
-    // Large graphic portals and painted wall panels establish strong map landmarks.
-    for(const [x,z,accent] of [[-8,-18,teal],[8,-18,yellow]] as [number,number,THREE.Material][]){
-      detailBox(x,2.7,z,5.4,5.4,.42,dark);
-      detailBox(x,2.65,z+.24,4.45,4.95,.12,accent);
-      detailBox(x,2.55,z+.34,3.65,4.35,.1,facadeLight);
-      detailBox(x,5.45,z+.3,6,.22,.55,pale);
-      detailBox(x-2.65,2.7,z+.32,.2,5.6,.6,accent);
-      detailBox(x+2.65,2.7,z+.32,.2,5.6,.6,accent);
     }
-    // Painted pavement panels, curb blocks and bold site-zone graphics.
-    for(let i=0;i<12;i++){
-      const stripe=new THREE.Mesh(new THREE.BoxGeometry(.8,.018,5.5),i%2?facadeLight:dark);
-      stripe.position.set(-25+i*4.55,.012,25);scene.add(stripe);
-    }
-    for(const [x,z,accent] of [[-20,-4,yellow],[20,-4,teal]] as [number,number,THREE.Material][]){
-      const pad=new THREE.Mesh(new THREE.CircleGeometry(3.2,6),accent);pad.rotation.x=-Math.PI/2;pad.position.set(x,.025,z);scene.add(pad);
-      const inner=new THREE.Mesh(new THREE.CircleGeometry(2.7,6),dark);inner.rotation.x=-Math.PI/2;inner.position.set(x,.04,z);scene.add(inner);
-      for(let k=0;k<6;k++){const a=k*Math.PI/3;detailBox(x+Math.cos(a)*3.65,.08,z+Math.sin(a)*3.65,.55,.12,.55,pale);}
-    }
-    // Soft local color bounce from signage; restrained emissive accents instead of neon everywhere.
-    for(const [x,z,color] of [[-18,-7,"#54d8ca"],[18,-10,"#ffc36d"],[-25,12,"#ff6b72"],[25,12,"#72b9e8"]] as [number,number,string][]){
-      const glow=new THREE.PointLight(color,.72,13);glow.position.set(x,3.2,z);scene.add(glow);
-    }
-
-    // Art pass 02: layered streetscape, architectural depth and readable combat cover.
-    const art2Trim=mat(yard?"#172d3a":"#596775"), art2FacadeLight=mat(yard?"#9bb2b8":"#e6d9c5"), art2FacadeWarm=mat(yard?"#bd8059":"#c88f70"), art2WindowFrame=mat(yard?"#18313d":"#53616b");
-    // Continuous sidewalks and raised curb segments frame the playable lanes.
     for(const side of [-1,1]){
-      box(side*29.9,.12,0,3.8,.24,53,art2FacadeLight);
-      box(side*27.9,.16,0,.22,.32,53,art2Trim);
-      for(let z=-24;z<=24;z+=6) box(side*29,.255,z,1.35,.025,.12,pale);
+      addBox(scene,side*30.6,.12,0,1.2,.24,53,wallWarm);
+      for(let z=-23;z<=23;z+=5)addBox(scene,side*29.8,.22,z,.18,.12,1.15,accentMaterial(yard));
     }
-    // Painted lane guides and crossing bars give the ground a designed, game-map finish.
-    for(let i=0;i<9;i++){
-      box(-24+i*6,.012,8,.12,.025,19,trimMat);
-      box(-24+i*6,.014,-1,.12,.028,2.4,yellow);
-    }
-    for(let i=0;i<7;i++) box(-3.6+i*1.2,.018,22, .72,.035,3.2,pale);
-    // Recessed shopfronts, canopies and upper-floor balconies on the two main blocks.
-    for(const [x,z,w,accent] of [[-18,-8.34,8,teal],[18,-10.84,7,yellow]] as [number,number,number,THREE.Material][]){
-      box(x,1.45,z,w,2.45,.16,dark);
-      box(x,2.72,z-.16,w+.5,.18,.55,accent);
-      box(x,2.58,z-.43,w+.5,.12,.16,pale);
-      for(let j=0;j<4;j++) box(x-w*.42+j*(w*.28),1.25,z-.22,.07,1.85,.1,art2WindowFrame);
-      box(x,3.75,z-.34,w*.78,.12,.9,trimMat);
-      box(x,3.35,z-.78,w*.78,.12,.12,accent);
-      for(let j=0;j<5;j++) box(x-w*.34+j*w*.17,3.12,z-.8,.055,.5,.08,windowFrame);
-    }
-    // Distinct rooftop parapets, vents and service equipment create stronger silhouettes.
-    for(const [x,z,w,color] of [[-18,-13,12,teal],[18,-16,11,yellow],[-24,-19,10,blue],[24,-20,10,red]] as [number,number,number,THREE.Material][]){
-      box(x,6.35,z,w+.45,.42,7.3,trimMat);
-      box(x,6.58,z,w*.72,.12,7.0,color);
-      for(let n=0;n<3;n++){
-        box(x-w*.28+n*w*.28,6.95,z-1.6,1.25,.62,1.1,dark);
-        box(x-w*.28+n*w*.28,7.28,z-1.6,1.34,.08,1.18,facadeLight);
+    // Planters provide controlled natural color contrast against the hard-surface arena.
+    for(const [x,z] of [[-29,2],[29,2],[-7,24],[7,24]] as [number,number][]){
+      addBox(scene,x,.35,z,2.8,.7,1.5,metalDark);addBox(scene,x,.73,z,2.62,.12,1.32,wallWarm);
+      for(let i=0;i<3;i++){
+        addCylinder(scene,x-.7+i*.7,1.18,z,.09,.9,wallWarm,8);
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.52,1),new THREE.MeshStandardMaterial({color:i%2?"#628b72":"#779b75",roughness:.94}));
+        crown.position.set(x-.7+i*.7,1.82,z);crown.scale.set(1,1.2,1);crown.castShadow=true;scene.add(crown);
       }
     }
-    // Utility pipes, wall-mounted lights and compact tactical cover with high-contrast tops.
-    for(const [x,z] of [[-25,13],[25,13],[-26,-18],[26,-18]] as [number,number][]){
-      cylinder(x,2.5,z,.09,5,trimMat);
-      cylinder(x,4.95,z,.16,.12,yellow);
-      box(x+1.15,2.2,z,.22,4.4,.22,windowFrame);
-      box(x+1.15,4.45,z,.62,.12,.5,accentMaterial(yard));
-    }
-    function accentMaterial(isYard:boolean){return isYard?teal:yellow;}
-    for(const [x,z,color] of [[-10,4,teal],[10,4,yellow],[-5,15,blue],[5,15,red]] as [number,number,THREE.Material][]){
-      box(x,.85,z,2.7,1.7,2.2,dark);
-      box(x,.18,z,2.9,.25,2.4,trimMat);
-      box(x,1.73,z,2.72,.12,2.22,color);
-      box(x,1.15,z-1.12,1.8,.16,.08,pale);
-    }
-    // Repeated facade pilasters and corner bands visually tie the architecture together.
-    for(const [x,z,h,color] of [[-24,-19,7,teal],[24,-20,8,yellow],[-25,13,6,red],[25,13,6,blue]] as [number,number,number,THREE.Material][]){
-      for(const side of [-1,1]) box(x+side*4.65,h/2,z+3.58,.22,h,.22,color);
-      box(x,h+.12,z,9.7,.2,7.5,pale);
-    }
+    const accentMaterial=(isYard:boolean)=>isYard?teal:yellow;
 
     const remoteAvatars = new Map<string,THREE.Group>();
     const dummies: TargetDummy[] = [];
