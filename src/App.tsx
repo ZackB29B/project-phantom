@@ -198,6 +198,42 @@ function App() {
     const yard = mapName === "NEON YARD";
     const concrete = mat(yard?"#667d89":"#c5b9a6"), dark = mat(yard?"#203746":"#344454"), red = mat(yard?"#ff914f":"#ef5966"), pale = mat(yard?"#e1dfd4":"#f0e5d0"), green = mat(yard?"#36717a":"#72917c");
     const teal = mat(yard?"#39d8e8":"#36b9ad"), yellow = mat(yard?"#ffad54":"#f4c968"), blue = mat(yard?"#477fa4":"#6488a5"), glass = new THREE.MeshStandardMaterial({color:"#a4e0e5",metalness:.08,roughness:.28,transparent:true,opacity:.82});
+    // Art pass 03: a designed skyline and layered sky replace the empty blockout horizon.
+    const skyCanvas=document.createElement("canvas");skyCanvas.width=8;skyCanvas.height=256;
+    const skyCtx=skyCanvas.getContext("2d");
+    if(skyCtx){
+      const gradient=skyCtx.createLinearGradient(0,0,0,256);
+      gradient.addColorStop(0,yard?"#29485e":"#6c9bb8");
+      gradient.addColorStop(.58,yard?"#7fa9b7":"#b9d1d9");
+      gradient.addColorStop(1,yard?"#d2b69a":"#f0dfc5");
+      skyCtx.fillStyle=gradient;skyCtx.fillRect(0,0,8,256);
+    }
+    const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
+    const skyDome=new THREE.Mesh(new THREE.SphereGeometry(145,32,20),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false}));
+    scene.add(skyDome);
+    // Distant city blocks sit beyond the playable perimeter to give the arena a believable place.
+    const skylineMat=mat(yard?"#304e5d":"#849ca5"), skylineLight=mat(yard?"#426477":"#a9b5b4");
+    for(const [x,z,w,h,d] of [[-43,-48,13,17,8],[-25,-53,9,12,7],[-7,-55,14,20,9],[15,-53,11,14,8],[39,-48,15,19,9],[-46,3,9,13,12],[46,1,11,16,12]] as [number,number,number,number,number][]){
+      const tower=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),skylineMat);
+      tower.position.set(x,h/2-1,z);tower.castShadow=false;scene.add(tower);
+      for(let row=0;row<Math.floor(h/2.5);row++)for(let col=0;col<Math.max(2,Math.floor(w/2.8));col++){
+        const pane=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.035),skylineLight);
+        pane.position.set(x-w*.38+col*(w*.76/Math.max(1,Math.floor(w/2.8)-1)),1.2+row*2.15,z+d/2+.025);
+        scene.add(pane);
+      }
+      const roofline=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.35,d+.4),dark);
+      roofline.position.set(x,h-.75,z);scene.add(roofline);
+    }
+    // Soft, graphic cloud masses catch the light without obscuring sightlines.
+    const cloudMat=new THREE.MeshBasicMaterial({color:yard?"#b8d2d6":"#fff0d9",transparent:true,opacity:.48,depthWrite:false});
+    for(const [x,y,z,s] of [[-48,23,-58,1],[4,28,-72,1.35],[49,21,-45,.9],[-66,18,8,.8],[68,25,15,1.1]] as [number,number,number,number][]){
+      const cloud=new THREE.Group();cloud.position.set(x,y,z);
+      for(let k=0;k<4;k++){
+        const puff=new THREE.Mesh(new THREE.SphereGeometry(2.4*s,12,8),cloudMat);
+        puff.scale.set(1.7,.42,1);puff.position.set((k-1.5)*2.1*s,(k%2)*.45*s,0);cloud.add(puff);
+      }
+      scene.add(cloud);
+    }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#52636a":"#a79d8d",roughness:.96,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
