@@ -233,18 +233,17 @@ function App() {
     const remoteAvatars = new Map<string,THREE.Group>();
     const dummies: TargetDummy[] = [];
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
-    const makeDummy = (x: number, z: number, scale = 1) => {
-      const group = new THREE.Group() as TargetDummy;
-      group.position.set(x, 0, z); group.scale.setScalar(scale); group.userData.hp = 100; group.userData.homeX=x; group.userData.homeZ=z; group.userData.phase=Math.random()*Math.PI*2; group.userData.patrol=(Math.abs(x)>18?1.8:2.8);
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.38, .72, 4, 8), targetMat);
-      torso.position.y = 1.25; torso.castShadow = true; torso.userData.target = group; group.add(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), pale);
-      head.position.y = 2.05; head.castShadow = true; head.userData.target = group; head.userData.head = true; group.add(head);
-      const legs = new THREE.Mesh(new THREE.BoxGeometry(.65, .25, .38), targetDark);
-      legs.position.y = .22; legs.userData.target = group; group.add(legs);
-      scene.add(group); dummies.push(group);
+    const makeDummy = (x:number,z:number,team:"ALLY"|"ENEMY",index:number) => {
+      const group=new THREE.Group() as TargetDummy;
+      group.position.set(x,0,z);group.userData.hp=100;group.userData.homeX=x;group.userData.homeZ=z;group.userData.phase=Math.random()*6;group.userData.team=team;group.userData.nextShot=performance.now()+900+index*300;group.userData.nextAbility=performance.now()+4000+index*700;
+      const suit=mat(team==="ALLY"?"#29b9b0":"#e64b58",.58);
+      const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),suit);torso.position.y=1.25;torso.castShadow=true;torso.userData.target=group;group.add(torso);
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),team==="ALLY"?teal:pale);head.position.y=2.05;head.castShadow=true;head.userData.target=group;head.userData.head=true;group.add(head);
+      const legs=new THREE.Mesh(new THREE.BoxGeometry(.65,.25,.38),targetDark);legs.position.y=.22;group.add(legs);
+      scene.add(group);dummies.push(group);
     };
-    [[-13,-20],[0,-23],[13,-20],[-23,-4],[23,-5],[-13,12],[13,13],[0,22]].forEach(([x,z],i) => makeDummy(x,z, i%3===0 ? 1.08 : 1));
+    [[-8,17],[-16,19],[0,20],[8,17]].forEach(([x,z],i)=>makeDummy(x,z,"ALLY",i));
+    [[-18,-18],[-9,-23],[0,-24],[9,-23],[18,-18]].forEach(([x,z],i)=>makeDummy(x,z,"ENEMY",i));
 
     // First-person weapon model attached to the camera.
     const gun = new THREE.Group();
@@ -297,7 +296,7 @@ function App() {
       if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || paused || currentAmmo <= 0) return;
       currentAmmo--; setAmmo(currentAmmo); recoil = .045;
       raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
-      const objects = dummies.filter(d => d.visible).flatMap(d => d.children);
+      const objects = dummies.filter(d => d.visible && d.userData.team==="ENEMY").flatMap(d => d.children);
       const hit = raycaster.intersectObjects(objects, false)[0];
       if (hit && hit.distance < 65) {
         const target = hit.object.userData.target as TargetDummy | undefined;
