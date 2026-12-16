@@ -364,6 +364,59 @@ function App() {
       const glow=new THREE.PointLight(color,.72,13);glow.position.set(x,3.2,z);scene.add(glow);
     }
 
+    // Art pass 02: layered streetscape, architectural depth and readable combat cover.
+    const trimMat=mat(yard?"#172d3a":"#596775"), facadeLight=mat(yard?"#9bb2b8":"#e6d9c5"), facadeWarm=mat(yard?"#bd8059":"#c88f70"), windowFrame=mat(yard?"#18313d":"#53616b");
+    // Continuous sidewalks and raised curb segments frame the playable lanes.
+    for(const side of [-1,1]){
+      box(side*29.9,.12,0,3.8,.24,53,facadeLight);
+      box(side*27.9,.16,0,.22,.32,53,trimMat);
+      for(let z=-24;z<=24;z+=6) box(side*29,.255,z,1.35,.025,.12,pale);
+    }
+    // Painted lane guides and crossing bars give the ground a designed, game-map finish.
+    for(let i=0;i<9;i++){
+      box(-24+i*6,.012,8,.12,.025,19,trimMat);
+      box(-24+i*6,.014,-1,.12,.028,2.4,yellow);
+    }
+    for(let i=0;i<7;i++) box(-3.6+i*1.2,.018,22, .72,.035,3.2,pale);
+    // Recessed shopfronts, canopies and upper-floor balconies on the two main blocks.
+    for(const [x,z,w,accent] of [[-18,-8.34,8,teal],[18,-10.84,7,yellow]] as [number,number,number,THREE.Material][]){
+      box(x,1.45,z,w,2.45,.16,dark);
+      box(x,2.72,z-.16,w+.5,.18,.55,accent);
+      box(x,2.58,z-.43,w+.5,.12,.16,pale);
+      for(let j=0;j<4;j++) box(x-w*.42+j*(w*.28),1.25,z-.22,.07,1.85,.1,windowFrame);
+      box(x,3.75,z-.34,w*.78,.12,.9,trimMat);
+      box(x,3.35,z-.78,w*.78,.12,.12,accent);
+      for(let j=0;j<5;j++) box(x-w*.34+j*w*.17,3.12,z-.8,.055,.5,.08,windowFrame);
+    }
+    // Distinct rooftop parapets, vents and service equipment create stronger silhouettes.
+    for(const [x,z,w,color] of [[-18,-13,12,teal],[18,-16,11,yellow],[-24,-19,10,blue],[24,-20,10,red]] as [number,number,number,THREE.Material][]){
+      box(x,6.35,z,w+.45,.42,7.3,trimMat);
+      box(x,6.58,z,w*.72,.12,7.0,color);
+      for(let n=0;n<3;n++){
+        box(x-w*.28+n*w*.28,6.95,z-1.6,1.25,.62,1.1,dark);
+        box(x-w*.28+n*w*.28,7.28,z-1.6,1.34,.08,1.18,facadeLight);
+      }
+    }
+    // Utility pipes, wall-mounted lights and compact tactical cover with high-contrast tops.
+    for(const [x,z] of [[-25,13],[25,13],[-26,-18],[26,-18]] as [number,number][]){
+      cylinder(x,2.5,z,.09,5,trimMat);
+      cylinder(x,4.95,z,.16,.12,yellow);
+      box(x+1.15,2.2,z,.22,4.4,.22,windowFrame);
+      box(x+1.15,4.45,z,.62,.12,.5,accentMaterial(yard));
+    }
+    function accentMaterial(isYard:boolean){return isYard?teal:yellow;}
+    for(const [x,z,color] of [[-10,4,teal],[10,4,yellow],[-5,15,blue],[5,15,red]] as [number,number,THREE.Material][]){
+      box(x,.85,z,2.7,1.7,2.2,dark);
+      box(x,.18,z,2.9,.25,2.4,trimMat);
+      box(x,1.73,z,2.72,.12,2.22,color);
+      box(x,1.15,z-1.12,1.8,.16,.08,pale);
+    }
+    // Repeated facade pilasters and corner bands visually tie the architecture together.
+    for(const [x,z,h,color] of [[-24,-19,7,teal],[24,-20,8,yellow],[-25,13,6,red],[25,13,6,blue]] as [number,number,number,THREE.Material][]){
+      for(const side of [-1,1]) box(x+side*4.65,h/2,z+3.58,.22,h,.22,color);
+      box(x,h+.12,z,9.7,.2,7.5,pale);
+    }
+
     const remoteAvatars = new Map<string,THREE.Group>();
     const dummies: TargetDummy[] = [];
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
