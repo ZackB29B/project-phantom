@@ -321,6 +321,16 @@ function App() {
       facadeCtx.fillStyle="rgba(30,40,45,.28)";
       for(const [bx,by] of [[11,11],[116,11],[11,116],[116,116]]){facadeCtx.beginPath();facadeCtx.arc(x+bx,y+by,2.1,0,Math.PI*2);facadeCtx.fill();}
       facadeCtx.fillStyle="rgba(255,255,255,.08)";facadeCtx.fillRect(x+18,y+18,92,2);
+      const panelGrad=facadeCtx.createLinearGradient(x+12,y+24,x+112,y+104);
+      panelGrad.addColorStop(0,"rgba(255,255,255,.16)");panelGrad.addColorStop(.55,"rgba(70,85,92,.035)");panelGrad.addColorStop(1,"rgba(20,32,40,.16)");
+      facadeCtx.fillStyle=panelGrad;facadeCtx.fillRect(x+14,y+25,100,78);
+      facadeCtx.fillStyle="rgba(25,38,46,.12)";facadeCtx.fillRect(x+18,y+108,92,3);
+      facadeCtx.fillStyle="rgba(255,255,255,.2)";facadeCtx.fillRect(x+18,y+25,92,2);
+      facadeCtx.fillStyle="rgba(30,45,52,.13)";facadeCtx.fillRect(x+22,y+32,3,68);
+      facadeCtx.fillStyle="rgba(255,255,255,.12)";facadeCtx.fillRect(x+29,y+36,72,1);
+      facadeCtx.fillStyle="rgba(30,45,52,.16)";facadeCtx.fillRect(x+29,y+94,72,2);
+      facadeCtx.strokeStyle="rgba(25,38,46,.12)";facadeCtx.lineWidth=2;facadeCtx.beginPath();facadeCtx.moveTo(x+76,y+33);facadeCtx.lineTo(x+105,y+62);facadeCtx.stroke();
+      facadeCtx.fillStyle="rgba(255,255,255,.13)";facadeCtx.fillRect(x+84,y+68,18,3);
     }
     facadeCtx.fillStyle="rgba(39,194,183,.22)";facadeCtx.fillRect(0,0,14,512);
     facadeCtx.fillStyle="rgba(255,255,255,.12)";for(let y=0;y<512;y+=32)facadeCtx.fillRect(0,y,512,1);
@@ -379,6 +389,22 @@ function App() {
         addBox(group,wx+.98,wy-.42,d/2+.16,.32,.56,.42,wallShadow);
         addBox(group,wx+.98,wy-.42,d/2+.39,.22,.34,.04,metalEdge);
         for(let vent=0;vent<4;vent++)addBox(group,wx+.98,wy-.53+vent*.075,d/2+.42,.16,.025,.025,trimLight);
+      }
+      const upperY=h-1.28;
+      addBox(group,0,upperY-.62,d/2+.075,w*.86,.12,.28,wallShadow);
+      addBox(group,0,upperY+.68,d/2+.075,w*.9,.16,.3,trimLight);
+      for(let j=0;j<count+1;j++){
+        const ux=-w*.39+j*(w*.78/Math.max(1,count));
+        addBox(group,ux,upperY,d/2+.055,1.08,.94,.18,metalDark);
+        addBox(group,ux,upperY,d/2+.16,.82,.68,.045,glassBlue);
+        addBox(group,ux-.45,upperY,d/2+.2,.075,.86,.12,trimLight);
+        addBox(group,ux+.45,upperY,d/2+.2,.075,.86,.12,trimLight);
+        addBox(group,ux,upperY,d/2+.205,.045,.68,.04,metalDark);
+        addBox(group,ux,upperY-.48,d/2+.23,1.16,.1,.34,accent);
+      }
+      for(const side of [-1,1]){
+        addBox(group,side*(w*.43),h*.52,d/2+.12,.18,h*.72,.24,trimLight);
+        addBox(group,side*(w*.43),h*.52,d/2+.255,.055,h*.58,.045,accent);
       }
       addBox(group,0,1.34,d/2+.07,1.8,2.68,.2,metalDark);
       addBox(group,0,1.28,d/2+.19,1.36,2.42,.08,wallShadow);
