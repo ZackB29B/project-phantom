@@ -318,13 +318,16 @@ function App() {
       pitch = Math.max(-1.35, Math.min(1.35, pitch));
     };
     const shoot = () => {
-      if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || pausedRef.current || currentAmmo <= 0) return;
-      currentAmmo--; setAmmo(currentAmmo); recoil = .045;
-      raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
-      if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){
+      if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || pausedRef.current) return;
+      if(matchRoomRef.current?.status==="started"){
+        if(ammoRef.current<=0||matchSocketRef.current?.readyState!==WebSocket.OPEN)return;
+        recoil=.045;
         matchSocketRef.current.send(JSON.stringify({type:"fire",yaw,weapon:["PH-9","VIPER","SPECTRE","MANTIS","LONGSHOT","BASTION"].indexOf(weaponRef.current)+1}));
         return;
       }
+      if(currentAmmo<=0)return;
+      currentAmmo--; setAmmo(currentAmmo); recoil = .045;
+      raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
       const objects = dummies.filter(d => d.visible && d.userData.team==="ENEMY").flatMap(d => d.children);
       const hit = raycaster.intersectObjects(objects, false)[0];
       if (hit && hit.distance < 65) {
