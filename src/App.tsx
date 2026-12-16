@@ -273,6 +273,39 @@ function App() {
     };
     const plasterNormal=makeNormalMap(plasterMap,1.8), asphaltNormal=makeNormalMap(asphaltMap,2.6);
     const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.42,.42), bumpMap:plasterMap, bumpScale:.018 });
+    // Authored 1K surface atlases for operator kit and weapon housings.
+    const makeFinishAtlas=(kind:"fabric"|"armor"|"weapon")=>{
+      const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=1024;
+      const ctx=canvas.getContext("2d")!;ctx.fillStyle="#dedede";ctx.fillRect(0,0,1024,1024);
+      let seed=kind==="fabric"?173:kind==="armor"?419:827;
+      const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+      if(kind==="fabric"){
+        for(let y=0;y<1024;y+=4){ctx.fillStyle="rgba(20,25,30,.075)";ctx.fillRect(0,y,1024,1);}
+        for(let x=0;x<1024;x+=4){ctx.fillStyle="rgba(255,255,255,.11)";ctx.fillRect(x,0,1,1024);}
+        for(let i=0;i<2200;i++){const x=rand()*1024,y=rand()*1024;ctx.fillStyle=rand()>.5?"rgba(255,255,255,.14)":"rgba(20,25,30,.12)";ctx.fillRect(x,y,1+rand()*3,1+rand()*2);}
+        for(let y=24;y<1024;y+=128){ctx.fillStyle="rgba(25,35,42,.13)";ctx.fillRect(0,y,1024,2);ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(0,y+3,1024,2);}
+      }else{
+        for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+          const x=col*256,y=row*256;
+          ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(x+8,y+8,240,5);
+          ctx.fillStyle="rgba(20,28,36,.12)";ctx.fillRect(x+8,y+244,240,4);
+          ctx.strokeStyle="rgba(25,35,45,.18)";ctx.lineWidth=3;ctx.strokeRect(x+12,y+12,232,232);
+          ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(x+25,y+24,206,3);
+          ctx.fillStyle="rgba(25,35,45,.08)";ctx.fillRect(x+25,y+226,206,4);
+          for(const [bx,by] of [[22,22],[234,22],[22,234],[234,234]]){ctx.fillStyle="rgba(35,45,55,.24)";ctx.beginPath();ctx.arc(x+bx,y+by,3.2,0,Math.PI*2);ctx.fill();ctx.fillStyle="rgba(255,255,255,.25)";ctx.beginPath();ctx.arc(x+bx-1,y+by-1,1.2,0,Math.PI*2);ctx.fill();}
+          if(kind==="weapon"){ctx.fillStyle="rgba(25,35,45,.1)";for(let n=0;n<9;n++)ctx.fillRect(x+34+n*22,y+76,8,105);ctx.fillStyle="rgba(255,255,255,.2)";ctx.fillRect(x+28,y+62,200,4);}
+        }
+        for(let i=0;i<1800;i++){const x=rand()*1024,y=rand()*1024;ctx.fillStyle=rand()>.5?"rgba(255,255,255,.13)":"rgba(20,25,30,.1)";ctx.fillRect(x,y,1+rand()*2,1+rand()*2);}
+      }
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
+    };
+    const fabricAtlas=makeFinishAtlas("fabric"),armorAtlas=makeFinishAtlas("armor"),weaponAtlas=makeFinishAtlas("weapon");
+    const fabricAtlasNormal=makeNormalMap(fabricAtlas,1.35),armorAtlasNormal=makeNormalMap(armorAtlas,2.1),weaponAtlasNormal=makeNormalMap(weaponAtlas,1.8);
+    const operatorMaterial=(color:string,kind:"fabric"|"armor"|"weapon")=>{
+      const fabric=kind==="fabric",weapon=kind==="weapon",map=fabric?fabricAtlas:weapon?weaponAtlas:armorAtlas;
+      const normalMap=fabric?fabricAtlasNormal:weapon?weaponAtlasNormal:armorAtlasNormal;
+      return new THREE.MeshStandardMaterial({color,map,normalMap,normalScale:new THREE.Vector2(fabric?.28:weapon?.42:.38),roughness:fabric?.91:weapon?.42:.58,metalness:weapon?.38:fabric?.025:.16});
+    };
     const emissive = (color:string,intensity=1) => new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.36});
     const yard = mapName === "NEON YARD";
     const concrete = mat(yard?"#667d89":"#c5b9a6"), dark = mat(yard?"#203746":"#344454"), red = mat(yard?"#ff914f":"#ef5966"), pale = mat(yard?"#e1dfd4":"#f0e5d0"), green = mat(yard?"#36717a":"#72917c");
@@ -686,9 +719,9 @@ function App() {
     const makeDummy = (x:number,z:number,team:"ALLY"|"ENEMY",index:number) => {
       const group=new THREE.Group() as TargetDummy;
       group.position.set(x,0,z);group.userData.hp=100;group.userData.homeX=x;group.userData.homeZ=z;group.userData.phase=Math.random()*6;group.userData.team=team;group.userData.nextShot=performance.now()+900+index*300;group.userData.nextAbility=performance.now()+4000+index*700;
-      const suit=mat(team==="ALLY"?"#245c60":"#643744",.58);
-      const armorLight=mat(team==="ALLY"?"#4a8c86":"#a34e58",.5), trim=emissive(team==="ALLY"?"#36d9cf":"#ff6875",.65);
-      const fabric=mat("#354454",.92), graphite=mat("#1d2934",.7), visor=new THREE.MeshStandardMaterial({color:team==="ALLY"?"#9affef":"#ffc0c5",emissive:team==="ALLY"?"#1b8c81":"#a52d42",emissiveIntensity:.3,metalness:.38,roughness:.2});
+      const suit=operatorMaterial(team==="ALLY"?"#245c60":"#643744","armor");
+      const armorLight=operatorMaterial(team==="ALLY"?"#4a8c86":"#a34e58","armor"), trim=emissive(team==="ALLY"?"#36d9cf":"#ff6875",.65);
+      const fabric=operatorMaterial("#354454","fabric"), graphite=operatorMaterial("#1d2934","armor"), visor=new THREE.MeshStandardMaterial({color:team==="ALLY"?"#9affef":"#ffc0c5",emissive:team==="ALLY"?"#1b8c81":"#a52d42",emissiveIntensity:.3,metalness:.38,roughness:.2});
       const part=(geometry:THREE.BufferGeometry,material:THREE.Material,px:number,py:number,pz:number,rx=0,ry=0,rz=0,hit=false,headHit=false)=>{
         const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,py,pz);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;
         if(hit)mesh.userData.target=group;if(headHit){mesh.userData.target=group;mesh.userData.head=true;}group.add(mesh);return mesh;
@@ -742,7 +775,7 @@ function App() {
     const makeWeapon = (kind:"PH-9"|"VIPER"|"SPECTRE"|"MANTIS"|"LONGSHOT"|"BASTION",accent:THREE.Material) => {
       const model=new THREE.Group();
       const precision=kind==="SPECTRE"||kind==="LONGSHOT", heavy=kind==="BASTION", compact=kind==="PH-9"||kind==="MANTIS";
-      const receiverMat=new THREE.MeshStandardMaterial({color:heavy?"#303b47":precision?"#263846":"#202c39",roughness:.48,metalness:.38});
+      const receiverMat=operatorMaterial(heavy?"#303b47":precision?"#263846":"#202c39","weapon");
       const polymer=new THREE.MeshStandardMaterial({color:"#111b27",roughness:.76,metalness:.08});
       const steel=new THREE.MeshStandardMaterial({color:"#71818a",roughness:.32,metalness:.72});
       const glow=new THREE.MeshStandardMaterial({color:kind==="VIPER"?"#f05a62":"#36d5ca",emissive:kind==="VIPER"?"#a51d35":"#087d79",emissiveIntensity:.48,roughness:.3});
@@ -1136,10 +1169,10 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           const agentName=String(player.agent||"NYX").toUpperCase();
           const agentPalette:Record<string,string>={NYX:"#a58bff",PULSE:"#f4c85d",KAIRO:"#53c9f0",VANTA:"#e0e6f0",RIFT:"#ff8b62",ORACLE:"#77e0a4"};
           const roleColor=agentPalette[agentName]||"#a58bff";
-          const armor=new THREE.MeshStandardMaterial({color:alpha?"#244c52":"#542d39",roughness:.62,metalness:.2});
-          const armorLight=new THREE.MeshStandardMaterial({color:alpha?"#4a7775":"#8c4650",roughness:.58,metalness:.18});
-          const graphite=new THREE.MeshStandardMaterial({color:"#202a35",roughness:.82,metalness:.08});
-          const fabric=new THREE.MeshStandardMaterial({color:"#354354",roughness:.94});
+          const armor=operatorMaterial(alpha?"#244c52":"#542d39","armor");
+          const armorLight=operatorMaterial(alpha?"#4a7775":"#8c4650","armor");
+          const graphite=operatorMaterial("#202a35","armor");
+          const fabric=operatorMaterial("#354354","fabric");
           const trim=new THREE.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.42,roughness:.38});
           const visor=new THREE.MeshPhysicalMaterial({color:alpha?"#8ce9df":"#ffabb0",emissive:teamColor,emissiveIntensity:.24,metalness:.5,roughness:.16,clearcoat:.8,clearcoatRoughness:.12});
           const roleMaterial=new THREE.MeshStandardMaterial({color:roleColor,emissive:roleColor,emissiveIntensity:.22,metalness:.28,roughness:.38});
