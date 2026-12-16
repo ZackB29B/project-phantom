@@ -351,17 +351,34 @@ function App() {
       addBox(group,0,h+.16,0,w+.55,.32,d+.48,wallShadow);
       addBox(group,0,h+.35,0,w*.7,.12,d*.7,accent);
       for(const side of [-1,1])addBox(group,side*(w/2-.2),h*.5,d/2+.07,.2,h*.9,.2,accent);
+      // Layered parapet caps and corner fins break the silhouette against the sky.
+      addBox(group,0,h+.48,d/2-.02,w+.72,.22,.28,trimLight);
+      addBox(group,0,h+.48,-d/2+.02,w+.72,.22,.28,trimLight);
+      for(const side of [-1,1]){
+        addBox(group,side*(w/2+.12),h+.52,0,.26,.88,d+.36,accent);
+        addBox(group,side*(w/2+.12),h+.98,0,.34,.1,d+.46,trimLight);
+      }
       const count=Math.max(2,Math.floor(w/3.2));
       for(let j=0;j<count;j++){
         const wx=-w*.34+j*(w*.68/Math.max(1,count-1)),wy=h*.56;
-        addBox(group,wx,wy,d/2+.045,1.56,1.98,.16,metalDark);
-        addBox(group,wx,wy,d/2+.14,1.22,1.62,.045,glassBlue);
-        addBox(group,wx,wy-.88,d/2+.19,1.65,.13,.32,accent);
-        addBox(group,wx-.78,wy,d/2+.19,.1,2.02,.2,trimLight);
-        addBox(group,wx+.78,wy,d/2+.19,.1,2.02,.2,trimLight);
-        addBox(group,wx,wy+1.02,d/2+.19,1.66,.12,.2,trimLight);
-        addBox(group,wx,wy,d/2+.205,.055,1.68,.045,metalDark);
-        addBox(group,wx,wy+1.12,d/2+.4,1.9,.13,.72,accent);
+        // Deep-set glazing with layered stone reveals, metal mullions and a projecting sill.
+        addBox(group,wx,wy,d/2+.045,1.72,2.12,.2,metalDark);
+        addBox(group,wx,wy,d/2+.155,1.34,1.72,.055,glassBlue);
+        addBox(group,wx-.82,wy,d/2+.22,.13,2.22,.28,trimLight);
+        addBox(group,wx+.82,wy,d/2+.22,.13,2.22,.28,trimLight);
+        addBox(group,wx,wy+1.08,d/2+.22,1.78,.14,.28,trimLight);
+        addBox(group,wx,wy-.98,d/2+.27,1.88,.18,.42,accent);
+        addBox(group,wx,wy,d/2+.235,.065,1.72,.055,metalDark);
+        addBox(group,wx,wy+.18,d/2+.238,1.3,.045,.055,metalDark);
+        // Angled sun-shade and a slim balcony guard make the upper facade read as architecture.
+        const shade=addBox(group,wx,wy+1.28,d/2+.43,1.96,.11,.82,accent);
+        shade.rotation.x=-.12;
+        addBox(group,wx,wy+1.2,d/2+.79,1.94,.075,.075,metalEdge);
+        for(let rail=0;rail<5;rail++)addBox(group,wx-.78+rail*.39,wy+.83,d/2+.79,.035,.72,.045,metalEdge);
+        // A small wall-mounted utility cassette adds scale and a readable secondary silhouette.
+        addBox(group,wx+.98,wy-.42,d/2+.16,.32,.56,.42,wallShadow);
+        addBox(group,wx+.98,wy-.42,d/2+.39,.22,.34,.04,metalEdge);
+        for(let vent=0;vent<4;vent++)addBox(group,wx+.98,wy-.53+vent*.075,d/2+.42,.16,.025,.025,trimLight);
       }
       addBox(group,0,1.34,d/2+.07,1.8,2.68,.2,metalDark);
       addBox(group,0,1.28,d/2+.19,1.36,2.42,.08,wallShadow);
