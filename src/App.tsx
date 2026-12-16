@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -716,6 +717,32 @@ function App() {
     const accentMaterial=(isYard:boolean)=>isYard?teal:yellow;
 
     const remoteAvatars = new Map<string,THREE.Group>();
+    // Load the authored glTF operator asset once; procedural operators remain as a fallback.
+    let operatorAsset:THREE.Group|null=null;
+    const applyOperatorAsset=(avatar:THREE.Group,player:any)=>{
+      if(!operatorAsset||avatar.userData.operatorAssetApplied)return;
+      const model=operatorAsset.clone(true);
+      const alpha=player.team==="ALPHA";
+      const palette:Record<string,string>={NYX:"#a58bff",PULSE:"#f4c85d",KAIRO:"#53c9f0",VANTA:"#e0e6f0",RIFT:"#ff8b62",ORACLE:"#77e0a4"};
+      const teamColor=new THREE.Color(alpha?"#31cdbb":"#ff5968");
+      const roleColor=new THREE.Color(palette[String(player.agent||"NYX").toUpperCase()]||"#a58bff");
+      model.traverse((object:any)=>{
+        if(object.isMesh){
+          object.castShadow=true;object.receiveShadow=true;
+          const material=object.material;
+          if(material?.name==="Team_Accent"){material.color.copy(teamColor);material.emissive.copy(teamColor);material.emissiveIntensity=.32;}
+          if(material?.name==="Role_Accent"){material.color.copy(roleColor);material.emissive.copy(roleColor);material.emissiveIntensity=.18;}
+        }
+      });
+      // Keep the original collision-free fallback hidden underneath the authored asset.
+      avatar.children.forEach(child=>{if(child!==model)child.visible=false;});
+      model.name="PHANTOM_AUTHORED_OPERATOR";
+      avatar.add(model);avatar.userData.operatorAssetApplied=true;avatar.userData.operatorModel=model;
+    };
+    new GLTFLoader().load("/models/phantom-operator.gltf",(gltf)=>{
+      operatorAsset=gltf.scene;
+      for(const player of networkPlayersRef.current){const avatar=remoteAvatars.get(player.id);if(avatar)applyOperatorAsset(avatar,player);}
+    },undefined,(error)=>console.warn("Phantom operator asset unavailable; using procedural fallback",error));
     const dummies: TargetDummy[] = [];
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
     const makeDummy = (x:number,z:number,team:"ALLY"|"ENEMY",index:number) => {
@@ -1275,7 +1302,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           part(new THREE.BoxGeometry(.22,.045,.025),roleMaterial,0,1.48,-.235);
           avatar.userData.phase=Math.random()*Math.PI*2;
           avatar.userData.legs=avatar.children.filter((_,i)=>i===14||i===15);
-          scene.add(avatar);remoteAvatars.set(player.id,avatar);
+          scene.add(avatar);remoteAvatars.set(player.id,avatar);applyOperatorAsset(avatar,player);
         }
         const pos=player.position||{x:0,y:0,z:13,yaw:0};
         avatar.visible=player.alive!==false;
