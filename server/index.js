@@ -1,0 +1,176 @@
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+import { WebSocketServer, WebSocket } from "ws";
+
+const PORT = Number(process.env.PORT || 10000);
+const MAX_PARTY = 5;
+const rooms = new Map();
+const queue = [];
+const clients = new Map();
+
+const server = http.createServer((req, res) => {
+  if (req.url === "/healthz") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true, service: "project-phantom-matchmaking", rooms: rooms.size, queued: queue.length }));
+    return;
+  }
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end(JSON.stringify({ service: "PROJECT PHANTOM matchmaking", websocket: "/ws", maxParty: MAX_PARTY }));
+});
+const wss = new WebSocketServer({ server, path: "/ws" });
+
+function send(client, type, data = {}) {
+  if (client?.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type, ...data }));
+}
+function roomSnapshot(room) {
+  return {
+    code: room.code,
+    status: room.status,
+    leaderId: room.leaderId,
+    players: room.players.map(p => ({ id: p.id, name: p.name, agent: p.agent, map: p.map, leader: p.id === room.leaderId })),
+  };
+}
+function broadcastRoom(room) {
+  const snapshot = roomSnapshot(room);
+  for (const player of room.players) send(clients.get(player.id), "room_update", { room: snapshot });
+}
+function cleanName(value) {
+  const name = String(value || "OPÉRATEUR").replace(/[<>]/g, "").trim().slice(0, 16);
+  return name || "OPÉRATEUR";
+}
+function makeCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  do {
+    code = Array.from({ length: 5 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+  } while (rooms.has(code));
+  return code;
+}
+function leaveQueue(client) {
+  const index = queue.indexOf(client.id);
+  if (index >= 0) queue.splice(index, 1);
+}
+function removeFromRoom(client) {
+  const code = client.roomCode;
+  if (!code) return;
+  const room = rooms.get(code);
+  client.roomCode = null;
+  if (!room) return;
+  room.players = room.players.filter(p => p.id !== client.id);
+  if (!room.players.length) {
+    rooms.delete(code);
+    return;
+  }
+  if (room.leaderId === client.id) room.leaderId = room.players[0].id;
+  if (room.status === "ready" && room.players.length < MAX_PARTY) room.status = "waiting";
+  broadcastRoom(room);
+}
+function addToRoom(client, room, profile = {}) {
+  if (room.players.length >= MAX_PARTY) return false;
+  if (client.roomCode) removeFromRoom(client);
+  leaveQueue(client);
+  room.players.push({
+    id: client.id,
+    name: cleanName(profile.name || client.name),
+    agent: String(profile.agent || "NYX").slice(0, 12),
+    map: String(profile.map || "PHANTOM CITY").slice(0, 24),
+  });
+  client.roomCode = room.code;
+  client.name = cleanName(profile.name || client.name);
+  room.status = room.players.length === MAX_PARTY ? "ready" : "waiting";
+  broadcastRoom(room);
+  return true;
+}
+function fillMatchmaking() {
+  while (queue.length >= MAX_PARTY) {
+    const ids = queue.splice(0, MAX_PARTY);
+    const room = { code: makeCode(), players: [], leaderId: ids[0], status: "waiting" };
+    rooms.set(room.code, room);
+    for (const id of ids) {
+      const client = clients.get(id);
+      if (client) addToRoom(client, room, client.profile || {});
+    }
+    room.status = "ready";
+    broadcastRoom(room);
+    for (const id of ids) send(clients.get(id), "match_found", { code: room.code });
+  }
+}
+function handle(client, message) {
+  if (!message || typeof message !== "object") return;
+  if (message.type === "profile") {
+    client.name = cleanName(message.name);
+    client.profile = { name: client.name, agent: message.agent || "NYX", map: message.map || "PHANTOM CITY" };
+    send(client, "connected", { id: client.id, name: client.name });
+    return;
+  }
+  if (message.type === "create_room") {
+    removeFromRoom(client);
+    leaveQueue(client);
+    const room = { code: makeCode(), players: [], leaderId: client.id, status: "waiting" };
+    rooms.set(room.code, room);
+    addToRoom(client, room, message);
+    return;
+  }
+  if (message.type === "join_room") {
+    const code = String(message.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+    const room = rooms.get(code);
+    if (!room) return send(client, "error", { message: "Salon introuvable. Vérifie le code." });
+    if (room.status === "started") return send(client, "error", { message: "Cette partie a déjà commencé." });
+    if (!addToRoom(client, room, message)) send(client, "error", { message: "Ce salon est complet (5/5)." });
+    return;
+  }
+  if (message.type === "join_queue") {
+    removeFromRoom(client);
+    if (!queue.includes(client.id)) queue.push(client.id);
+    client.profile = { name: cleanName(message.name || client.name), agent: message.agent || "NYX", map: message.map || "PHANTOM CITY" };
+    client.name = client.profile.name;
+    send(client, "queue_status", { queued: true, position: queue.indexOf(client.id) + 1, needed: MAX_PARTY });
+    fillMatchmaking();
+    return;
+  }
+  if (message.type === "leave") {
+    leaveQueue(client);
+    removeFromRoom(client);
+    send(client, "left");
+    return;
+  }
+  if (message.type === "start_game") {
+    const room = rooms.get(client.roomCode);
+    if (!room) return send(client, "error", { message: "Tu n'es dans aucun salon." });
+    if (room.leaderId !== client.id) return send(client, "error", { message: "Seul le chef du groupe peut lancer la partie." });
+    if (room.players.length !== MAX_PARTY) return send(client, "error", { message: "Il faut 5 opérateurs pour lancer la recherche." });
+    room.status = "started";
+    broadcastRoom(room);
+    for (const p of room.players) send(clients.get(p.id), "game_start", { room: roomSnapshot(room) });
+    return;
+  }
+  if (message.type === "update_profile" && client.roomCode) {
+    const room = rooms.get(client.roomCode);
+    const player = room?.players.find(p => p.id === client.id);
+    if (player) {
+      player.agent = String(message.agent || player.agent).slice(0, 12);
+      player.map = String(message.map || player.map).slice(0, 24);
+      broadcastRoom(room);
+    }
+  }
+}
+
+wss.on("connection", socket => {
+  const client = { id: randomUUID(), socket, roomCode: null, name: "OPÉRATEUR", profile: {} };
+  clients.set(client.id, socket);
+  socket.on("message", raw => {
+    if (raw.length > 4096) return socket.close(1009, "Message too large");
+    try { handle(client, JSON.parse(raw.toString())); } catch { send(socket, "error", { message: "Message invalide." }); }
+  });
+  socket.on("close", () => {
+    leaveQueue(client);
+    removeFromRoom(client);
+    clients.delete(client.id);
+  });
+  socket.on("error", () => {});
+  send(socket, "hello", { maxParty: MAX_PARTY });
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`PROJECT PHANTOM matchmaking listening on ${PORT}`);
+});
