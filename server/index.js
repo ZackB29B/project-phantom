@@ -184,7 +184,7 @@ function handle(client, message) {
       const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
       if(victim.hp<=0){
         victim.hp=0;victim.alive=false;room.score[shooter.team]=(room.score[shooter.team]||0)+1;
-        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,score:room.score});
+        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,killer:shooter.id,shooter:shooter.id,score:room.score});
         setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
       }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
     }
@@ -200,7 +200,7 @@ function handle(client, message) {
       for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});return;
     }
     if(room.spike?.planted&&player.team==="BRAVO"&&(nearA||nearB)&&((room.spike.site==="A"&&nearA)||(room.spike.site==="B"&&nearB))){
-      room.spike.defusing=true;room.spike.defuseAt=Date.now()+5000;room.spike.defuser=player.id;
+      if(!room.spike.defusing||room.spike.defuser!==player.id){room.spike.defusing=true;room.spike.defuseAt=Date.now()+5000;room.spike.defuser=player.id;}
       for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});return;
     }
     send(client,"error",{message:"Approche du site A ou B avec le bon rôle pour interagir."});return;
@@ -245,7 +245,8 @@ setInterval(() => {
   for (const room of rooms.values()) {
     if (room.status !== "started") continue;
     const now = Date.now();
-    if(room.mode==="SPIKE"&&room.spike?.planted){
+    if(now-room.startedAt>=300000){room.status="round_over";room.roundResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";}
+    if(room.mode==="SPIKE"&&room.spike?.planted&&room.status==="started"){
       if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser),site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4};if(!defuser?.alive||Math.hypot(defuser.position.x-site.x,defuser.position.z-site.z)>3.5){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
       if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;room.score.BRAVO=(room.score.BRAVO||0)+1;room.status="round_over";room.roundResult="DÉSAMORÇAGE — BRAVO";}
       else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
