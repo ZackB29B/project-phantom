@@ -396,7 +396,7 @@ const hasClearShot=(from:THREE.Vector3,to:THREE.Vector3)=>{
   raycaster.set(from,direction.normalize());
   return !raycaster.intersectObjects(scene.children,true).some(hit=>!hit.object.userData.target&&hit.distance<distance-.7);
 };
-dummies.forEach((d,i)=>{
+if(matchRoom?.status!=="started") dummies.forEach((d,i)=>{
   if(!d.visible)return;
   const enemy=d.userData.team==="ENEMY";
   const target=enemy?camera.position:new THREE.Vector3(0,0,-12);
