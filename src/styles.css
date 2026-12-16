@@ -70,3 +70,19 @@
   .game-shell.mobile-landscape .mobile-controls{inset:0}
   .game-shell.mobile-landscape .start-screen{min-height:100%;height:100%;overflow:auto}
 }
+
+
+.matchmaking-panel{width:100%;margin:12px 0;padding:13px 15px;background:rgba(7,15,24,.82);border:1px solid rgba(86,190,205,.32);border-radius:8px;color:#e8f4f5}
+.matchmaking-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;letter-spacing:.1em}
+.matchmaking-head>span{font-size:9px;color:#80d9c8;letter-spacing:.04em}
+.matchmaking-head i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#61e0b0;margin-right:5px}
+.matchmaking-actions{display:flex;gap:7px;margin-top:10px}
+.matchmaking-actions button,.matchmaking-room button{border:1px solid #3c7180;background:#112b39;color:#dffcff;padding:9px 11px;font-size:9px;font-weight:800;letter-spacing:.06em;cursor:pointer}
+.matchmaking-actions button:disabled{opacity:.35;cursor:not-allowed}
+.matchmaking-actions input{min-width:0;width:76px;background:#07121d;border:1px solid #36515e;color:#fff;padding:7px;text-align:center;font-weight:800;letter-spacing:.16em}
+.matchmaking-room{margin-top:11px;padding-top:10px;border-top:1px solid #29414d;display:grid;gap:8px}
+.matchmaking-room>div{display:flex;flex-wrap:wrap;gap:6px}
+.matchmaking-room>div span{padding:5px 7px;background:#172b37;color:#b8d5dc;font-size:9px}
+.matchmaking-room button{justify-self:start}
+.matchmaking-error{display:block;color:#ff8b8b;margin-top:8px;font-size:10px}
+@media(max-width:700px){.matchmaking-panel{padding:9px;margin:8px 0}.matchmaking-actions button{padding:8px 7px;font-size:8px}.matchmaking-head{font-size:9px}}
