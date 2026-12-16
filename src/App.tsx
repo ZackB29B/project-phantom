@@ -117,6 +117,14 @@ function App() {
   const [spikeInfo,setSpikeInfo]=useState<{planted:boolean;site:string|null;explodeAt:number;defusing:boolean}|null>(null);
   const weaponRef = useRef(weapon);
   const agentRef = useRef(agent);
+  const matchSocketRef=useRef<WebSocket|null>(matchSocket);
+  const matchRoomRef=useRef(matchRoom);
+  const pausedRef=useRef(paused);
+  const modeNameRef=useRef(modeName);
+  matchSocketRef.current=matchSocket;
+  matchRoomRef.current=matchRoom;
+  pausedRef.current=paused;
+  modeNameRef.current=modeName;
   useEffect(() => { agentRef.current = agent; }, [agent]);
   useEffect(()=>{const q=window.matchMedia("(orientation: portrait) and (pointer: coarse)");const update=()=>setIsPortrait(q.matches);update();q.addEventListener("change",update);return()=>q.removeEventListener("change",update);},[]);
   useEffect(() => { weaponRef.current = weapon; }, [weapon]);
@@ -281,7 +289,7 @@ function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       keys.add(e.code);
       if (e.code === "Space") e.preventDefault();
-      if (e.code === readBindings().reload && currentAmmo < 25) { currentAmmo = 25; setAmmo(25); if(matchRoom?.status==="started"&&matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({type:"reload"})); setMessage("RECHARGÉ"); }
+      if (e.code === readBindings().reload && currentAmmo < 25) { currentAmmo = 25; setAmmo(25); if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN)matchSocketRef.current.send(JSON.stringify({type:"reload"})); setMessage("RECHARGÉ"); }
       const binds = readBindings();
       if (e.code === binds.weapon1) setWeapon("PH-9");
       if (e.code === binds.weapon2) setWeapon("VIPER");
@@ -295,7 +303,7 @@ function App() {
         else {const wall=new THREE.Mesh(new THREE.BoxGeometry(5,2.8,.35),new THREE.MeshStandardMaterial({color:agentRef.current==="NYX"?"#9473ff":"#38c8bf",transparent:true,opacity:.58,roughness:.25}));wall.position.copy(camera.position).add(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4));wall.position.y=1.4;wall.rotation.y=yaw;scene.add(wall);window.setTimeout(()=>{scene.remove(wall);wall.geometry.dispose();(wall.material as THREE.Material).dispose();},3500);setMessage("COUVERTURE DÉPLOYÉE");}
         window.setTimeout(()=>setMessage(""),1000);
       }
-      if(e.code==="KeyG"&&!e.repeat&&matchRoom?.status==="started"&&modeName==="SPIKE"&&matchSocket?.readyState===WebSocket.OPEN){matchSocket.send(JSON.stringify({type:"spike_interact",x:camera.position.x,z:camera.position.z}));setMessage("INTERACTION SPIKE…");}
+      if(e.code==="KeyG"&&!e.repeat&&matchRoomRef.current?.status==="started"&&modeNameRef.current==="SPIKE"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"spike_interact",x:camera.position.x,z:camera.position.z}));setMessage("INTERACTION SPIKE…");}
       if (e.code === "Escape") { document.exitPointerLock(); setPaused(true); }
     };
     const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
@@ -305,11 +313,11 @@ function App() {
       pitch = Math.max(-1.35, Math.min(1.35, pitch));
     };
     const shoot = () => {
-      if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || paused || currentAmmo <= 0) return;
+      if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || pausedRef.current || currentAmmo <= 0) return;
       currentAmmo--; setAmmo(currentAmmo); recoil = .045;
       raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
-      if(matchRoom?.status==="started"&&matchSocket?.readyState===WebSocket.OPEN){
-        matchSocket.send(JSON.stringify({type:"fire",yaw,weapon:["PH-9","VIPER","SPECTRE","MANTIS","LONGSHOT","BASTION"].indexOf(weaponRef.current)+1}));
+      if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){
+        matchSocketRef.current.send(JSON.stringify({type:"fire",yaw,weapon:["PH-9","VIPER","SPECTRE","MANTIS","LONGSHOT","BASTION"].indexOf(weaponRef.current)+1}));
         return;
       }
       const objects = dummies.filter(d => d.visible && d.userData.team==="ENEMY").flatMap(d => d.children);
@@ -339,7 +347,7 @@ function App() {
       setWeapon(current => order[(order.indexOf(current) + (e.deltaY > 0 ? 1 : 2)) % order.length]);
     };
     const onContext = (e: Event) => e.preventDefault();
-    renderer.domElement.addEventListener("click", () => { if (!paused) renderer.domElement.requestPointerLock(); });
+    renderer.domElement.addEventListener("click", () => { if (!pausedRef.current) renderer.domElement.requestPointerLock(); });
     const onTouchLook=(event:Event)=>{
       const d=(event as CustomEvent<{dx:number;dy:number}>).detail;
       const binds=readBindings();
@@ -403,7 +411,7 @@ const hasClearShot=(from:THREE.Vector3,to:THREE.Vector3)=>{
   raycaster.set(from,direction.normalize());
   return !raycaster.intersectObjects(scene.children,true).some(hit=>!hit.object.userData.target&&hit.distance<distance-.7);
 };
-if(matchRoom?.status!=="started") dummies.forEach((d,i)=>{
+if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
   if(!d.visible)return;
   const enemy=d.userData.team==="ENEMY";
   const target=enemy?camera.position:new THREE.Vector3(0,0,-12);
@@ -479,9 +487,9 @@ if(matchRoom?.status!=="started") dummies.forEach((d,i)=>{
         avatar.visible=player.alive!==false;
         avatar.position.lerp(new THREE.Vector3(pos.x,0,pos.z),.38);avatar.rotation.y=THREE.MathUtils.lerp(avatar.rotation.y,pos.yaw,.38);
       }
-      if(matchSocket?.readyState===WebSocket.OPEN&&matchRoom?.status==="started"&&performance.now()-lastNetworkSend>50){
+      if(matchSocketRef.current?.readyState===WebSocket.OPEN&&matchRoomRef.current?.status==="started"&&performance.now()-lastNetworkSend>50){
         lastNetworkSend=performance.now();
-        matchSocket.send(JSON.stringify({type:"player_state",x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw}));
+        matchSocketRef.current.send(JSON.stringify({type:"player_state",x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw}));
       }
       renderer.render(scene,camera);
     };
@@ -497,7 +505,7 @@ if(matchRoom?.status!=="started") dummies.forEach((d,i)=>{
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [paused,mapName,modeName,matchSocket,matchRoom?.code,matchRoom?.status]);
+  }, [paused,mapName,modeName,matchSocket,matchRoom?.code,matchRoomRef.current?.status]);
 
   const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);} setHealth(100);setTeamScore({ally:0,enemy:0});setTimeLeft(300);setPaused(false);if(matchSocket?.readyState===WebSocket.OPEN){sendMatch(matchRoom?{type:"start_game",mode:modeName}:{type:"quick_match",mode:modeName});setMessage("CONNEXION AU MATCH 5V5…");}else setMatchError("Le serveur de match n'est pas connecté."); };
