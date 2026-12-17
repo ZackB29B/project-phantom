@@ -756,6 +756,37 @@ function App() {
           if(material.name==="Role_Accent"&&material.color&&material.emissive){material.color.copy(roleColor);material.emissive.copy(roleColor);material.emissiveIntensity=.18;}
         }
       });
+      // Agent-specific silhouette modules preserve role readability on the shared armored base.
+      const agentName=String(player.agent||"NYX").toUpperCase();
+      const roleMaterial=new THREE.MeshStandardMaterial({color:roleColor,emissive:roleColor,emissiveIntensity:.22,metalness:.28,roughness:.42});
+      const darkRole=new THREE.MeshStandardMaterial({color:"#182632",metalness:.18,roughness:.82});
+      const rolePart=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
+        const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;model.add(mesh);
+      };
+      if(agentName==="NYX"){
+        rolePart(new THREE.ConeGeometry(.105,.38,5),roleMaterial,-.42,1.91,.02,0,0,.2);
+        rolePart(new THREE.ConeGeometry(.105,.38,5),roleMaterial,.42,1.91,.02,0,0,-.2);
+        rolePart(new THREE.BoxGeometry(.48,.09,.16),darkRole,0,1.76,.22);
+      }else if(agentName==="PULSE"){
+        rolePart(new THREE.TorusGeometry(.19,.035,7,18),roleMaterial,-.48,1.58,-.02,0,Math.PI/2,0);
+        rolePart(new THREE.SphereGeometry(.09,10,8),roleMaterial,-.48,1.58,-.02);
+        rolePart(new THREE.BoxGeometry(.22,.1,.18),darkRole,.32,1.66,.08);
+      }else if(agentName==="KAIRO"){
+        rolePart(new THREE.ConeGeometry(.13,.5,4),roleMaterial,0,2.42,.12,.18,0,0);
+        rolePart(new THREE.BoxGeometry(.52,.08,.18),roleMaterial,0,2.25,.18);
+        rolePart(new THREE.BoxGeometry(.12,.32,.16),darkRole,.46,1.45,.02,0,0,-.3);
+      }else if(agentName==="VANTA"){
+        const hood=new THREE.Mesh(new THREE.SphereGeometry(.54,16,12),darkRole);hood.position.set(0,2.04,.045);hood.scale.set(1.12,1.02,1.08);hood.castShadow=true;model.add(hood);
+        rolePart(new THREE.BoxGeometry(.46,.1,.11),roleMaterial,0,1.77,.25);
+      }else if(agentName==="RIFT"){
+        rolePart(new THREE.ConeGeometry(.12,.42,4),roleMaterial,-.39,2.28,.04,0,0,.5);
+        rolePart(new THREE.ConeGeometry(.12,.42,4),roleMaterial,.39,2.28,.04,0,0,-.5);
+        rolePart(new THREE.BoxGeometry(.16,.3,.13),roleMaterial,0,2.39,.02);
+      }else{
+        rolePart(new THREE.TorusGeometry(.36,.035,7,24),roleMaterial,0,2.52,0);
+        rolePart(new THREE.SphereGeometry(.105,12,10),roleMaterial,0,2.52,0);
+        rolePart(new THREE.BoxGeometry(.22,.28,.13),darkRole,0,1.72,.22);
+      }
       // Keep the original collision-free fallback hidden underneath the authored asset.
       avatar.children.forEach(child=>{if(child!==model)child.visible=false;});
       model.name="PHANTOM_AUTHORED_OPERATOR";
