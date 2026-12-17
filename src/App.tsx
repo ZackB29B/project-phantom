@@ -522,7 +522,7 @@ function App() {
     const trimLight=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#c3ad87":"#d1c29b",roughness:.72,clearcoat:.12,clearcoatRoughness:.8}));
     const metalDark=applyGraphicLighting(new THREE.MeshStandardMaterial({color:"#293333",roughness:.72,metalness:.24}));
     const metalEdge=applyGraphicLighting(new THREE.MeshStandardMaterial({color:"#738078",roughness:.52,metalness:.38}));
-    const glassBlue=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#527f7d":"#708f8c",roughness:.12,metalness:.24,transparent:true,opacity:.72,clearcoat:.85,clearcoatRoughness:.16,emissive:new THREE.Color(yard?"#125b68":"#173e62"),emissiveIntensity:.16});
+    const glassBlue=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#527f7d":"#708f8c",roughness:.12,metalness:.24,transparent:true,opacity:.72,clearcoat:.85,clearcoatRoughness:.16,emissive:new THREE.Color(yard?"#125b68":"#173e62"),emissiveIntensity:.16}));
     const glowCyan=emissive("#38cfc4",.85),glowAmber=emissive("#f4b65d",.75);
     const addBox=(parent:THREE.Object3D,x:number,y:number,z:number,sx:number,sy:number,sz:number,material:THREE.Material)=>{
       const mesh=new THREE.Mesh(bevelBoxGeometry(sx,sy,sz),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
