@@ -222,9 +222,9 @@ function handle(client, message) {
     if(victim){
       const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
       if(victim.hp<=0){
-        victim.hp=0;victim.alive=false;awardMatchPoint(room,shooter.team);
+        victim.hp=0;victim.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,shooter.team);
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,killer:shooter.id,shooter:shooter.id,score:room.score});
-        setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
+        if(room.mode!=="SPIKE")setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
       }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
     }
     return;
@@ -260,6 +260,24 @@ function handle(client, message) {
   }
 }
 
+function finishSpikeRound(room,team,result){
+  if(room.status!=="started")return;
+  room.score[team]=(room.score[team]||0)+1;
+  room.status="round_over";
+  room.roundResult=result;
+  room.roundResetAt=Date.now()+6500;
+  room.roundNotified=false;
+}
+function checkSpikeElimination(room){
+  if(room.mode!=="SPIKE"||room.status!=="started")return;
+  for(const team of ["ALPHA","BRAVO"]){
+    if(!room.players.some(p=>p.team===team&&p.alive)){
+      const winner=team==="ALPHA"?"BRAVO":"ALPHA";
+      finishSpikeRound(room,winner,"ÉQUIPE ÉLIMINÉE — "+winner);
+      return;
+    }
+  }
+}
 function awardMatchPoint(room,team){
   room.score[team]=(room.score[team]||0)+1;
   if(room.mode!=="SPIKE"&&room.score[team]>=13){
@@ -291,20 +309,27 @@ function matchState(room) {
 }
 setInterval(() => {
   for (const room of rooms.values()) {
+    const now=Date.now();
     if(room.status==="round_over"){
       if(!room.roundNotified){
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});
         room.roundNotified=true;
       }
+      if(room.mode==="SPIKE"&&room.roundResetAt&&now>=room.roundResetAt){
+        room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
+        room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
+        room.roundResetAt=0;room.roundNotified=false;room.status="started";room.roundNumber=(room.roundNumber||1)+1;
+        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_start",{round:room.roundNumber,score:room.score});
+        broadcastRoom(room);
+      }
       continue;
     }
     if (room.status !== "started") continue;
-    const now = Date.now();
     if(now-room.startedAt>=300000){room.status="round_over";room.roundResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";}
     if(room.mode==="SPIKE"&&room.spike?.planted&&room.status==="started"){
       if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser),site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4};if(!defuser?.alive||Math.hypot(defuser.position.x-site.x,defuser.position.z-site.z)>3.5){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
-      if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;room.score.BRAVO=(room.score.BRAVO||0)+1;room.status="round_over";room.roundResult="DÉSAMORÇAGE — BRAVO";}
-      else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
+      if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;finishSpikeRound(room,"BRAVO","DÉSAMORÇAGE — BRAVO");}
+      else if(now>=room.spike.explodeAt){room.spike.planted=false;finishSpikeRound(room,"ALPHA","SPIKE EXPLOSÉE — ALPHA");}
     }
     if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
     for(const player of room.players){if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
@@ -356,9 +381,9 @@ setInterval(() => {
         if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z,bot.map)){
           target.hp-=dist<10?12:dist<22?9:6;
           if(target.hp<=0){
-            target.hp=0;target.alive=false;awardMatchPoint(room,bot.team);
+            target.hp=0;target.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,bot.team);
             for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:target.id,killer:bot.id,shooter:bot.id,score:room.score});
-            setTimeout(()=>{if(room.status!=="started")return;target.hp=100;target.alive=true;target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI};},3000);
+            if(room.mode!=="SPIKE")setTimeout(()=>{if(room.status!=="started")return;target.hp=100;target.alive=true;target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI};},3000);
           } else if(!target.bot) send(clients.get(target.id),"combat_event",{event:"bot_hit",target:target.id,shooter:bot.id,hp:target.hp});
         }
       }
