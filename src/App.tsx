@@ -1129,6 +1129,7 @@ function App() {
       const abilityKeys=[binds.ability1,binds.ability2,binds.ability3,binds.ability4];
       const abilityIndex=abilityKeys.indexOf(e.code);
       if(abilityIndex>=0 && !e.repeat && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
+        if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"ability",index:abilityIndex,yaw}));}
         abilityGestureAt=performance.now();abilityGestureDuration=abilityIndex===2?620:760;abilityGestureIndex=abilityIndex;
         if(abilityIndex===0){
           const who=agentRef.current;
