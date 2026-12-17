@@ -198,7 +198,7 @@ function App() {
     // The map's authored sky dome below supplies the gradient, cloud masses
     // and sun sprite. Keep one sky layer to avoid overdraw and depth conflicts.
     scene.background = new THREE.Color("#b7cbd4");
-    scene.fog = new THREE.Fog("#a9c5d1", 62, 165);
+    scene.fog = new THREE.Fog("#b8cbd0", 78, 205);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -255,15 +255,15 @@ function App() {
       }
     }
 
-    scene.add(new THREE.HemisphereLight("#d9efff", "#7d6858", 2.2));
-    const sun = new THREE.DirectionalLight("#ffe1b8", 3.35);
+    scene.add(new THREE.HemisphereLight("#e7f5ff", "#75604d", 1.75));
+    const sun = new THREE.DirectionalLight("#fff0d2", 3.8);
     sun.position.set(-18, 30, 12);
     sun.castShadow = !lowPowerMode;
     sun.shadow.mapSize.set(lowPowerMode ? 512 : 768, lowPowerMode ? 512 : 768);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
-    const coolFill = new THREE.DirectionalLight("#78bfe8", .72);
+    const coolFill = new THREE.DirectionalLight("#80c9f4", .9);
     coolFill.position.set(24, 12, -20);
     scene.add(coolFill);
     // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
@@ -318,7 +318,22 @@ function App() {
       texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
     };
     const plasterNormal=makeNormalMap(plasterMap,1.8), asphaltNormal=makeNormalMap(asphaltMap,2.6);
-    const mat = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.42,.42), bumpMap:plasterMap, bumpScale:.018 });
+    // PHANTOM graphic rendering: stepped light bands and broad, clean colour fields.
+    // The effect is deliberately subtle enough to preserve readable competitive silhouettes.
+    const applyGraphicLighting = <T extends THREE.MeshStandardMaterial>(material:T):T => {
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `float phantomLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+           float phantomBand = phantomLuma < 0.22 ? 0.62 : (phantomLuma < 0.48 ? 0.82 : (phantomLuma < 0.78 ? 1.0 : 1.12));
+           outgoingLight *= phantomBand;
+           #include <opaque_fragment>`
+        );
+      };
+      material.customProgramCacheKey = () => "phantom-graphic-light-v1";
+      return material;
+    };
+    const mat = (color: string, roughness = 0.88) => applyGraphicLighting(new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.3,.3), bumpMap:plasterMap, bumpScale:.009 }));
     // Authored 1K surface atlases for operator kit and weapon housings.
     const makeFinishAtlas=(kind:"fabric"|"armor"|"weapon")=>{
       const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=1024;
@@ -354,8 +369,8 @@ function App() {
     };
     const emissive = (color:string,intensity=1) => new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.36});
     const yard = mapName === "NEON YARD";
-    const concrete = mat(yard?"#667d89":"#c5b9a6"), dark = mat(yard?"#203746":"#344454"), red = mat(yard?"#ff914f":"#ef5966"), pale = mat(yard?"#e1dfd4":"#f0e5d0"), green = mat(yard?"#36717a":"#72917c");
-    const teal = mat(yard?"#39d8e8":"#36b9ad"), yellow = mat(yard?"#ffad54":"#f4c968"), blue = mat(yard?"#477fa4":"#6488a5"), glass = new THREE.MeshStandardMaterial({color:"#a4e0e5",metalness:.08,roughness:.28,transparent:true,opacity:.82});
+    const concrete = mat(yard?"#829ca7":"#d4c3a5"), dark = mat(yard?"#183345":"#38434d"), red = mat(yard?"#ff824f":"#ed5965"), pale = mat(yard?"#f0e5d2":"#fff0d6"), green = mat(yard?"#287d7c":"#5e9879");
+    const teal = mat(yard?"#22d9e8":"#25c5b5"), yellow = mat(yard?"#ffb34e":"#ffd166"), blue = mat(yard?"#428ec2":"#5794c7"), glass = applyGraphicLighting(new THREE.MeshStandardMaterial({color:"#a4e0e5",metalness:.04,roughness:.34,transparent:true,opacity:.82}));
     // Art pass 03: a designed skyline and layered sky replace the empty blockout horizon.
     const skyCanvas=document.createElement("canvas");skyCanvas.width=8;skyCanvas.height=256;
     const skyCtx=skyCanvas.getContext("2d");
@@ -439,10 +454,10 @@ function App() {
     const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
     facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.4,1.4);
     facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const wallWarm=new THREE.MeshPhysicalMaterial({color:yard?"#bd8b63":"#e0c49a",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.22,.22),bumpMap:facadeTexture,bumpScale:.009,roughness:.82,clearcoat:.12,clearcoatRoughness:.82});
-    const wallCool=new THREE.MeshPhysicalMaterial({color:yard?"#527f8d":"#91bac6",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.2,.2),bumpMap:facadeTexture,bumpScale:.008,roughness:.78,clearcoat:.16,clearcoatRoughness:.78});
-    const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.38,.38),bumpMap:plasterMap,bumpScale:.012,roughness:.72});
-    const trimLight=new THREE.MeshPhysicalMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
+    const wallWarm=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#c78c5c":"#e8c28e",map:facadeTexture,roughness:.9,clearcoat:.04,clearcoatRoughness:.9}));
+    const wallCool=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#477f91":"#83b7ca",map:facadeTexture,roughness:.86,clearcoat:.08,clearcoatRoughness:.86}));
+    const wallShadow=applyGraphicLighting(new THREE.MeshStandardMaterial({color:yard?"#203b4b":"#515b65",roughness:.84}));
+    const trimLight=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#e6c79a":"#fff0cf",roughness:.72,clearcoat:.12,clearcoatRoughness:.8}));
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
     const metalEdge=new THREE.MeshStandardMaterial({color:"#71828a",roughness:.32,metalness:.64});
     const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#69cbd5":"#80b8d2",roughness:.12,metalness:.24,transparent:true,opacity:.72,clearcoat:.85,clearcoatRoughness:.16,emissive:new THREE.Color(yard?"#125b68":"#173e62"),emissiveIntensity:.16});
