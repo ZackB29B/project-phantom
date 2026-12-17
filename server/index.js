@@ -291,6 +291,13 @@ function matchState(room) {
 }
 setInterval(() => {
   for (const room of rooms.values()) {
+    if(room.status==="round_over"){
+      if(!room.roundNotified){
+        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});
+        room.roundNotified=true;
+      }
+      continue;
+    }
     if (room.status !== "started") continue;
     const now = Date.now();
     if(now-room.startedAt>=300000){room.status="round_over";room.roundResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";}
