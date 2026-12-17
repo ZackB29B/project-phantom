@@ -321,19 +321,28 @@ function App() {
     // RIVERS-inspired voxel rendering: hard colour planes, four readable light
     // bands and a restrained warm/cool split. Geometry and combat remain Phantom's.
     const applyGraphicLighting = <T extends THREE.MeshStandardMaterial,>(material:T):T => {
+      // RIVERS shader treatment translated to Three.js materials: quantized
+      // diffuse bands, warm sun, cool ambient shadows, silhouette rim and haze.
       material.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           `float riversLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-           float riversBand = riversLuma < 0.16 ? 0.42 : (riversLuma < 0.34 ? 0.62 : (riversLuma < 0.62 ? 0.86 : 1.08));
-           vec3 riversShadow = vec3(0.78, 0.86, 0.82);
+           float riversBand = riversLuma < 0.16 ? 0.52 : (riversLuma < 0.34 ? 0.72 : (riversLuma < 0.62 ? 0.91 : 1.08));
+           vec3 riversShadow = vec3(0.78, 0.86, 0.91);
            vec3 riversSun = vec3(1.08, 1.015, 0.91);
            outgoingLight *= riversBand;
-           outgoingLight *= mix(riversShadow, riversSun, smoothstep(0.18, 0.82, riversLuma));
+           outgoingLight *= mix(riversShadow, riversSun, smoothstep(0.16, 0.84, riversLuma));
+           float riversFacing = max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
+           float riversRim = pow(1.0 - riversFacing, 3.0);
+           outgoingLight += vec3(0.13, 0.23, 0.29) * riversRim * 0.17;
+           float riversDistance = length(vViewPosition);
+           float riversHaze = smoothstep(68.0, 172.0, riversDistance) * 0.16;
+           outgoingLight = mix(outgoingLight, vec3(0.40, 0.48, 0.49), riversHaze);
            #include <opaque_fragment>`
         );
       };
-      material.customProgramCacheKey = () => "phantom-rivers-voxel-grade-v2";
+      material.customProgramCacheKey = () => "phantom-rivers-warm-cool-rim-haze-v3";
+      material.needsUpdate = true;
       return material;
     };
     const mat = (color: string, roughness = 0.92) => applyGraphicLighting(new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.12,.12), bumpMap:plasterMap, bumpScale:.003 }));
@@ -1830,6 +1839,17 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       }
       if(composer)composer.render();else renderer.render(scene,camera);
     };
+    // Apply the same material response to the whole battlefield, not just
+    // walls: operators, props and first-person weapon parts share the RIVERS grade.
+    scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (material instanceof THREE.MeshStandardMaterial && material.customProgramCacheKey?.() !== "phantom-rivers-warm-cool-rim-haze-v3") {
+          applyGraphicLighting(material);
+        }
+      }
+    });
     renderer.shadowMap.needsUpdate = true;
     animate();
 
