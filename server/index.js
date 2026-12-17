@@ -263,10 +263,10 @@ function handle(client, message) {
 function finishSpikeRound(room,team,result){
   if(room.status!=="started")return;
   room.score[team]=(room.score[team]||0)+1;
-  room.status="round_over";
   room.roundResult=result;
-  room.roundResetAt=Date.now()+6500;
   room.roundNotified=false;
+  if(room.score[team]>=13){room.status="match_over";room.roundResetAt=0;room.matchResult="VICTOIRE "+team+" — 13 MANCHES";}
+  else{room.status="round_over";room.roundResetAt=Date.now()+6500;}
 }
 function checkSpikeElimination(room){
   if(room.mode!=="SPIKE"||room.status!=="started")return;
@@ -310,6 +310,10 @@ function matchState(room) {
 setInterval(() => {
   for (const room of rooms.values()) {
     const now=Date.now();
+    if(room.status==="match_over"){
+      if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"match_over",{result:room.matchResult||room.roundResult,score:room.score});room.roundNotified=true;}
+      continue;
+    }
     if(room.status==="round_over"){
       if(!room.roundNotified){
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});
@@ -325,7 +329,7 @@ setInterval(() => {
       continue;
     }
     if (room.status !== "started") continue;
-    if(now-room.startedAt>=300000){room.status="round_over";room.roundResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";}
+    if(now-room.startedAt>=300000){room.status="match_over";room.matchResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";room.roundNotified=false;}
     if(room.mode==="SPIKE"&&room.spike?.planted&&room.status==="started"){
       if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser),site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4};if(!defuser?.alive||Math.hypot(defuser.position.x-site.x,defuser.position.z-site.z)>3.5){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
       if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;finishSpikeRound(room,"BRAVO","DÉSAMORÇAGE — BRAVO");}
