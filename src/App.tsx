@@ -2,10 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
 type TargetDummy = THREE.Group & { userData: { hp: number; hit?: boolean; flashUntil?:number; homeX?: number; homeZ?: number; phase?: number; patrol?: number; team?:"ALLY"|"ENEMY"; nextShot?:number; nextAbility?:number } };
@@ -282,27 +278,8 @@ function App() {
         } finally { pmrem.dispose(); }
       }).catch(() => { /* Simple scene lighting remains as a safe fallback. */ });
     }, 1800) : 0;
-    let composer: EffectComposer | null = null;
-    // Post-processing is reserved for machines with enough headroom. The
-    // base materials and lighting already carry the art direction.
-    if (highQualityMode) {
-      try {
-        composer = new EffectComposer(renderer);
-        composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.15));
-        composer.addPass(new RenderPass(scene,camera));
-        composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.11,.2,.94));
-        const phantomGrade = new ShaderPass({
-          uniforms: { tDiffuse: { value: null }, uContrast: { value: 1.075 }, uSaturation: { value: 1.09 }, uVignette: { value: .12 } },
-          vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-          fragmentShader: "uniform sampler2D tDiffuse; uniform float uContrast; uniform float uSaturation; uniform float uVignette; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; c=(c-vec3(.5))*uContrast+vec3(.5); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSaturation); float shadow=1.0-smoothstep(.04,.48,l); float highlight=smoothstep(.58,1.0,l); c*=mix(vec3(1.035,1.025,1.0),vec3(.985,1.005,1.035),shadow); c+=highlight*vec3(.018,.009,-.006); vec2 p=vUv-.5; float vignette=1.0-uVignette*smoothstep(.22,.78,dot(p,p)*1.8); c*=vignette; gl_FragColor=vec4(max(c,vec3(0.0)),1.0); }"
-        });
-        composer.addPass(phantomGrade);
-      } catch (error) {
-        console.warn("Phantom post-processing disabled; using direct renderer", error);
-        composer?.dispose();
-        composer = null;
-      }
-    }
+    // No full-screen post-processing: preserve the authored material palette directly.
+    let composer: any = null;
 
     scene.add(new THREE.HemisphereLight("#c6d0c6", "#303a32", 1.25));
     const sun = new THREE.DirectionalLight("#f0d7a4", 2.7);
@@ -1393,7 +1370,7 @@ function App() {
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
     let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0, reloadAnimAt = 0, weaponSwapAt = 0, previousWeapon = weaponRef.current;
-    let adaptiveScale=lowPowerMode?.78:.88, frameSamples=0, frameTimeTotal=0, adaptiveFrames=0;
+    let adaptiveScale=lowPowerMode ? .78 : .88, frameSamples=0, frameTimeTotal=0, adaptiveFrames=0;
     let muzzleFlashUntil=0;
     let combatAudio:AudioContext|null=null;
     const playCombatSound=(kind:"shot"|"reload"|"hit")=>{
@@ -1610,7 +1587,7 @@ function App() {
         else if(averageFrame<.016)adaptiveScale=Math.min(highQualityMode?1:.9,adaptiveScale+.025);
         if(Math.abs(adaptiveScale-previousScale)>.001){
           const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
-          const base=Math.min(window.devicePixelRatio,touchDeviceRef.current?1:lowPowerMode?.95:1.2);
+          const base=Math.min(window.devicePixelRatio,touchDeviceRef.current ? 1 : lowPowerMode ? .95 : 1.2);
           renderer.setPixelRatio(base*adaptiveScale);
           renderer.setSize(width,height,false);
           composer?.setPixelRatio(Math.min(base*adaptiveScale,1.15));
