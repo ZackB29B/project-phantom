@@ -132,6 +132,7 @@ function App() {
   const [matchPhase,setMatchPhase]=useState<"buy"|"combat">("combat");
   const [credits,setCredits]=useState(800);
   const [buyRemaining,setBuyRemaining]=useState(0);
+  const [abilityReadyAt,setAbilityReadyAt]=useState<number[]>([0,0,0,0]);
   const weaponRef = useRef(weapon);
   const agentRef = useRef(agent);
   const matchSocketRef=useRef<WebSocket|null>(matchSocket);
@@ -170,6 +171,7 @@ function App() {
         if(data.type==="round_over"){setMessage(data.result||"FIN DE MANCHE");setPaused(true);}
         if(data.type==="round_start"){setPaused(false);setMatchPhase("buy");setBuyRemaining(data.buyRemaining??15);if(typeof data.credits==="number")setCredits(data.credits);if(data.weapon)setWeapon(data.weapon);setSpikeInfo(null);if(data.attackTeam)setAttackTeam(data.attackTeam);if(data.round)setRoundNumber(data.round);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});setMessage("MANCHE "+(data.round||"SUIVANTE")+" — BONNE CHANCE");lastAliveRef.current=true;}
         if(data.type==="round_live"){setMatchPhase("combat");setBuyRemaining(0);setMessage("MANCHE "+roundNumber+" — COMBAT");}
+        if(data.type==="ability_result"){if(data.ok){if(typeof data.hp==="number")setHealth(data.hp);if(typeof data.readyAt==="number")setAbilityReadyAt(old=>old.map((v,i)=>i===data.index?data.readyAt:v));setMessage(data.message||"CAPACITÉ ACTIVÉE");}else setMessage(data.message||"CAPACITÉ INDISPONIBLE");}
         if(data.type==="buy_result"){if(data.ok){if(data.weapon)setWeapon(data.weapon);if(typeof data.credits==="number")setCredits(data.credits);if(typeof data.ammo==="number")setAmmo(data.ammo);setMessage(data.message||"ACHAT CONFIRMÉ");}else setMessage(data.message||"ACHAT REFUSÉ");}
         if(data.type==="match_over"){setMessage(data.result||"MATCH TERMINÉ");setPaused(true);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});}
         if(data.type==="combat_event"){if(data.event==="elimination"&&data.killer===selfIdRef.current)setKills(v=>v+1);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(data.event==="hit"&&data.shooter===selfIdRef.current)setHits(v=>v+1);}
@@ -1612,7 +1614,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       {started&&<div className="match-hud-layer">
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
-      <div className="bottom-hud"><div className="hud-hint"><kbd>{bindingLabel(readBindings().forward)}</kbd><kbd>{bindingLabel(readBindings().left)}</kbd><kbd>{bindingLabel(readBindings().back)}</kbd><kbd>{bindingLabel(readBindings().right)}</kbd> <span>DÉPLACEMENT</span><kbd>{bindingLabel(readBindings().sprint)}</kbd><span>COURIR</span><kbd>{bindingLabel(readBindings().jump)}</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="ability-hud">{(["ability1","ability2","ability3","ability4"] as const).map(key=><kbd key={key}>{bindingLabel(readBindings()[key])}</kbd>)}<span>POUVOIRS</span></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div>
+      <div className="bottom-hud"><div className="hud-hint"><kbd>{bindingLabel(readBindings().forward)}</kbd><kbd>{bindingLabel(readBindings().left)}</kbd><kbd>{bindingLabel(readBindings().back)}</kbd><kbd>{bindingLabel(readBindings().right)}</kbd> <span>DÉPLACEMENT</span><kbd>{bindingLabel(readBindings().sprint)}</kbd><span>COURIR</span><kbd>{bindingLabel(readBindings().jump)}</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="ability-hud">{(["ability1","ability2","ability3","ability4"] as const).map((key,i)=><div className="ability-key" key={key}><kbd>{bindingLabel(readBindings()[key])}</kbd>{abilityReadyAt[i]>Date.now()&&<small>{Math.ceil((abilityReadyAt[i]-Date.now())/1000)}s</small>}</div>)}<span>POUVOIRS</span></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div>
       </div></div>}
     </section>
     {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}
