@@ -262,6 +262,7 @@ function handle(client, message) {
     const oldX=player.position.x,oldZ=player.position.z;
     if(collidesAt(nx,oldZ,player.map))nx=oldX;
     if(collidesAt(nx,nz,player.map))nz=oldZ;
+    if(Math.hypot(nx-oldX,nz-oldZ)>.035)player.lastMovedAt=now;
     player.position={x:nx,y:Math.max(0,Math.min(8,finite(message.y))),z:nz,yaw:finite(message.yaw)};player.lastMoveAt=now;
     return;
   }
@@ -270,11 +271,13 @@ function handle(client, message) {
     if(!room||room.status!=="started"||!shooter?.alive||shooter.reloadUntil||(room.mode==="SPIKE"&&room.phase!=="combat"))return;
     const now=Date.now();if(shooter.blindUntil>now)return;const weaponId=WEAPON_SHOP[shooter.weapon||"PH-9"]?.id||1,fireDelay=weaponId===5?850:weaponId===3?230:weaponId===6?360:weaponId===4?110:weaponId===2?140:250; if(now-(shooter.lastShot||0)<fireDelay||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
     const yaw=Number(message.yaw)||0, dx=-Math.sin(yaw), dz=-Math.cos(yaw), ox=shooter.position.x, oz=shooter.position.z;
+    const movingPenalty=now-(shooter.lastMovedAt||0)<180?0.18:0;
+    const weaponSpread=weaponId===5?0.0018:weaponId===3?0.006:weaponId===1?0.012:weaponId===2?0.016:weaponId===4?0.019:0.022;
     let victim=null,best=65;
     for(const target of room.players){
       if(!target.alive||target.team===shooter.team||target.id===shooter.id)continue;
       const tx=target.position.x-ox,tz=target.position.z-oz,along=tx*dx+tz*dz,side=Math.abs(tx*dz-tz*dx);
-      if(target.veilUntil>now&&Math.hypot(tx,tz)>4.5)continue;if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
+      if(target.veilUntil>now&&Math.hypot(tx,tz)>4.5)continue;const cone=.16+along*weaponSpread+movingPenalty;if(along>0&&along<best&&side<cone&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
     }
     if(victim){
       const wid=weaponId; let damage=(wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34)*(shooter.damageBoostUntil>now?1.2:1);const absorbed=Math.min(victim.shield||0,damage);victim.shield=Math.max(0,(victim.shield||0)-absorbed);damage-=absorbed;victim.hp-=damage;
