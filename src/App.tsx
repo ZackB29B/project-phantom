@@ -1083,8 +1083,14 @@ function App() {
     const accentMaterial=(isYard:boolean)=>isYard?teal:yellow;
 
     const remoteAvatars = new Map<string,THREE.Group>();
-    // Load the authored glTF operator asset once; procedural operators remain as a fallback.
-    let operatorAsset:THREE.Group|null=null;
+    // Two licensed, production-ready GLB soldier meshes provide real humanoid topology.
+    // The pinned source revision makes the CDN dependency reproducible; the authored Phantom
+    // GLTF remains a local fallback if the remote asset cannot be reached.
+    const operatorAssets:{ALLY:THREE.Group|null;ENEMY:THREE.Group|null}={ALLY:null,ENEMY:null};
+    const operatorAssetUrls={
+      ALLY:"https://cdn.jsdelivr.net/gh/Touhid-HZ/shooter-asset-library@1009454e3be1490de7e25a14191a3f3248b06a6d/assets/characters/q-toonshooter-character-soldier.glb",
+      ENEMY:"https://cdn.jsdelivr.net/gh/Touhid-HZ/shooter-asset-library@1009454e3be1490de7e25a14191a3f3248b06a6d/assets/characters/q-toonshooter-character-enemy.glb"
+    };
     // Contour façon hero shooter : rouge pour les ennemis, turquoise pour les alliés.
     const addTeamOutline=(root:THREE.Object3D,player:any)=>{
       const enemy=player.team!==selfTeamRef.current;
@@ -1099,10 +1105,15 @@ function App() {
       }
     };
     const applyOperatorAsset=(avatar:THREE.Group,player:any)=>{
-      if(!operatorAsset||avatar.userData.operatorAssetApplied)return;
-      const model=operatorAsset.clone(true);
+      const assetTeam=player.team==="ALPHA"?"ALLY":"ENEMY";
+      const sourceAsset=operatorAssets[assetTeam];
+      if(!sourceAsset||avatar.userData.operatorAssetTeam===assetTeam)return;
+      const previousModel=avatar.userData.operatorModel as THREE.Group|undefined;
+      if(previousModel)avatar.remove(previousModel);
+      const model=sourceAsset.clone(true);
+      model.scale.setScalar(1);
       const alpha=player.team==="ALPHA";
-      const palette:Record<string,string>={NYX:"#a58bff",PULSE:"#f4c85d",KAIRO:"#53c9f0",VANTA:"#e0e6f0",RIFT:"#ff8b62",ORACLE:"#77e0a4"};
+      const palette:Record<string,string>={NYX:"#a58bff",PULSE:"#f4c85d",KAIRO:"#53c9f0",VANTA:"#e0e6f0",RIFT:"#ff8b62",ORACLE:"#77e0a4",SOLSTICE:"#ffbd69",VOLT:"#f4e05e",MIRAGE:"#e6a8ff",EMBER:"#ff765e",QUAKE:"#d6a078",GLINT:"#8ee7dc",FABLE:"#e9a1c8",NOVA:"#b8a5ff",CINDER:"#e58b65",MONSOON:"#72bde8",UMBRA:"#a0a5d6",TIDAL:"#66d1cb",PRISM:"#f1a8e8",SPECTRA:"#9ac8ff",VECTOR:"#8dd6a7",ECHO:"#d7c6ff",FLARE:"#ffc27d",TRACE:"#82d8d0",AEGIS:"#a6c4d7",LOCKE:"#c4d1a0",MENDER:"#91d7ad",WARDEN:"#b4c1cc",CIPHER:"#d1b68c",BULWARK:"#9ba9b5"};
       const teamColor=new THREE.Color(alpha?"#31cdbb":"#ff5968");
       const roleColor=new THREE.Color(palette[String(player.agent||"NYX").toUpperCase()]||"#a58bff");
       model.traverse((object:any)=>{
@@ -1142,6 +1153,71 @@ function App() {
         rolePart(new THREE.ConeGeometry(.12,.42,4),roleMaterial,-.39,2.28,.04,0,0,.5);
         rolePart(new THREE.ConeGeometry(.12,.42,4),roleMaterial,.39,2.28,.04,0,0,-.5);
         rolePart(new THREE.BoxGeometry(.16,.3,.13),roleMaterial,0,2.39,.02);
+      }else if(agentName==="ORACLE"){
+        rolePart(new THREE.TorusGeometry(.34,.055,8,24),roleMaterial,0,2.43,.04,Math.PI/2,0,0);
+        rolePart(new THREE.SphereGeometry(.12,12,10),roleMaterial,0,2.43,.04);
+        rolePart(new THREE.CylinderGeometry(.13,.18,.3,8),darkRole,0,1.2,.3);
+      }else if(agentName==="SOLSTICE"){
+        rolePart(new THREE.ConeGeometry(.17,.48,6),roleMaterial,0,2.42,.02);
+        rolePart(new THREE.CapsuleGeometry(.07,.38,4,8),roleMaterial,-.48,1.42,.02,0,0,.24);
+      }else if(agentName==="VOLT"){
+        rolePart(new THREE.CylinderGeometry(.055,.055,.7,8),roleMaterial,-.48,1.5,.04,0,0,Math.PI/2);
+        rolePart(new THREE.SphereGeometry(.14,10,8),roleMaterial,-.48,1.5,.04);
+        rolePart(new THREE.BoxGeometry(.3,.18,.24),darkRole,.4,1.62,.08);
+      }else if(agentName==="MIRAGE"){
+        rolePart(new THREE.SphereGeometry(.2,12,10),roleMaterial,-.48,1.66,.08);
+        rolePart(new THREE.SphereGeometry(.2,12,10),roleMaterial,.48,1.66,.08);
+        rolePart(new THREE.TorusGeometry(.3,.025,6,20),roleMaterial,0,2.1,.12);
+      }else if(agentName==="EMBER"||agentName==="CINDER"){
+        rolePart(new THREE.ConeGeometry(.14,.46,7),roleMaterial,-.42,1.92,.02,0,0,.4);
+        rolePart(new THREE.ConeGeometry(.14,.46,7),roleMaterial,.42,1.92,.02,0,0,-.4);
+        rolePart(new THREE.SphereGeometry(.14,10,8),roleMaterial,0,1.7,-.25);
+      }else if(agentName==="QUAKE"){
+        rolePart(new THREE.CylinderGeometry(.16,.2,.34,7),roleMaterial,-.52,1.5,.02,0,0,Math.PI/2);
+        rolePart(new THREE.CylinderGeometry(.16,.2,.34,7),roleMaterial,.52,1.5,.02,0,0,Math.PI/2);
+        rolePart(new THREE.BoxGeometry(.42,.12,.34),darkRole,0,1.72,.28);
+      }else if(agentName==="GLINT"||agentName==="PRISM"){
+        rolePart(new THREE.OctahedronGeometry(.22,0),roleMaterial,-.42,1.62,.04);
+        rolePart(new THREE.OctahedronGeometry(.22,0),roleMaterial,.42,1.62,.04);
+        rolePart(new THREE.TorusGeometry(.28,.025,6,20),roleMaterial,0,2.28,.04,Math.PI/2,0,0);
+      }else if(agentName==="FABLE"){
+        rolePart(new THREE.ConeGeometry(.13,.42,5),roleMaterial,-.42,2.08,.04,0,0,.5);
+        rolePart(new THREE.ConeGeometry(.13,.42,5),roleMaterial,.42,2.08,.04,0,0,-.5);
+        rolePart(new THREE.SphereGeometry(.12,10,8),darkRole,0,1.75,.28);
+      }else if(agentName==="NOVA"){
+        rolePart(new THREE.IcosahedronGeometry(.2,1),roleMaterial,0,2.4,.02);
+        rolePart(new THREE.TorusGeometry(.32,.026,6,24),roleMaterial,0,2.4,.02,.7,.4,0);
+      }else if(agentName==="MONSOON"||agentName==="TIDAL"){
+        rolePart(new THREE.TorusGeometry(.3,.06,8,24),roleMaterial,0,1.62,.18,Math.PI/2,0,0);
+        rolePart(new THREE.CylinderGeometry(.08,.14,.42,9),darkRole,-.43,1.3,.04,0,0,.22);
+        rolePart(new THREE.CylinderGeometry(.08,.14,.42,9),darkRole,.43,1.3,.04,0,0,-.22);
+      }else if(agentName==="UMBRA"){
+        rolePart(new THREE.SphereGeometry(.52,16,12,0,Math.PI*2,0,Math.PI*.28),darkRole,0,2.08,.04);
+        rolePart(new THREE.TorusGeometry(.34,.035,7,24),roleMaterial,0,1.8,.12);
+      }else if(agentName==="SPECTRA"||agentName==="TRACE"){
+        rolePart(new THREE.CylinderGeometry(.04,.04,.62,8),roleMaterial,-.48,1.58,.04,0,0,.25);
+        rolePart(new THREE.SphereGeometry(.13,12,10),roleMaterial,-.58,1.88,.04);
+        rolePart(new THREE.BoxGeometry(.24,.18,.2),darkRole,.4,1.72,.12);
+      }else if(agentName==="VECTOR"||agentName==="ECHO"){
+        rolePart(new THREE.TorusGeometry(.26,.045,7,20),roleMaterial,-.48,1.56,.02,Math.PI/2,0,0);
+        rolePart(new THREE.CylinderGeometry(.08,.08,.42,8),roleMaterial,.48,1.54,.02,0,0,Math.PI/2);
+        rolePart(new THREE.SphereGeometry(.12,10,8),darkRole,0,1.72,.25);
+      }else if(agentName==="FLARE"){
+        rolePart(new THREE.ConeGeometry(.16,.5,5),roleMaterial,0,2.4,.04);
+        rolePart(new THREE.TorusGeometry(.24,.035,7,20),roleMaterial,0,2.08,.04,Math.PI/2,0,0);
+      }else if(agentName==="AEGIS"||agentName==="BULWARK"){
+        rolePart(new THREE.BoxGeometry(.48,.62,.12),roleMaterial,.48,1.34,.04,0,0,-.16);
+        rolePart(new THREE.CylinderGeometry(.13,.13,.24,8),darkRole,-.48,1.5,.04,0,0,Math.PI/2);
+      }else if(agentName==="LOCKE"||agentName==="CIPHER"){
+        rolePart(new THREE.CylinderGeometry(.1,.14,.36,8),roleMaterial,-.48,1.52,.04,0,0,Math.PI/2);
+        rolePart(new THREE.SphereGeometry(.14,12,10),roleMaterial,.48,1.66,.04);
+        rolePart(new THREE.BoxGeometry(.22,.12,.18),darkRole,0,1.76,.28);
+      }else if(agentName==="MENDER"){
+        rolePart(new THREE.TorusGeometry(.3,.045,8,24),roleMaterial,0,2.38,.04,Math.PI/2,0,0);
+        rolePart(new THREE.CylinderGeometry(.11,.15,.34,8),darkRole,.42,1.28,.04);
+      }else if(agentName==="WARDEN"){
+        rolePart(new THREE.BoxGeometry(.62,.16,.28),roleMaterial,0,1.78,.24);
+        rolePart(new THREE.CylinderGeometry(.12,.12,.3,8),darkRole,-.48,1.45,.04,0,0,Math.PI/2);
       }else{
         rolePart(new THREE.TorusGeometry(.36,.035,7,24),roleMaterial,0,2.52,0);
         rolePart(new THREE.SphereGeometry(.105,12,10),roleMaterial,0,2.52,0);
@@ -1153,10 +1229,19 @@ function App() {
       model.name="PHANTOM_AUTHORED_OPERATOR";
       avatar.add(model);avatar.userData.operatorAssetApplied=true;avatar.userData.operatorModel=model;
     };
-    new GLTFLoader().load("/models/phantom-operator.gltf",(gltf)=>{
-      operatorAsset=gltf.scene;
+    const operatorLoader=new GLTFLoader();
+    (Object.keys(operatorAssetUrls) as Array<keyof typeof operatorAssetUrls>).forEach(team=>{
+      operatorLoader.load(operatorAssetUrls[team],(gltf)=>{
+        operatorAssets[team]=gltf.scene;
+        for(const player of networkPlayersRef.current){const avatar=remoteAvatars.get(player.id);if(avatar)applyOperatorAsset(avatar,player);}
+      },undefined,(error)=>console.warn(`Licensed ${team.toLowerCase()} operator model unavailable; using local Phantom fallback`,error));
+    });
+    // Local authored model is retained as a fallback when a CDN model fails.
+    operatorLoader.load("/models/phantom-operator.gltf",(gltf)=>{
+      if(!operatorAssets.ALLY)operatorAssets.ALLY=gltf.scene;
+      if(!operatorAssets.ENEMY)operatorAssets.ENEMY=gltf.scene;
       for(const player of networkPlayersRef.current){const avatar=remoteAvatars.get(player.id);if(avatar)applyOperatorAsset(avatar,player);}
-    },undefined,(error)=>console.warn("Phantom operator asset unavailable; using procedural fallback",error));
+    },undefined,(error)=>console.warn("Local Phantom operator fallback unavailable",error));
     const dummies: TargetDummy[] = [];
     const targetMat = mat("#e64b58", .55), targetDark = mat("#343943");
     const makeDummy = (x:number,z:number,team:"ALLY"|"ENEMY",index:number) => {
