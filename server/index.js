@@ -222,7 +222,7 @@ function handle(client, message) {
     if(victim){
       const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
       if(victim.hp<=0){
-        victim.hp=0;victim.alive=false;room.score[shooter.team]=(room.score[shooter.team]||0)+1;
+        victim.hp=0;victim.alive=false;awardMatchPoint(room,shooter.team);
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,killer:shooter.id,shooter:shooter.id,score:room.score});
         setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
       }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
@@ -260,6 +260,13 @@ function handle(client, message) {
   }
 }
 
+function awardMatchPoint(room,team){
+  room.score[team]=(room.score[team]||0)+1;
+  if(room.mode!=="SPIKE"&&room.score[team]>=13){
+    room.status="round_over";
+    room.roundResult="VICTOIRE "+team+" — 13 ÉLIMINATIONS";
+  }
+}
 function startMatch(room) {
   if (room.status === "started") return;
   room.map=room.players[0]?.map||"PHANTOM CITY";
@@ -342,7 +349,7 @@ setInterval(() => {
         if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z,bot.map)){
           target.hp-=dist<10?12:dist<22?9:6;
           if(target.hp<=0){
-            target.hp=0;target.alive=false;room.score[bot.team]=(room.score[bot.team]||0)+1;
+            target.hp=0;target.alive=false;awardMatchPoint(room,bot.team);
             for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:target.id,killer:bot.id,shooter:bot.id,score:room.score});
             setTimeout(()=>{if(room.status!=="started")return;target.hp=100;target.alive=true;target.position={x:target.team==="ALPHA"?-4:4,y:1.7,z:target.team==="ALPHA"?13:-13,yaw:target.team==="ALPHA"?0:Math.PI};},3000);
           } else if(!target.bot) send(clients.get(target.id),"combat_event",{event:"bot_hit",target:target.id,shooter:bot.id,hp:target.hp});
