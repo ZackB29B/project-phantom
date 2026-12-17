@@ -8,6 +8,25 @@ const TEAM_SIZE = 5;
 const TICK_MS = 100;
 const BUY_SECONDS = 15;
 const ABILITY_COOLDOWNS = [18000,24000,14000,30000];
+
+const AGENT_SIGNATURES = {
+  NYX:{kind:"veil",cooldown:22000,duration:4200}, PULSE:{kind:"reveal",cooldown:20000,duration:4200},
+  KAIRO:{kind:"dash",cooldown:16000,distance:7}, VANTA:{kind:"veil",cooldown:23000,duration:4800},
+  RIFT:{kind:"disrupt",cooldown:21000,duration:3600}, ORACLE:{kind:"heal",cooldown:24000,amount:30},
+  SOLSTICE:{kind:"dash",cooldown:17000,distance:6.5}, VOLT:{kind:"dash",cooldown:15000,distance:7.5},
+  MIRAGE:{kind:"veil",cooldown:21000,duration:3600}, EMBER:{kind:"burst",cooldown:23000,damage:24,range:5.5},
+  QUAKE:{kind:"disrupt",cooldown:22000,duration:4200}, GLINT:{kind:"blind",cooldown:20000,duration:2600,range:17},
+  FABLE:{kind:"veil",cooldown:22000,duration:4200}, NOVA:{kind:"burst",cooldown:21000,damage:18,range:7},
+  CINDER:{kind:"zone",cooldown:23000,duration:5200,range:7}, MONSOON:{kind:"zone",cooldown:22000,duration:4800,range:8},
+  UMBRA:{kind:"veil",cooldown:23000,duration:5200}, TIDAL:{kind:"zone",cooldown:24000,duration:5000,range:8},
+  PRISM:{kind:"fortify",cooldown:24000,shield:45}, SPECTRA:{kind:"reveal",cooldown:19000,duration:5000},
+  VECTOR:{kind:"disrupt",cooldown:20000,duration:4000}, ECHO:{kind:"reveal",cooldown:21000,duration:4200},
+  FLARE:{kind:"blind",cooldown:19000,duration:3000,range:20}, TRACE:{kind:"reveal",cooldown:18000,duration:5200},
+  AEGIS:{kind:"fortify",cooldown:24000,shield:55}, LOCKE:{kind:"zone",cooldown:23000,duration:5500,range:6},
+  MENDER:{kind:"heal",cooldown:24000,amount:26}, WARDEN:{kind:"fortify",cooldown:25000,shield:50},
+  CIPHER:{kind:"reveal",cooldown:22000,duration:4800}, BULWARK:{kind:"fortify",cooldown:25000,shield:60}
+};
+
 const WEAPON_SHOP = { "PH-9":{id:1,cost:0,ammo:25}, "VIPER":{id:2,cost:1600,ammo:25}, "SPECTRE":{id:3,cost:2900,ammo:25}, "MANTIS":{id:4,cost:2900,ammo:25}, "LONGSHOT":{id:5,cost:4700,ammo:10}, "BASTION":{id:6,cost:3200,ammo:20} };
 const CREDIT_CAP=9000, ROUND_WIN_CREDITS=3000, KILL_CREDITS=200, SPIKE_PLANT_CREDITS=300;
 const LOSS_BONUS=[1900,2400,2900];
@@ -203,7 +222,7 @@ function handle(client, message) {
     if (!player) return;
     const finite = value => Number.isFinite(Number(value)) ? Number(value) : 0;
     if (!player.alive || room.status !== "started") return;
-    const now=Date.now(), elapsed=Math.min(250,Math.max(16,now-(player.lastMoveAt||now))), maxStep=elapsed/1000*10+.35;
+    const now=Date.now(), elapsed=Math.min(250,Math.max(16,now-(player.lastMoveAt||now))), maxStep=(elapsed/1000*10+.35)*(player.slowUntil>now?0.55:1);
     let nx=Math.max(-29,Math.min(29,finite(message.x))), nz=Math.max(-25,Math.min(25,finite(message.z)));
     const dx=nx-player.position.x,dz=nz-player.position.z,dist=Math.hypot(dx,dz);
     if(dist>maxStep){nx=player.position.x+dx/dist*maxStep;nz=player.position.z+dz/dist*maxStep;}
@@ -245,9 +264,35 @@ function handle(client, message) {
     const agent=String(player.agent||"NYX");
     let cooldown=ABILITY_COOLDOWNS[index],messageText="CAPACITÉ ACTIVÉE";
     if(index===0){
-      const marked=room.players.filter(p=>p.team!==player.team&&p.alive&&Math.hypot(p.position.x-player.position.x,p.position.z-player.position.z)<=22);
-      for(const enemy of marked)enemy.revealedUntil=now+3500;
-      messageText=marked.length?"SCAN : "+marked.length+" CIBLE(S)":"SCAN : AUCUNE CIBLE";
+      const sig=AGENT_SIGNATURES[agent]||AGENT_SIGNATURES.NYX;
+      cooldown=sig.cooldown;
+      const enemies=room.players.filter(p=>p.team!==player.team&&p.alive);
+      const nearby=enemies.filter(p=>Math.hypot(p.position.x-player.position.x,p.position.z-player.position.z)<=(sig.range||22));
+      if(sig.kind==="reveal"){
+        nearby.forEach(p=>p.revealedUntil=now+sig.duration);
+        messageText=nearby.length?"SIGNATURE : "+nearby.length+" CIBLE(S) REPÉRÉE(S)":"SIGNATURE : AUCUNE CIBLE";
+      }else if(sig.kind==="dash"){
+        for(let step=0;step<14;step++)moveWithCollision(player,dx*sig.distance/14,dz*sig.distance/14);
+        messageText="SIGNATURE : PERCÉE";
+      }else if(sig.kind==="heal"){
+        const before=player.hp;player.hp=Math.min(100,player.hp+sig.amount);
+        messageText="SIGNATURE : SOIN +"+(player.hp-before)+" PV";
+      }else if(sig.kind==="fortify"){
+        player.shield=Math.min(100,(player.shield||0)+sig.shield);player.shieldUntil=now+6500;
+        messageText="SIGNATURE : BOUCLIER +"+sig.shield;
+      }else if(sig.kind==="disrupt"||sig.kind==="zone"){
+        nearby.forEach(p=>{p.slowUntil=now+sig.duration;p.revealedUntil=Math.max(p.revealedUntil||0,now+1200);});
+        messageText="SIGNATURE : "+nearby.length+" ADVERSAIRE(S) PERTURBÉ(S)";
+      }else if(sig.kind==="blind"){
+        nearby.forEach(p=>p.blindUntil=now+sig.duration);
+        messageText="SIGNATURE : "+nearby.length+" ADVERSAIRE(S) ÉBLOUI(S)";
+      }else if(sig.kind==="burst"){
+        let total=0;
+        nearby.forEach(p=>{let damage=sig.damage,absorbed=Math.min(p.shield||0,damage);p.shield=Math.max(0,(p.shield||0)-absorbed);damage-=absorbed;p.hp=Math.max(0,p.hp-damage);total+=damage;if(p.hp<=0){p.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,player.team);for(const q of room.players)if(!q.bot)send(clients.get(q.id),"combat_event",{event:"elimination",target:p.id,killer:player.id,shooter:player.id,score:room.score});}});
+        messageText="SIGNATURE : IMPACT "+total+" DÉGÂTS";
+      }else if(sig.kind==="veil"){
+        player.veilUntil=now+sig.duration;messageText="SIGNATURE : VOILE ACTIF";
+      }
     }else if(index===1){
       if(agent==="ORACLE"){const before=player.hp;player.hp=Math.min(100,player.hp+22);messageText="SOIN +"+(player.hp-before)+" PV";}
       else{player.damageBoostUntil=now+5000;messageText="SURCHARGE ACTIVE";}
