@@ -938,3 +938,11 @@ body{background:var(--valorant-ink);color:var(--valorant-white)}
 .ability-hud .ability-key .ability-name{font-size:9px;line-height:1.05;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8edf2;font-weight:800;letter-spacing:.045em;text-transform:uppercase}
 .ability-hud .ability-key kbd{font-weight:900}
 @media(max-width:900px){.ability-hud .ability-key{min-width:48px;padding:4px 3px}.ability-hud .ability-key .ability-name{font-size:7px;max-width:56px}}
+
+
+.ability-activation{position:absolute;z-index:24;left:50%;top:29%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 22px;background:linear-gradient(90deg,transparent,rgba(13,20,28,.92) 18%,rgba(13,20,28,.92) 82%,transparent);border-top:1px solid var(--ability-accent);border-bottom:1px solid color-mix(in srgb,var(--ability-accent) 45%,transparent);text-align:center;pointer-events:none;animation:ability-deploy .95s ease-out both}
+.ability-activation:before{content:"";position:absolute;inset:-12px -40px;background:radial-gradient(ellipse,color-mix(in srgb,var(--ability-accent) 18%,transparent),transparent 72%);z-index:-1}
+.ability-activation small{font-size:9px;font-weight:900;letter-spacing:.2em;color:var(--ability-accent)}
+.ability-activation b{font-size:22px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 2px 18px var(--ability-accent)}
+@keyframes ability-deploy{0%{opacity:0;filter:blur(5px);transform:translate(-50%,10px) scale(.94)}18%{opacity:1;filter:blur(0);transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px) scale(1.02)}}
+@media(max-width:700px){.ability-activation{top:25%;padding:8px 14px}.ability-activation b{font-size:17px}}
