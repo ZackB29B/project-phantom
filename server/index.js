@@ -198,7 +198,7 @@ function handle(client, message) {
   }
   if (message.type === "fire" && client.roomCode) {
     const room=rooms.get(client.roomCode), shooter=room?.players.find(p=>p.id===client.id);
-    if(!room||room.status!=="started"||!shooter?.alive)return;
+    if(!room||room.status!=="started"||!shooter?.alive||shooter.reloadUntil)return;
     const now=Date.now(); if(now-(shooter.lastShot||0)<120||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
     const yaw=Number(message.yaw)||0, dx=-Math.sin(yaw), dz=-Math.cos(yaw), ox=shooter.position.x, oz=shooter.position.z;
     let victim=null,best=65;
