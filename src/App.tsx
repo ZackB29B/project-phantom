@@ -1423,11 +1423,11 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       </div>}
 
       {paused && <div className="pause-screen"><div className="pause-card"><div className="eyebrow">{challengeResult?"RÉSULTAT DU DÉFI":"SESSION EN PAUSE"}</div><h2>{challengeResult||"PAUSE"}</h2><p>{challengeResult?`${kills} éliminations — ${hits} impacts — ${String(Math.floor(timeLeft/60)).padStart(2,"0")}:${String(timeLeft%60).padStart(2,"0")} restantes`:"La zone d’entraînement t’attend."}</p><button className="enter-button" onClick={enter}>{challengeResult?"RECOMMENCER LE DÉFI":"REPRENDRE"} <span>→</span></button><button className="text-button" onClick={reset}>QUITTER LA SESSION</button></div></div>}
-      {started&&<>
+      {started&&<div className="match-hud-layer">
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
       <div className="bottom-hud"><div className="hud-hint"><kbd>{bindingLabel(readBindings().forward)}</kbd><kbd>{bindingLabel(readBindings().left)}</kbd><kbd>{bindingLabel(readBindings().back)}</kbd><kbd>{bindingLabel(readBindings().right)}</kbd> <span>DÉPLACEMENT</span><kbd>{bindingLabel(readBindings().sprint)}</kbd><span>COURIR</span><kbd>{bindingLabel(readBindings().jump)}</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="ability-hud">{(["ability1","ability2","ability3","ability4"] as const).map(key=><kbd key={key}>{bindingLabel(readBindings()[key])}</kbd>)}<span>POUVOIRS</span></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div>
-      </>}
+      </div>}
     </section>
     {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}
     <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.3.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
