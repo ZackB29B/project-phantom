@@ -735,6 +735,40 @@ function App() {
         crown.position.set(x-.7+i*.7,1.82,z);crown.scale.set(1,1.2,1);crown.castShadow=true;scene.add(crown);
       }
     }
+
+    // NEON YARD has its own industrial combat language: cargo stacks, gantries and low steel cover.
+    if(yard){
+      const container=(x:number,z:number,w:number,d:number,h:number,accent:THREE.Material)=>{
+        addBox(scene,x,h/2,z,w,h,d,wallShadow);
+        addBox(scene,x,h*.53,z+d/2+.055,w*.92,h*.78,.09,metalDark);
+        for(let rib=-2;rib<=2;rib++)addBox(scene,x+rib*w*.16,h*.52,z+d/2+.115,.075,h*.72,.055,metalEdge);
+        addBox(scene,x,h*.91,z,w+.12,.14,d+.12,accent);
+        addBox(scene,x-w*.42,h*.58,z-d/2-.06,.16,h*.62,.12,glowCyan);
+        addBox(scene,x+w*.42,h*.58,z-d/2-.06,.16,h*.62,.12,glowAmber);
+        for(const side of [-1,1])for(let y=0;y<2;y++)addBox(scene,x+side*(w/2-.12),.34+y*.42,z+d/2+.16,.13,.08,.08,metalEdge);
+      };
+      container(-9,-1,5.2,2.4,3.2,teal);
+      container(9,1,5.2,2.4,3.2,yellow);
+      container(-17,9,4.2,2.2,2.65,red);
+      container(17,-9,4.2,2.2,2.65,blue);
+      // Overhead loading gantry frames the central lane without closing the sightline.
+      for(const x of [-13,13]){
+        addBox(scene,x,5.1,0,.32,10.2,.32,metalDark);
+        addBox(scene,x,5.1,0,.12,9.7,.12,metalEdge);
+        addBox(scene,x*.0,9.8,0,26,.34,.48,metalDark);
+        addBox(scene,x*.0,10.02,0,26,.08,.52,teal);
+      }
+      for(const z of [-14,14]){
+        addBox(scene,0,.58,z,7.2,1.16,.62,metalDark);
+        for(let rib=-3;rib<=3;rib++)addBox(scene,rib,.62,z+.34,.09,.92,.08,metalEdge);
+        addBox(scene,0,1.22,z,7.35,.12,.76,yellow);
+      }
+      // Painted lane arrows and industrial hazard markings.
+      for(const x of [-5,5]){
+        const stripe=addBox(scene,x,.012,-17,1.1,.018,5,yellow);stripe.rotation.y=.0;
+        for(let n=0;n<4;n++)addBox(scene,x+(n-1.5)*.24,.023,17,.11,.02,3.2,teal);
+      }
+    }
     // Tactical collision layout: hard cover and architecture now shape the playable lanes.
     const worldColliders:Array<{x:number;z:number;hx:number;hz:number}>=[
       ...[[-23,-17], [23,-17],[-23,17],[23,17]].map(([x,z])=>({x,z,hx:5.35,hz:6.7})),
@@ -746,6 +780,12 @@ function App() {
       {x:-15.3,z:-5,hx:3.58,hz:.42},{x:15.3,z:-5,hx:3.58,hz:.42},
       {x:-19,z:-4,hx:1.55,hz:1.5},{x:19,z:-4,hx:1.55,hz:1.5}
     ];
+
+    if(yard)worldColliders.push(
+      {x:-9,z:-1,hx:2.72,hz:1.32},{x:9,z:1,hx:2.72,hz:1.32},
+      {x:-17,z:9,hx:2.2,hz:1.22},{x:17,z:-9,hx:2.2,hz:1.22},
+      {x:0,z:-14,hx:3.72,hz:.42},{x:0,z:14,hx:3.72,hz:.42}
+    );
     const playerRadius=.42;
     const collidesAt=(x:number,z:number)=>{
       if(x < -29+playerRadius || x > 29-playerRadius || z < -25+playerRadius || z > 25-playerRadius)return true;
