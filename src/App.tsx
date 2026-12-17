@@ -66,6 +66,15 @@ function ControlsPanel({ onClose }: { onClose:()=>void }) {
 }
 
 
+const PHANTOM_LOADING_OPERATORS = [
+  {name:"NYX",role:"CONTRÔLEUSE",accent:"#a58bff",title:"La ville devient son terrain.",bio:"Spécialiste du contrôle de zone, Nyx coupe les lignes de vue et verrouille les passages.",tip:"Place ton voile avant l'engagement : force l'adversaire à traverser à l'aveugle.",fact:"Sa barrière peut protéger une rotation ou isoler un duel."},
+  {name:"PULSE",role:"ÉCLAIREUR",accent:"#f4c85d",title:"Chaque signal est une opportunité.",bio:"Pulse collecte l'information et transforme les positions ennemies en cibles prioritaires.",tip:"Utilise ton scan avant que ton équipe ne franchisse un angle dangereux.",fact:"Une information rapide vaut souvent mieux qu'un duel improvisé."},
+  {name:"KAIRO",role:"DUELLISTE",accent:"#53c9f0",title:"Prendre l'espace. Garder l'initiative.",bio:"Kairo mise sur la mobilité pour ouvrir les défenses et créer des brèches.",tip:"Garde ton dash pour sortir d'un duel ou franchir une ligne tenue.",fact:"Sa mobilité est plus efficace quand tes alliés peuvent suivre."},
+  {name:"VANTA",role:"CONTRÔLEUSE",accent:"#e0e6f0",title:"Le brouillard est son allié.",bio:"Vanta perturbe les repères adverses et sécurise les déplacements de son escouade.",tip:"Coordonne ta fumée avec l'entrée de l'équipe pour couper les soutiens ennemis.",fact:"Une fumée bien placée peut neutraliser plusieurs angles à la fois."},
+  {name:"RIFT",role:"INITIATEUR",accent:"#ff8b62",title:"Faire tomber leurs défenses.",bio:"Rift met la pression sur les positions adverses et prépare les engagements.",tip:"Active ton amplification juste avant le combat d'équipe, pas après.",fact:"Son bonus de dégâts récompense les engagements synchronisés."},
+  {name:"ORACLE",role:"SOUTIEN",accent:"#77e0a4",title:"Maintenir l'escouade en vie.",bio:"Oracle soutient les alliés et stabilise les combats prolongés.",tip:"Garde ton soin pour un allié qui peut encore se mettre à couvert.",fact:"Un bouclier au bon moment peut faire basculer un échange."}
+] as const;
+
 function App() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
@@ -123,6 +132,17 @@ function App() {
   const [paused, setPaused] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [agent, setAgent] = useState("NYX");
+  const [loadingScreen,setLoadingScreen]=useState(false);
+  const [loadingOperator,setLoadingOperator]=useState<(typeof PHANTOM_LOADING_OPERATORS)[number]>(PHANTOM_LOADING_OPERATORS[0]);
+  const [loadingTip,setLoadingTip]=useState("");
+  const loadingStartedAtRef=useRef(0);
+  useEffect(()=>{
+    if(launchPending||!loadingScreen)return;
+    const remaining=Math.max(0,2800-(Date.now()-loadingStartedAtRef.current));
+    const timer=window.setTimeout(()=>setLoadingScreen(false),remaining);
+    return()=>window.clearTimeout(timer);
+  },[launchPending,loadingScreen]);
+
   const [lobbyTab,setLobbyTab]=useState<"ACCUEIL"|"AGENTS"|"CARRIÈRE">("ACCUEIL");
   const [mapName,setMapName] = useState("PHANTOM CITY");
   const [modeName,setModeName] = useState<"CLASSIQUE 5V5"|"SPIKE">("CLASSIQUE 5V5");
@@ -1868,7 +1888,17 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
   }, [mapName, started]);
 
   const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
-  const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);} setHealth(100);setTeamScore({ally:0,enemy:0});setTimeLeft(300);setPaused(false);if(matchSocket?.readyState===WebSocket.OPEN){setLaunchPending(true);setMessage("DÉPLOIEMENT EN COURS…");sendMatch(matchRoom?{type:"start_game",mode:modeName}:{type:"quick_match",mode:modeName});}else setMatchError("Le serveur de match n'est pas connecté."); };
+  const enter = () => {
+    if(touchDeviceRef.current)void requestGameOrientation();
+    if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);}
+    const picked=PHANTOM_LOADING_OPERATORS[Math.floor(Math.random()*PHANTOM_LOADING_OPERATORS.length)];
+    setLoadingOperator(picked);setLoadingTip(picked.tip);loadingStartedAtRef.current=Date.now();setLoadingScreen(true);
+    setHealth(100);setTeamScore({ally:0,enemy:0});setTimeLeft(300);setPaused(false);
+    if(matchSocket?.readyState===WebSocket.OPEN){
+      setLaunchPending(true);setMessage("DÉPLOIEMENT EN COURS…");
+      sendMatch(matchRoom?{type:"start_game",mode:modeName}:{type:"quick_match",mode:modeName});
+    }else{setMatchError("Le serveur de match n'est pas connecté.");setLaunchPending(false);}
+  };
   const reset = () => { setHealth(100); setAmmo(25); setHits(0); killCountRef.current=0; setKills(0); setTimeLeft(90); setChallengeResult(null); setPaused(false); setStarted(false); setMessage("CLIQUE SUR ENTRER DANS L'ARÈNE"); };
 
   const sendMatch=(payload:Record<string,unknown>)=>{setMatchError("");if(matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({...payload,name:"OPÉRATEUR",agent,map:mapName}));else setMatchError("Serveur en cours de connexion. Réessaie dans un instant.");};
@@ -1883,7 +1913,48 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       <div className="center-reticle"><i/><b/><i/><em/></div>
       {message && <div className="game-message">{message}</div>}
       {!started && <div className="start-screen lobby-screen"><aside className="lobby-rail"><div className="lobby-mark">PH<span>•</span></div>{(["ACCUEIL","AGENTS","CARRIÈRE"] as const).map(tab=><button key={tab} className={"lobby-rail-item "+(lobbyTab===tab?"active":"")} onClick={()=>setLobbyTab(tab)}>{tab}</button>)}<div className="lobby-rail-bottom">BUILD 0.5</div></aside><div className="start-card lobby-card"><div className="lobby-topline"><div><div className="eyebrow">CENTRE DE COMMANDEMENT // EU-WEST</div><div className="lobby-status"><i/> {matchRoom?`SALON ${matchRoom.code} · ${matchRoom.players.length}/10`:"5V5 EN LIGNE · REMPLACEMENT IA"}</div></div><div className="lobby-avatar">OP<span>01</span></div></div><h1>PRÉPARE TON<br/><span>OPÉRATION.</span></h1><p>{lobbyTab==="ACCUEIL"?"Choisis ton terrain et prépare ton opération.":lobbyTab==="AGENTS"?"Sélectionne ton opérateur et son style de combat.":"Consulte les performances de cette session locale."}</p>{lobbyTab==="ACCUEIL"&&<div className="map-select"><button className={mapName==="PHANTOM CITY"?"selected":""} onClick={()=>setMapName("PHANTOM CITY")}><b>01 // PHANTOM CITY</b><small>QUARTIER URBAIN</small></button><button className={mapName==="NEON YARD"?"selected":""} onClick={()=>setMapName("NEON YARD")}><b>02 // NEON YARD</b><small>ZONE INDUSTRIELLE</small></button></div>}{(lobbyTab==="ACCUEIL"||lobbyTab==="AGENTS")&&<div className="agent-select"><button className={agent==="NYX"?"selected":""} onClick={()=>setAgent("NYX")}><b>NYX</b><small>CONTRÔLE // VOILE & BARRIÈRE</small></button><button className={agent==="PULSE"?"selected":""} onClick={()=>setAgent("PULSE")}><b>PULSE</b><small>INFO // SCAN & ÉCLAT</small></button><button className={agent==="KAIRO"?"selected":""} onClick={()=>setAgent("KAIRO")}><b>KAIRO</b><small>DUELLISTE // MOBILITÉ</small></button><button className={agent==="VANTA"?"selected":""} onClick={()=>setAgent("VANTA")}><b>VANTA</b><small>CONTRÔLE // FUMÉE & LEURRE</small></button><button className={agent==="RIFT"?"selected":""} onClick={()=>setAgent("RIFT")}><b>RIFT</b><small>INITIATEUR // BROUILLAGE & BALISE</small></button><button className={agent==="ORACLE"?"selected":""} onClick={()=>setAgent("ORACLE")}><b>ORACLE</b><small>SOUTIEN // BOUCLIER & REPÉRAGE</small></button></div>}{lobbyTab==="CARRIÈRE"&&<div className="lobby-content-panel career-grid"><div><small>ÉLIMINATIONS</small><b>{kills}</b></div><div><small>IMPACTS</small><b>{hits}</b></div><div><small>AGENT ACTUEL</small><b>{agent}</b></div><div><small>CARTE SÉLECTIONNÉE</small><b>{mapName}</b></div><p>Statistiques locales à cette session. Profil classé et progression en ligne non activés.</p></div>}{lobbyTab==="ACCUEIL"&&<div className="matchmaking-panel"><div className="matchmaking-head"><b>GROUPE EN LIGNE</b><span><i/> {matchStatus}</span></div><div className="matchmaking-actions"><button onClick={()=>sendMatch({type:"create_room"})}>CRÉER UN SALON</button><input aria-label="Code salon" placeholder="CODE" maxLength={5} value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())}/><button onClick={()=>sendMatch({type:"join_room",code:joinCode})} disabled={joinCode.trim().length!==5}>REJOINDRE</button></div>{matchRoom&&<div className="matchmaking-room"><b>SALON {matchRoom.code} · {matchRoom.players.length}/10</b><div>{matchRoom.players.map(p=><span key={p.id}>{p.name} · {p.agent} · {p.team||"EN ATTENTE"}{p.bot?" · IA":""}{p.leader?" ★":""}</span>)}</div><button onClick={()=>sendMatch({type:"leave"})}>QUITTER LE SALON</button></div>}{matchError&&<small className="matchmaking-error">{matchError}</small>}</div>}{lobbyTab==="ACCUEIL"&&<><div className="mode-select"><button className={modeName==="CLASSIQUE 5V5"?"selected":""} onClick={()=>setModeName("CLASSIQUE 5V5")}><b>CLASSIQUE 5V5</b><small>ÉLIMINATION · 5 MIN</small></button><button className={modeName==="SPIKE"?"selected":""} onClick={()=>setModeName("SPIKE")}><b>SPIKE // POSE & DÉSAMORÇAGE</b><small>OBJECTIF · SITES A / B</small></button></div><div className="lobby-queue"><div><small>MODE SÉLECTIONNÉ</small><b>{modeName}</b><span>10 PLACES · DEUX ÉQUIPES DE 5 · LES PLACES LIBRES SONT COMPLÉTÉES PAR DES BOTS.</span></div><div className="lobby-party"><b>5 / 5</b><span>PAR ÉQUIPE</span></div></div></>}<button className="enter-button" onClick={enter}>LANCER LE 5V5 <span>→</span></button><div className="start-foot">SERVEUR DISPONIBLE <i/> 10 COMBATTANTS <i/> 2 CARTES</div></div></div>}
-      {launchPending&&<div className="launch-overlay"><div className="launch-card"><i/><b>DÉPLOIEMENT EN COURS</b><span>CONNEXION AU SERVEUR 5V5…</span></div></div>}{started && !locked && !paused && !isTouchDevice && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
+      {loadingScreen&&<div className="operator-loading" role="status" aria-live="polite">
+        <div className="loading-topbar"><b>PROJECT <span>PHANTOM</span></b><small>PROTOCOLE DE DÉPLOIEMENT // EU-WEST</small></div>
+        <div className="loading-content">
+          <div className="loading-art" style={{"--operator-accent":loadingOperator.accent} as React.CSSProperties}>
+            <div className="loading-art-grid"/>
+            <div className="loading-art-index">PH / 0{PHANTOM_LOADING_OPERATORS.findIndex(o=>o.name===loadingOperator.name)+1}</div>
+            <svg viewBox="0 0 520 620" role="img" aria-label={`Portrait tactique de ${loadingOperator.name}`}>
+              <defs>
+                <linearGradient id="opArmor" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#59636a"/><stop offset=".48" stopColor="#20282e"/><stop offset="1" stopColor="#0d1218"/></linearGradient>
+                <linearGradient id="opSkin" x1="0" y1="0" x2="0.8" y2="1"><stop stopColor="#c5b9a7"/><stop offset="1" stopColor="#55545a"/></linearGradient>
+                <radialGradient id="opGlow"><stop stopColor={loadingOperator.accent} stopOpacity=".48"/><stop offset="1" stopColor={loadingOperator.accent} stopOpacity="0"/></radialGradient>
+              </defs>
+              <ellipse cx="265" cy="275" rx="230" ry="260" fill="url(#opGlow)"/>
+              <path d="M66 620 L83 493 Q96 418 168 393 L210 375 L311 375 L357 395 Q432 421 445 501 L466 620Z" fill="url(#opArmor)" stroke="#87918f" strokeWidth="3"/>
+              <path d="M150 425 L213 390 L260 438 L306 390 L374 427 L350 620 L167 620Z" fill="#303a40" stroke="#8d9690" strokeWidth="3"/>
+              <path d="M208 388 L260 441 L310 388 L296 470 L260 496 L222 468Z" fill="#121a20" stroke={loadingOperator.accent} strokeWidth="4"/>
+              <path d="M182 176 Q182 76 260 65 Q341 76 340 177 L324 287 Q305 346 260 356 Q214 346 196 287Z" fill="url(#opSkin)" stroke="#a9aaa0" strokeWidth="4"/>
+              <path d="M173 191 Q160 72 260 45 Q364 72 349 197 L332 173 L320 125 L260 105 L198 130 L188 189Z" fill="#182126" stroke="#89928d" strokeWidth="5"/>
+              <path d="M185 198 Q260 166 335 198 L321 256 Q260 282 199 256Z" fill="#111a20" stroke={loadingOperator.accent} strokeWidth="4"/>
+              <path d="M202 211 L254 204 L252 239 L208 241Z M268 204 L318 211 L312 241 L269 239Z" fill={loadingOperator.accent} opacity=".82"/>
+              <path d="M252 222 L268 222 L267 242 L253 242Z" fill="#10171c"/>
+              <path d="M192 287 L260 319 L328 287 L315 352 L260 382 L205 352Z" fill="#202a30" stroke="#707d7b" strokeWidth="4"/>
+              <path d="M90 500 L172 438 L213 471 L178 620 L74 620Z M430 500 L348 438 L307 471 L342 620 L446 620Z" fill="#1a2429" stroke="#78827d" strokeWidth="3"/>
+              <path d="M107 514 L174 469 L192 495 L151 535Z M413 514 L346 469 L328 495 L369 535Z" fill={loadingOperator.accent} opacity=".65"/>
+              <path d="M230 470 L260 493 L290 470 L304 620 L216 620Z" fill="#11191e" stroke="#89918a" strokeWidth="3"/>
+              <path d="M244 520 L276 520 L280 564 L240 564Z" fill={loadingOperator.accent} opacity=".8"/>
+              <path d="M183 150 L153 125 L164 104 L195 120 M337 150 L367 125 L356 104 L325 120" fill="none" stroke="#8e9990" strokeWidth="7"/>
+              <path d="M260 47 L260 13" stroke={loadingOperator.accent} strokeWidth="5"/><circle cx="260" cy="12" r="7" fill={loadingOperator.accent}/>
+            </svg>
+            <div className="loading-art-name">{loadingOperator.name}</div>
+          </div>
+          <div className="loading-brief">
+            <div className="loading-eyebrow">DOSSIER OPÉRATEUR // SÉLECTION ALÉATOIRE</div>
+            <div className="loading-role">{loadingOperator.role}</div>
+            <h2>{loadingOperator.name}</h2><h3>{loadingOperator.title}</h3>
+            <p>{loadingOperator.bio}</p>
+            <div className="loading-tip"><small>CONSEIL TACTIQUE</small><b>{loadingTip}</b></div>
+            <div className="loading-fact"><small>À SAVOIR</small><span>{loadingOperator.fact}</span></div>
+          </div>
+        </div>
+        <div className="loading-bottom"><div><b>{mapName}</b><span>{modeName} // 5 CONTRE 5</span></div><div className="loading-progress"><i/></div><small>{launchPending?"CONNEXION AU SERVEUR…":"PRÉPARATION DU TERRAIN…"}</small></div>
+      </div>}{started && !locked && !paused && !isTouchDevice && <div className="unlock-hint"><Crosshair size={20}/> CLIQUE DANS L'ARÈNE POUR PRENDRE LE CONTRÔLE</div>}
       {started && isTouchDevice && !paused && <div className="mobile-controls" onContextMenu={e=>e.preventDefault()}>
         <div className="look-zone" onPointerDown={e=>{touchLookRef.current={id:e.pointerId,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=touchLookRef.current;if(p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;window.dispatchEvent(new CustomEvent("phantom-touch-look",{detail:{dx,dy}}));}} onPointerUp={()=>{touchLookRef.current.id=null;}}/>
         <div className="mobile-joystick" onPointerDown={e=>{if(joystickPointerRef.current!==null)return;e.preventDefault();joystickPointerRef.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();touchMoveRef.current={x:Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.34))),y:Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.34)))};}} onPointerMove={e=>{if(joystickPointerRef.current!==e.pointerId)return;const r=e.currentTarget.getBoundingClientRect();touchMoveRef.current={x:Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.34))),y:Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.34)))};}} onPointerUp={e=>{if(joystickPointerRef.current!==e.pointerId)return;joystickPointerRef.current=null;touchMoveRef.current={x:0,y:0};}} onPointerCancel={e=>{if(joystickPointerRef.current!==e.pointerId)return;joystickPointerRef.current=null;touchMoveRef.current={x:0,y:0};}} onLostPointerCapture={e=>{if(joystickPointerRef.current!==e.pointerId)return;joystickPointerRef.current=null;touchMoveRef.current={x:0,y:0};}}><span/></div>
