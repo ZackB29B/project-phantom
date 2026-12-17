@@ -241,7 +241,7 @@ function App() {
     // and sun sprite. Keep one sky layer to avoid overdraw and depth conflicts.
     scene.background = new THREE.Color("#182328");
     const yardScene = mapName === "NEON YARD";
-    scene.fog = new THREE.Fog(yardScene ? "#71858a" : "#8a8178", 76, 194);
+    scene.fog = new THREE.Fog(yardScene ? "#a3c7ca" : "#cddbd2", 76, 194);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -258,8 +258,8 @@ function App() {
     renderer.shadowMap.autoUpdate = false;
     renderer.info.autoReset = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = highQualityMode ? 1.18 : 1.12;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = highQualityMode ? 1.08 : 1.04;
     host.appendChild(renderer.domElement);
 
     // The first frame is rendered without image-based lighting. Build the
@@ -282,8 +282,8 @@ function App() {
     // No full-screen post-processing: preserve the authored material palette directly.
     let composer: any = null;
 
-    scene.add(new THREE.HemisphereLight("#c6d0c6", "#303a32", 1.25));
-    const sun = new THREE.DirectionalLight("#f0d7a4", 2.7);
+    scene.add(new THREE.HemisphereLight("#e4f3f1", "#5d6f70", 1.55));
+    const sun = new THREE.DirectionalLight("#ffe7bd", 2.9);
     sun.position.set(-18, 30, 12);
     sun.castShadow = false;
     sun.shadow.mapSize.set(lowPowerMode ? 512 : 1536, lowPowerMode ? 512 : 1536);
@@ -356,22 +356,21 @@ function App() {
       material.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <opaque_fragment>",
-          `float riversLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-           float riversBand = riversLuma < 0.16 ? 0.52 : (riversLuma < 0.34 ? 0.72 : (riversLuma < 0.62 ? 0.91 : 1.08));
-           vec3 riversShadow = vec3(0.72, 0.80, 0.96);
-           vec3 riversSun = vec3(1.10, 1.045, 0.98);
-           outgoingLight *= riversBand;
-           outgoingLight *= mix(riversShadow, riversSun, smoothstep(0.16, 0.84, riversLuma));
-           float riversFacing = max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
-           float riversRim = pow(1.0 - riversFacing, 3.0);
-           outgoingLight += vec3(0.12, 0.24, 0.38) * riversRim * 0.24;
-           float riversDistance = length(vViewPosition);
-           float riversHaze = smoothstep(68.0, 172.0, riversDistance) * 0.16;
-           outgoingLight = mix(outgoingLight, vec3(0.40, 0.48, 0.49), riversHaze);
+          `// Style "hero shooter" : 3 aplats de lumière, ombres turquoise, hautes lumières chaudes.
+           float celLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+           float celStep = mix(0.60, 0.86, smoothstep(0.17, 0.21, celLuma));
+           celStep = mix(celStep, 1.10, smoothstep(0.46, 0.51, celLuma));
+           outgoingLight *= celStep;
+           outgoingLight = max(mix(vec3(celLuma * celStep), outgoingLight, 1.28), vec3(0.0));
+           outgoingLight *= mix(vec3(0.76, 0.93, 1.02), vec3(1.10, 1.03, 0.92), smoothstep(0.14, 0.62, celLuma));
+           float celFacing = max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
+           outgoingLight += vec3(0.20, 0.34, 0.36) * smoothstep(0.66, 0.78, 1.0 - celFacing) * 0.22;
+           float celHaze = smoothstep(62.0, 165.0, length(vViewPosition)) * 0.24;
+           outgoingLight = mix(outgoingLight, vec3(0.62, 0.79, 0.82), celHaze);
            #include <opaque_fragment>`
         );
       };
-      material.customProgramCacheKey = () => "phantom-rivers-warm-cool-rim-haze-v4";
+      material.customProgramCacheKey = () => "phantom-cel-v1";
       material.needsUpdate = true;
       return material;
     };
@@ -418,9 +417,9 @@ function App() {
     const skyCtx=skyCanvas.getContext("2d");
     if(skyCtx){
       const gradient=skyCtx.createLinearGradient(0,0,0,256);
-      gradient.addColorStop(0,yard?"#102b43":"#173c63");
-      gradient.addColorStop(.58,yard?"#4c91ad":"#69a9d2");
-      gradient.addColorStop(1,yard?"#d7c8aa":"#f0d7b4");
+      gradient.addColorStop(0,yard?"#3f8fa6":"#4aa3bd");
+      gradient.addColorStop(.58,yard?"#8fcbd0":"#a5dcdc");
+      gradient.addColorStop(1,yard?"#e4ecdd":"#f7ecd6");
       skyCtx.fillStyle=gradient;skyCtx.fillRect(0,0,8,256);
     }
     const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
@@ -546,10 +545,10 @@ function App() {
     const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
     facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.05,1.05);
     facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const wallWarm=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#bd895f":"#d4ad8b",map:facadeTexture,roughness:.9,clearcoat:.04,clearcoatRoughness:.9}));
-    const wallCool=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#426f8b":"#587a9c",map:facadeTexture,roughness:.86,clearcoat:.08,clearcoatRoughness:.86}));
-    const wallShadow=applyGraphicLighting(new THREE.MeshStandardMaterial({color:yard?"#24394d":"#29384c",roughness:.84}));
-    const trimLight=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#e1c49e":"#f0dfc8",roughness:.72,clearcoat:.12,clearcoatRoughness:.8}));
+    const wallWarm=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#d9a070":"#e8c39a",map:facadeTexture,roughness:.9,clearcoat:.04,clearcoatRoughness:.9}));
+    const wallCool=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#3f8f9b":"#4f9ca3",map:facadeTexture,roughness:.86,clearcoat:.08,clearcoatRoughness:.86}));
+    const wallShadow=applyGraphicLighting(new THREE.MeshStandardMaterial({color:yard?"#2b4a58":"#34505a",roughness:.84}));
+    const trimLight=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#ece0c8":"#f5ead7",roughness:.72,clearcoat:.12,clearcoatRoughness:.8}));
     const metalDark=applyGraphicLighting(new THREE.MeshStandardMaterial({color:"#26384b",roughness:.72,metalness:.24}));
     const metalEdge=applyGraphicLighting(new THREE.MeshStandardMaterial({color:"#8198aa",roughness:.52,metalness:.38}));
     const glassBlue=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#527f7d":"#708f8c",roughness:.12,metalness:.24,transparent:true,opacity:.72,clearcoat:.85,clearcoatRoughness:.16,emissive:new THREE.Color(yard?"#125b68":"#173e62"),emissiveIntensity:.16}));
@@ -1086,6 +1085,19 @@ function App() {
     const remoteAvatars = new Map<string,THREE.Group>();
     // Load the authored glTF operator asset once; procedural operators remain as a fallback.
     let operatorAsset:THREE.Group|null=null;
+    // Contour façon hero shooter : rouge pour les ennemis, turquoise pour les alliés.
+    const addTeamOutline=(root:THREE.Object3D,player:any)=>{
+      const enemy=player.team!==selfTeamRef.current;
+      const outlineMat=new THREE.MeshBasicMaterial({color:enemy?"#ff2d3f":"#35e0cf",side:THREE.BackSide,toneMapped:false,fog:false});
+      outlineMat.onBeforeCompile=(shader)=>{shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n transformed += normalize(normal) * 0.022;");};
+      outlineMat.customProgramCacheKey=()=>"phantom-outline-v1";
+      const meshes:THREE.Mesh[]=[];
+      root.traverse(o=>{if(o instanceof THREE.Mesh&&o.name!=="phantom-outline")meshes.push(o);});
+      for(const mesh of meshes){
+        const hull=new THREE.Mesh(mesh.geometry,outlineMat);
+        hull.name="phantom-outline";hull.raycast=()=>{};mesh.add(hull);
+      }
+    };
     const applyOperatorAsset=(avatar:THREE.Group,player:any)=>{
       if(!operatorAsset||avatar.userData.operatorAssetApplied)return;
       const model=operatorAsset.clone(true);
@@ -1137,6 +1149,7 @@ function App() {
       }
       // Keep the original collision-free fallback hidden underneath the authored asset.
       avatar.children.forEach(child=>{if(child!==model)child.visible=false;});
+      addTeamOutline(model,player);
       model.name="PHANTOM_AUTHORED_OPERATOR";
       avatar.add(model);avatar.userData.operatorAssetApplied=true;avatar.userData.operatorModel=model;
     };
@@ -1848,6 +1861,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
           part(new THREE.BoxGeometry(.22,.045,.025),roleMaterial,0,1.48,-.235);
           avatar.userData.phase=Math.random()*Math.PI*2;
           avatar.userData.legs=avatar.children.filter((_,i)=>i===14||i===15);
+          addTeamOutline(avatar,player);
           scene.add(avatar);remoteAvatars.set(player.id,avatar);applyOperatorAsset(avatar,player);
         }
         const pos=player.position||{x:0,y:0,z:13,yaw:0};
@@ -1875,7 +1889,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       if (!(object instanceof THREE.Mesh)) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
-        if (material instanceof THREE.MeshStandardMaterial && material.customProgramCacheKey?.() !== "phantom-rivers-warm-cool-rim-haze-v3") {
+        if (material instanceof THREE.MeshStandardMaterial && material.customProgramCacheKey?.() !== "phantom-cel-v1") {
           applyGraphicLighting(material);
         }
       }

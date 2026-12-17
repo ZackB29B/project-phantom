@@ -996,3 +996,25 @@ body{background:var(--valorant-ink);color:var(--valorant-white)}
 @media(prefers-reduced-motion:reduce){
   .loading-art svg,.loading-progress i{animation:none}
 }
+
+
+/* ===== Thème visuel "hero shooter" tactique (inspiré de Valorant) ===== */
+:root{--hs-red:#ff4655;--hs-ink:#0f1923;--hs-bone:#ece8e1;--hs-teal:#35e0cf;--hs-cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+body,:root{background:var(--hs-ink)}
+.game-shell button{border-radius:0!important}
+.game-shell .enter-button{background:var(--hs-red)!important;color:var(--hs-bone)!important;border:0!important;clip-path:var(--hs-cut);text-transform:uppercase;letter-spacing:2.4px}
+.game-shell .enter-button:hover{background:var(--hs-bone)!important;color:var(--hs-ink)!important}
+.game-shell .lobby-screen{background:linear-gradient(105deg,#0f1923f2 0 58%,#0f1923b8 58.2% 72%,#ff465526 72.2% 100%)!important}
+.game-shell .lobby-card,.game-shell .pause-card,.controls-panel{background:#0f1923eb!important;border:1px solid #ece8e124!important;border-left:3px solid var(--hs-red)!important;border-radius:0!important}
+.game-shell .lobby-card h1,.game-shell .pause-card h2{color:var(--hs-bone);text-transform:uppercase}
+.game-shell .lobby-card h1 span{color:var(--hs-red)!important}
+.game-shell .agent-select button.selected,.game-shell .map-select button.selected{background:#ff465524!important;border-color:var(--hs-red)!important}
+.game-shell .match-hud-layer .left-stats,.game-shell .match-hud-layer .right-stats{background:linear-gradient(90deg,#0f1923b3,#0f192333)!important;border:0!important;border-bottom:2px solid var(--hs-bone)!important;border-radius:0!important;box-shadow:none!important;clip-path:none}
+.game-shell .match-hud-layer .right-stats{background:linear-gradient(270deg,#0f1923b3,#0f192333)!important}
+.game-shell .match-hud-layer .health em{background:var(--hs-bone)!important}
+.game-shell .match-hud-layer .ammo b,.game-shell .match-hud-layer .health b{color:var(--hs-bone)!important}
+.game-shell .round-label{background:#0f1923cc;padding:8px 26px;border-top:2px solid var(--hs-red);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,14px 100%)}
+.game-shell .ability-hud .ability-key{background:#0f1923bf!important;border:1px solid #ece8e140!important;border-bottom:2px solid var(--hs-teal)!important;border-radius:0!important}
+.game-shell .center-reticle:before,.game-shell .center-reticle:after,.game-shell .center-reticle i,.game-shell .center-reticle b{background:#00ffcf!important;box-shadow:0 0 0 1px #000a}
+.game-shell .buy-phase-panel,.game-shell .scoreboard-panel{background:#0f1923ee!important;border-radius:0!important;border-top:3px solid var(--hs-red)!important}
+.game-shell .operator-loading{background:linear-gradient(112deg,#0f1923 0 63%,#ff4655 63.2% 63.7%,#16232f 63.9%)!important}
