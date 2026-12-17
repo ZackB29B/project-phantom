@@ -1123,7 +1123,7 @@ function App() {
           const color=who==="KAIRO"?"#ffbd68":"#55d9e8";
           for(let n=0;n<9;n++){const streak=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,1.4+Math.random()*1.8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false}));streak.position.copy(origin).add(new THREE.Vector3((Math.random()-.5)*1.5,(Math.random()-.5)*1.5,-Math.random()*1.5));streak.rotation.y=yaw;fx.add(streak);}
           const ring=new THREE.Mesh(new THREE.TorusGeometry(.65,.055,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));ring.position.copy(origin);ring.position.y=.15;ring.rotation.x=Math.PI/2;fx.add(ring);
-          const distance=who==="KAIRO"?7:4;camera.position.add(forward.clone().multiplyScalar(distance));
+          const distance=who==="KAIRO"?7:4;movePlayer(forward.x*distance,forward.z*distance);
           const start=performance.now();
           const animate=(time:number)=>{const t=Math.min(1,(time-start)/520);ring.scale.setScalar(1+t*3.5);(ring.material as THREE.MeshBasicMaterial).opacity=1-t;fx.children.forEach((o,i)=>{if(o!==ring){o.position.addScaledVector(forward,-.12);(o as THREE.Mesh).scale.x=Math.max(.01,1-t);((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity=1-t;}});if(t<1)requestAnimationFrame(animate);else{scene.remove(fx);fx.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;for(const x of Array.isArray(m)?m:[m])x.dispose();}});}};
           requestAnimationFrame(animate);setMessage(who==="KAIRO"?"RUPTURE":"DÉPLACEMENT PHASÉ");
