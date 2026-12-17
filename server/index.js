@@ -83,7 +83,8 @@ const YARD_COLLIDERS=[
   {x:-17,z:9,hx:2.2,hz:1.22},{x:17,z:-9,hx:2.2,hz:1.22},
   {x:0,z:-14,hx:3.72,hz:.42},{x:0,z:14,hx:3.72,hz:.42}
 ];
-function collidersFor(map){return map==="NEON YARD"?MAP_COLLIDERS.concat(YARD_COLLIDERS):MAP_COLLIDERS;}
+const NEON_COLLIDERS=MAP_COLLIDERS.concat(YARD_COLLIDERS);
+function collidersFor(map){return map==="NEON YARD"?NEON_COLLIDERS:MAP_COLLIDERS;}
 function moveWithCollision(player,dx,dz){
   const nx=player.position.x+dx,nz=player.position.z+dz;
   if(!collidesAt(nx,player.position.z,player.map))player.position.x=nx;
@@ -91,13 +92,21 @@ function moveWithCollision(player,dx,dz){
 }
 function collidesAt(x,z,map){
   if(x < -29+PLAYER_RADIUS || x > 29-PLAYER_RADIUS || z < -25+PLAYER_RADIUS || z > 25-PLAYER_RADIUS)return true;
-  return collidersFor(map).some(o=>Math.abs(x-o.x)<o.hx+PLAYER_RADIUS&&Math.abs(z-o.z)<o.hz+PLAYER_RADIUS);
+  const obstacles=collidersFor(map);
+  for(let i=0;i<obstacles.length;i++){
+    const o=obstacles[i];
+    if(Math.abs(x-o.x)<o.hx+PLAYER_RADIUS&&Math.abs(z-o.z)<o.hz+PLAYER_RADIUS)return true;
+  }
+  return false;
 }
 function lineBlocked(ax,az,bx,bz,map){
   const distance=Math.hypot(bx-ax,bz-az),steps=Math.ceil(distance*5),obstacles=collidersFor(map);
   for(let i=1;i<steps;i++){
     const t=i/steps,x=ax+(bx-ax)*t,z=az+(bz-az)*t;
-    if(obstacles.some(o=>Math.abs(x-o.x)<o.hx+.12&&Math.abs(z-o.z)<o.hz+.12))return true;
+    for(let j=0;j<obstacles.length;j++){
+      const o=obstacles[j];
+      if(Math.abs(x-o.x)<o.hx+.12&&Math.abs(z-o.z)<o.hz+.12)return true;
+    }
   }
   return false;
 }
@@ -543,11 +552,13 @@ setInterval(() => {
       const enemies=room.players.filter(p=>p.alive&&p.team!==bot.team);
       if(!enemies.length)continue;
       // Prefer vulnerable opponents, but avoid abandoning a nearby fight for a distant target.
-      enemies.sort((a,b)=>{
-        const score=p=>distance2D(bot,p)+(p.hp??100)*.035-(p.id===bot.lastTarget?2:0);
-        return score(a)-score(b);
-      });
-      const target=enemies[0],{dx,dz,dist}=moveToward(bot,target,0);
+      let target=enemies[0],bestScore=Infinity;
+      for(let i=0;i<enemies.length;i++){
+        const candidate=enemies[i];
+        const score=distance2D(bot,candidate)+(candidate.hp??100)*.035-(candidate.id===bot.lastTarget?2:0);
+        if(score<bestScore){bestScore=score;target=candidate;}
+      }
+      const {dx,dz,dist}=moveToward(bot,target,0);
       bot.lastTarget=target.id;
       bot.abilityReadyAt ||= [0,0,0,0];
       if(bot.agent==="ORACLE"&&bot.hp<62&&now>bot.abilityReadyAt[1]){bot.hp=Math.min(100,bot.hp+20);bot.abilityReadyAt[1]=now+24000;}
