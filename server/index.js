@@ -235,13 +235,13 @@ function handle(client, message) {
   if (message.type === "fire" && client.roomCode) {
     const room=rooms.get(client.roomCode), shooter=room?.players.find(p=>p.id===client.id);
     if(!room||room.status!=="started"||!shooter?.alive||shooter.reloadUntil||(room.mode==="SPIKE"&&room.phase!=="combat"))return;
-    const now=Date.now(),weaponId=WEAPON_SHOP[shooter.weapon||"PH-9"]?.id||1,fireDelay=weaponId===5?850:weaponId===3?230:weaponId===6?360:weaponId===4?110:weaponId===2?140:250; if(now-(shooter.lastShot||0)<fireDelay||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
+    const now=Date.now();if(shooter.blindUntil>now)return;const weaponId=WEAPON_SHOP[shooter.weapon||"PH-9"]?.id||1,fireDelay=weaponId===5?850:weaponId===3?230:weaponId===6?360:weaponId===4?110:weaponId===2?140:250; if(now-(shooter.lastShot||0)<fireDelay||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
     const yaw=Number(message.yaw)||0, dx=-Math.sin(yaw), dz=-Math.cos(yaw), ox=shooter.position.x, oz=shooter.position.z;
     let victim=null,best=65;
     for(const target of room.players){
       if(!target.alive||target.team===shooter.team||target.id===shooter.id)continue;
       const tx=target.position.x-ox,tz=target.position.z-oz,along=tx*dx+tz*dz,side=Math.abs(tx*dz-tz*dx);
-      if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
+      if(target.veilUntil>now&&Math.hypot(tx,tz)>4.5)continue;if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
     }
     if(victim){
       const wid=weaponId; let damage=(wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34)*(shooter.damageBoostUntil>now?1.2:1);const absorbed=Math.min(victim.shield||0,damage);victim.shield=Math.max(0,(victim.shield||0)-absorbed);damage-=absorbed;victim.hp-=damage;
