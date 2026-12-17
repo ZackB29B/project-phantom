@@ -1928,26 +1928,33 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
             <div className="loading-art-index">PH / 0{PHANTOM_LOADING_OPERATORS.findIndex(o=>o.name===loadingOperator.name)+1}</div>
             <svg viewBox="0 0 520 620" role="img" aria-label={`Portrait tactique de ${loadingOperator.name}`}>
               <defs>
-                <linearGradient id="opArmor" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#59636a"/><stop offset=".48" stopColor="#20282e"/><stop offset="1" stopColor="#0d1218"/></linearGradient>
-                <linearGradient id="opSkin" x1="0" y1="0" x2="0.8" y2="1"><stop stopColor="#c5b9a7"/><stop offset="1" stopColor="#55545a"/></linearGradient>
-                <radialGradient id="opGlow"><stop stopColor={loadingOperator.accent} stopOpacity=".48"/><stop offset="1" stopColor={loadingOperator.accent} stopOpacity="0"/></radialGradient>
+                <linearGradient id="opArmor" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#82909a"/><stop offset=".28" stopColor="#3a4b59"/><stop offset=".72" stopColor="#172531"/><stop offset="1" stopColor="#09121c"/></linearGradient>
+                <linearGradient id="opPlate" x1="0" y1="0" x2="0.9" y2="1"><stop stopColor="#607382"/><stop offset=".45" stopColor="#263744"/><stop offset="1" stopColor="#101b25"/></linearGradient>
+                <linearGradient id="opVisor" x1="0" y1="0" x2="1" y2="1"><stop stopColor={loadingOperator.accent} stopOpacity=".25"/><stop offset=".5" stopColor={loadingOperator.accent} stopOpacity=".95"/><stop offset="1" stopColor="#d8f6ff" stopOpacity=".55"/></linearGradient>
+                <radialGradient id="opGlow"><stop stopColor={loadingOperator.accent} stopOpacity=".62"/><stop offset=".55" stopColor={loadingOperator.accent} stopOpacity=".16"/><stop offset="1" stopColor={loadingOperator.accent} stopOpacity="0"/></radialGradient>
+                <linearGradient id="opMetal" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#15222d"/><stop offset=".5" stopColor="#a9bac2"/><stop offset="1" stopColor="#1a2934"/></linearGradient>
               </defs>
-              <ellipse cx="265" cy="275" rx="230" ry="260" fill="url(#opGlow)"/>
-              <path d="M66 620 L83 493 Q96 418 168 393 L210 375 L311 375 L357 395 Q432 421 445 501 L466 620Z" fill="url(#opArmor)" stroke="#87918f" strokeWidth="3"/>
-              <path d="M150 425 L213 390 L260 438 L306 390 L374 427 L350 620 L167 620Z" fill="#303a40" stroke="#8d9690" strokeWidth="3"/>
-              <path d="M208 388 L260 441 L310 388 L296 470 L260 496 L222 468Z" fill="#121a20" stroke={loadingOperator.accent} strokeWidth="4"/>
-              <path d="M182 176 Q182 76 260 65 Q341 76 340 177 L324 287 Q305 346 260 356 Q214 346 196 287Z" fill="url(#opSkin)" stroke="#a9aaa0" strokeWidth="4"/>
-              <path d="M173 191 Q160 72 260 45 Q364 72 349 197 L332 173 L320 125 L260 105 L198 130 L188 189Z" fill="#182126" stroke="#89928d" strokeWidth="5"/>
-              <path d="M185 198 Q260 166 335 198 L321 256 Q260 282 199 256Z" fill="#111a20" stroke={loadingOperator.accent} strokeWidth="4"/>
-              <path d="M202 211 L254 204 L252 239 L208 241Z M268 204 L318 211 L312 241 L269 239Z" fill={loadingOperator.accent} opacity=".82"/>
-              <path d="M252 222 L268 222 L267 242 L253 242Z" fill="#10171c"/>
-              <path d="M192 287 L260 319 L328 287 L315 352 L260 382 L205 352Z" fill="#202a30" stroke="#707d7b" strokeWidth="4"/>
-              <path d="M90 500 L172 438 L213 471 L178 620 L74 620Z M430 500 L348 438 L307 471 L342 620 L446 620Z" fill="#1a2429" stroke="#78827d" strokeWidth="3"/>
-              <path d="M107 514 L174 469 L192 495 L151 535Z M413 514 L346 469 L328 495 L369 535Z" fill={loadingOperator.accent} opacity=".65"/>
-              <path d="M230 470 L260 493 L290 470 L304 620 L216 620Z" fill="#11191e" stroke="#89918a" strokeWidth="3"/>
-              <path d="M244 520 L276 520 L280 564 L240 564Z" fill={loadingOperator.accent} opacity=".8"/>
-              <path d="M183 150 L153 125 L164 104 L195 120 M337 150 L367 125 L356 104 L325 120" fill="none" stroke="#8e9990" strokeWidth="7"/>
-              <path d="M260 47 L260 13" stroke={loadingOperator.accent} strokeWidth="5"/><circle cx="260" cy="12" r="7" fill={loadingOperator.accent}/>
+              <ellipse cx="260" cy="300" rx="245" ry="285" fill="url(#opGlow)"/>
+              <path d="M25 620 42 514Q53 435 127 402l73-29h120l73 29q74 33 85 112l17 106Z" fill="url(#opArmor)" stroke="#8194a0" strokeWidth="5"/>
+              <path d="m55 510 92-79 54 28-31 161H47Zm410 0-92-79-54 28 31 161h123Z" fill="#243542" stroke="#718491" strokeWidth="5"/>
+              <path d="m76 511 72-55 27 19-40 54-58 20Zm368 0-72-55-27 19 40 54 58 20Z" fill={loadingOperator.accent} opacity=".82"/>
+              <path d="m166 412 55-36 39 38 39-38 55 36-25 208H191Z" fill="url(#opPlate)" stroke="#9aabb4" strokeWidth="4"/>
+              <path d="m214 389 46 32 46-32-14 74-32 31-32-31Z" fill="#0b1721" stroke={loadingOperator.accent} strokeWidth="4"/>
+              <path d="m233 498 27 18 27-18 17 122h-88Z" fill="#111f2a" stroke="#70828d" strokeWidth="3"/>
+              <path d="M181 164Q183 55 260 48q78 7 79 116l-13 139q-15 69-66 80-51-11-66-80Z" fill="url(#opArmor)" stroke="#9aabb4" strokeWidth="5"/>
+              <path d="M168 176Q142 64 260 25q118 39 92 151l-28-25-18-70-46-21-46 21-18 70Z" fill="#101c27" stroke="#a9b8c0" strokeWidth="7"/>
+              <path d="m185 177 27-68 48-22 48 22 27 68-21 54q-54 29-108 0Z" fill="#172733" stroke="#71838e" strokeWidth="4"/>
+              <path d="m193 184 59-18 16 2 59 16-14 52-55 17-55-17Z" fill="#07131e" stroke={loadingOperator.accent} strokeWidth="5"/>
+              <path d="m202 193 48-12 8 2-6 34-44 8Zm116 0-48-12-8 2 6 34 44 8Z" fill="url(#opVisor)"/>
+              <path d="m254 217 12 0-6 35Z" fill="#d9e7e8" opacity=".8"/>
+              <path d="M197 273q63 33 126 0l-12 68-51 35-51-35Z" fill="#1c2b36" stroke="#71838e" strokeWidth="4"/>
+              <path d="m215 290 45 21 45-21-10 42-35 22-35-22Z" fill="#0b1721"/>
+              <path d="M177 143 139 117l-12 34 42 34m174-42 38-26 12 34-42 34" fill="none" stroke="url(#opMetal)" strokeWidth="12" strokeLinecap="round"/>
+              <path d="M260 28V8m-10 12h20" stroke={loadingOperator.accent} strokeWidth="5"/><circle cx="260" cy="7" r="7" fill={loadingOperator.accent}/>
+              <path d="M91 566h74m190 0h74M119 590h54m174 0h54" stroke="#b6c4ca" strokeOpacity=".65" strokeWidth="4"/>
+              <path d="M260 432v44m-18-22h36" stroke={loadingOperator.accent} strokeWidth="5" opacity=".9"/>
+              <path d="M90 390 42 430m388-40 48 40" stroke={loadingOperator.accent} strokeWidth="3" opacity=".7"/>
+              <circle cx="145" cy="475" r="7" fill={loadingOperator.accent}/><circle cx="375" cy="475" r="7" fill={loadingOperator.accent}/>
             </svg>
             <div className="loading-art-name">{loadingOperator.name}</div>
           </div>
