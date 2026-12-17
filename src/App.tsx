@@ -6,7 +6,6 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { Crosshair, Maximize2, RotateCcw, Target, Volume2, X } from "lucide-react";
 
@@ -1580,6 +1579,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       }
       if(composer)composer.render();else renderer.render(scene,camera);
     };
+    renderer.shadowMap.needsUpdate = true;
     animate();
 
     return () => {
