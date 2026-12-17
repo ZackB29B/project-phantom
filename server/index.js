@@ -442,7 +442,7 @@ function finishSpikeRound(room,team,result){
   room.roundResult=result;
   room.roundNotified=false;
   if(room.score[team]>=13){room.status="match_over";room.roundResetAt=0;room.matchResult="VICTOIRE "+team+" — 13 MANCHES";}
-  else{room.status="round_over";room.roundResetAt=Date.now()+6500;}
+  else{room.status="round_over";room.roundResetAt=Date.now()+7000;}
 }
 function checkSpikeElimination(room){
   if(room.mode!=="SPIKE"||room.status!=="started")return;
