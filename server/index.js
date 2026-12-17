@@ -233,8 +233,8 @@ function handle(client, message) {
     send(client,"error",{message:"Approche du site A ou B avec le bon rôle pour interagir."});return;
   }
   if (message.type === "reload" && client.roomCode) {
-    const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id);
-    if(player?.alive&&room?.status==="started"&&player.ammo<25&&Date.now()-(player.lastReload||0)>900){player.ammo=25;player.lastReload=Date.now();send(client,"reload_complete",{ammo:25});}
+    const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id),now=Date.now();
+    if(player?.alive&&room?.status==="started"&&player.ammo<25&&!player.reloadUntil&&now-(player.lastReload||0)>1700){player.reloadUntil=now+1450;player.lastReload=now;send(client,"reload_started",{duration:1450});}
     return;
   }
   if (message.type === "update_profile" && client.roomCode) {
@@ -279,6 +279,7 @@ setInterval(() => {
       else if(now>=room.spike.explodeAt){room.spike.planted=false;room.score.ALPHA=(room.score.ALPHA||0)+1;room.status="round_over";room.roundResult="SPIKE EXPLOSÉE — ALPHA";}
     }
     if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
+    for(const player of room.players){if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
     const alivePlayers = room.players.filter(p => p.alive);
     const distance2D = (a,b) => Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z);
     const moveToward = (bot, target, amount) => {
