@@ -7,6 +7,7 @@ const MAX_PARTY = 10;
 const TEAM_SIZE = 5;
 const TICK_MS = 100;
 const BUY_SECONDS = 15;
+const ABILITY_COOLDOWNS = [18000,24000,14000,30000];
 const WEAPON_SHOP = { "PH-9":{id:1,cost:0,ammo:25}, "VIPER":{id:2,cost:1700,ammo:25}, "SPECTRE":{id:3,cost:2400,ammo:25}, "MANTIS":{id:4,cost:2100,ammo:25}, "LONGSHOT":{id:5,cost:3000,ammo:10}, "BASTION":{id:6,cost:2800,ammo:20} };
 const rooms = new Map();
 const queue = [];
@@ -222,7 +223,7 @@ function handle(client, message) {
       if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
     }
     if(victim){
-      const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
+      const wid=Number(message.weapon)||2; let damage=(wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34)*(shooter.damageBoostUntil>now?1.2:1);const absorbed=Math.min(victim.shield||0,damage);victim.shield=Math.max(0,(victim.shield||0)-absorbed);damage-=absorbed;victim.hp-=damage;
       if(victim.hp<=0){
         if(shooter.credits!==undefined)shooter.credits=Math.min(9000,(shooter.credits||0)+200);
         victim.hp=0;victim.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,shooter.team);
@@ -230,6 +231,34 @@ function handle(client, message) {
         if(room.mode!=="SPIKE")setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
       }else send(clients.get(shooter.id),"combat_event",{event:"hit",target:victim.id,shooter:shooter.id,hp:victim.hp});
     }
+    return;
+  }
+  if(message.type==="ability"&&client.roomCode){
+    const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id),now=Date.now();
+    const index=Math.max(0,Math.min(3,Number(message.index)|0));
+    if(!room||room.status!=="started"||!player?.alive||(room.mode==="SPIKE"&&room.phase!=="combat"))return send(client,"ability_result",{ok:false,index,message:"CAPACITÉ INDISPONIBLE"});
+    player.abilityReadyAt ||= [0,0,0,0];
+    if(now<(player.abilityReadyAt[index]||0))return send(client,"ability_result",{ok:false,index,remaining:Math.ceil((player.abilityReadyAt[index]-now)/1000),message:"CAPACITÉ EN RECHARGE"});
+    const yaw=Number(message.yaw)||player.position.yaw||0,dx=-Math.sin(yaw),dz=-Math.cos(yaw);
+    const agent=String(player.agent||"NYX");
+    let cooldown=ABILITY_COOLDOWNS[index],messageText="CAPACITÉ ACTIVÉE";
+    if(index===0){
+      const marked=room.players.filter(p=>p.team!==player.team&&p.alive&&Math.hypot(p.position.x-player.position.x,p.position.z-player.position.z)<=22);
+      for(const enemy of marked)enemy.revealedUntil=now+3500;
+      messageText=marked.length?"SCAN : "+marked.length+" CIBLE(S)":"SCAN : AUCUNE CIBLE";
+    }else if(index===1){
+      if(agent==="ORACLE"){const before=player.hp;player.hp=Math.min(100,player.hp+22);messageText="SOIN +"+(player.hp-before)+" PV";}
+      else{player.damageBoostUntil=now+5000;messageText="SURCHARGE ACTIVE";}
+    }else if(index===2){
+      const distance=agent==="KAIRO"?6:4.2;
+      for(let step=0;step<12;step++)moveWithCollision(player,dx*distance/12,dz*distance/12);
+      messageText="DASH EXÉCUTÉ";
+    }else{
+      player.shield=Math.min(60,(player.shield||0)+35);player.shieldUntil=now+6000;messageText="PROTECTION +35";
+    }
+    player.abilityReadyAt[index]=now+cooldown;
+    send(client,"ability_result",{ok:true,index,cooldown,readyAt:player.abilityReadyAt[index],message:messageText,hp:player.hp,shield:player.shield||0,position:player.position});
+    for(const teammate of room.players)if(!teammate.bot&&teammate.team===player.team)send(clients.get(teammate.id),"ability_event",{index,agent,player:player.id,position:player.position,marked: index===0?room.players.filter(p=>p.team!==player.team&&p.revealedUntil>now).map(p=>p.id):[]});
     return;
   }
   if(message.type==="spike_interact"&&client.roomCode){
@@ -321,7 +350,7 @@ function startMatch(room) {
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
 }
 function matchState(room) {
-  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, maxAmmo:p.maxAmmo??25, weapon:p.weapon||"PH-9", credits:p.credits??800, alive:p.alive, position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", phase:room.phase||"combat", buyRemaining:room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):0, round:room.roundNumber||1, attackTeam:room.attackTeam||"ALPHA", defendTeam:(room.attackTeam||"ALPHA")==="ALPHA"?"BRAVO":"ALPHA", spike:room.spike||null, remaining:room.mode==="SPIKE"?(room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):Math.max(0,100-Math.floor((Date.now()-(room.roundStartedAt||Date.now()))/1000))):Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
+  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, shield:p.shield||0, ammo:p.ammo??25, maxAmmo:p.maxAmmo??25, weapon:p.weapon||"PH-9", credits:p.credits??800, alive:p.alive, revealed:!!(p.revealedUntil>Date.now()), position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", phase:room.phase||"combat", buyRemaining:room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):0, round:room.roundNumber||1, attackTeam:room.attackTeam||"ALPHA", defendTeam:(room.attackTeam||"ALPHA")==="ALPHA"?"BRAVO":"ALPHA", spike:room.spike||null, remaining:room.mode==="SPIKE"?(room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):Math.max(0,100-Math.floor((Date.now()-(room.roundStartedAt||Date.now()))/1000))):Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
 }
 setInterval(() => {
   for (const room of rooms.values()) {
@@ -354,7 +383,7 @@ setInterval(() => {
       else if(now>=room.spike.explodeAt){room.spike.planted=false;finishSpikeRound(room,room.attackTeam||"ALPHA","SPIKE EXPLOSÉE — "+(room.attackTeam||"ALPHA"));}
     }
     if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
-    for(const player of room.players){if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=player.maxAmmo||25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
+    for(const player of room.players){if(player.shieldUntil&&now>=player.shieldUntil){player.shield=0;player.shieldUntil=0;}if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=player.maxAmmo||25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
     const alivePlayers = room.players.filter(p => p.alive);
     const distance2D = (a,b) => Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z);
     const moveToward = (bot, target, amount) => {
@@ -369,13 +398,13 @@ setInterval(() => {
         const sites=[{x:-20,z:-4,site:"A"},{x:20,z:-4,site:"B"}];
         sites.sort((a,b)=>Math.hypot(a.x-bot.position.x,a.z-bot.position.z)-Math.hypot(b.x-bot.position.x,b.z-bot.position.z));
         const site=sites[0],dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
-        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.15;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.15;bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
+        if(dist>2.2){moveWithCollision(bot,(site.x-bot.position.x)/(dist||1)*.15,(site.z-bot.position.z)/(dist||1)*.15);bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
         else{room.spike={planted:true,site:site.site,plantAt:now,explodeAt:now+40000,defusing:false,defuseAt:0};for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
         continue;
       }
       if(room.mode==="SPIKE"&&room.phase==="combat"&&bot.team!==(room.attackTeam||"ALPHA")&&room.spike?.planted){
         const site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4},dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
-        if(dist>2.2){bot.position.x+=(site.x-bot.position.x)/(dist||1)*.15;bot.position.z+=(site.z-bot.position.z)/(dist||1)*.15;bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
+        if(dist>2.2){moveWithCollision(bot,(site.x-bot.position.x)/(dist||1)*.15,(site.z-bot.position.z)/(dist||1)*.15);bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
         else if(!room.spike.defusing){room.spike.defusing=true;room.spike.defuseAt=now+5000;room.spike.defuser=bot.id;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
         continue;
       }
