@@ -195,23 +195,10 @@ function App() {
     if (!host) return;
 
     const scene = new THREE.Scene();
-    scene.background = null;
+    // The map's authored sky dome below supplies the gradient, cloud masses
+    // and sun sprite. Keep one sky layer to avoid overdraw and depth conflicts.
+    scene.background = new THREE.Color("#b7cbd4");
     scene.fog = new THREE.Fog("#a9c5d1", 62, 165);
-    // Original stylized sky gradient: clean color blocking and a warm horizon,
-    // instead of the flat grey-blue background that made the map feel unfinished.
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(170, 32, 20),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: { topColor: { value: new THREE.Color("#315b86") }, midColor: { value: new THREE.Color("#83b7ca") }, horizonColor: { value: new THREE.Color("#f0c49a") } },
-        vertexShader: "varying float vHeight; void main(){ vec4 world=modelMatrix*vec4(position,1.0); vHeight=normalize(world.xyz).y; gl_Position=projectionMatrix*viewMatrix*world; }",
-        fragmentShader: "uniform vec3 topColor; uniform vec3 midColor; uniform vec3 horizonColor; varying float vHeight; void main(){ float h=clamp(vHeight*.5+.5,0.0,1.0); vec3 sky=mix(horizonColor,midColor,smoothstep(.02,.48,h)); sky=mix(sky,topColor,smoothstep(.48,.92,h)); gl_FragColor=vec4(sky,1.0); }"
-      })
-    );
-    sky.renderOrder = -1000;
-    sky.frustumCulled = false;
-    scene.add(sky);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -1142,6 +1129,7 @@ function App() {
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
     let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0, reloadAnimAt = 0, weaponSwapAt = 0, previousWeapon = weaponRef.current;
+    let adaptiveScale=1, frameSamples=0, frameTimeTotal=0;
     let muzzleFlashUntil=0;
     let combatAudio:AudioContext|null=null;
     const playCombatSound=(kind:"shot"|"reload"|"hit")=>{
@@ -1336,7 +1324,7 @@ function App() {
       const height = Math.max(1, host.clientHeight);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDeviceRef.current ? 1.1 : lowPowerMode ? 1 : 1.3));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDeviceRef.current ? 1.1 : lowPowerMode ? 1 : 1.3)*adaptiveScale);
       renderer.setSize(width, height, false);
       composer?.setSize(width,height);
     };
@@ -1348,6 +1336,24 @@ function App() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), .04);
+      // Dynamic resolution responds to sustained frame drops instead of freezing
+      // the whole match at an unnecessarily expensive pixel count.
+      frameSamples++; frameTimeTotal+=dt;
+      if(frameSamples>=45){
+        const averageFrame=frameTimeTotal/frameSamples;
+        const previousScale=adaptiveScale;
+        if(averageFrame>.027)adaptiveScale=Math.max(.72,adaptiveScale-.12);
+        else if(averageFrame<.018)adaptiveScale=Math.min(1,adaptiveScale+.04);
+        if(Math.abs(adaptiveScale-previousScale)>.001){
+          const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
+          const base=Math.min(window.devicePixelRatio,touchDeviceRef.current?1.1:lowPowerMode?1:1.3);
+          renderer.setPixelRatio(base*adaptiveScale);
+          renderer.setSize(width,height,false);
+          composer?.setPixelRatio(Math.min(base*adaptiveScale,1.15));
+          composer?.setSize(width,height);
+        }
+        frameSamples=0;frameTimeTotal=0;
+      }
       const dustAttribute=ambientDust.geometry.attributes.position as THREE.BufferAttribute;
       const dustArray=dustAttribute.array as Float32Array;
       for(let i=0;i<dustCount;i++){
