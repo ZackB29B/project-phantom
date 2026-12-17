@@ -249,11 +249,14 @@ function App() {
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
     const hardware = navigator as Navigator & { deviceMemory?: number };
-    const lowPowerMode = touchRenderMode || ((navigator.hardwareConcurrency || 8) <= 2 && (hardware.deviceMemory || 8) <= 2);
-    const renderer = new THREE.WebGLRenderer({ antialias: !lowPowerMode, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.1 : lowPowerMode ? 1 : 1.5));
+    const cpuCores=navigator.hardwareConcurrency||4;
+    const memoryGb=hardware.deviceMemory||4;
+    const lowPowerMode = touchRenderMode || cpuCores <= 4 || memoryGb <= 6;
+    const highQualityMode = !touchRenderMode && cpuCores >= 8 && memoryGb >= 12;
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", depth: true, stencil: false, preserveDrawingBuffer: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1 : lowPowerMode ? .95 : 1.2));
     renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.shadowMap.enabled = !lowPowerMode;
+    renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.info.autoReset = true;
@@ -267,7 +270,7 @@ function App() {
     // cannot block the initial PC startup.
     let environmentTarget: THREE.WebGLRenderTarget | null = null;
     let sceneDisposed = false;
-    const environmentTimer = window.setTimeout(() => {
+    const environmentTimer = highQualityMode ? window.setTimeout(() => {
       void import("three/addons/environments/RoomEnvironment.js").then(({ RoomEnvironment }) => {
         if (sceneDisposed) return;
         const pmrem = new THREE.PMREMGenerator(renderer);
@@ -278,11 +281,11 @@ function App() {
           else { environmentTarget = target; scene.environment = target.texture; }
         } finally { pmrem.dispose(); }
       }).catch(() => { /* Simple scene lighting remains as a safe fallback. */ });
-    }, 1100);
+    }, 1800) : 0;
     let composer: EffectComposer | null = null;
     // Post-processing is reserved for machines with enough headroom. The
     // base materials and lighting already carry the art direction.
-    if (!lowPowerMode) {
+    if (highQualityMode) {
       try {
         composer = new EffectComposer(renderer);
         composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.15));
@@ -491,7 +494,7 @@ function App() {
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
     // Atmospheric depth: subtle drifting dust catches the key light without obscuring targets.
-    const dustCount=touchRenderMode?70:150;
+    const dustCount=touchRenderMode?12:lowPowerMode?20:48;
     const dustPositions=new Float32Array(dustCount*3);
     const dustPhases=new Float32Array(dustCount);
     for(let i=0;i<dustCount;i++){
@@ -1390,7 +1393,7 @@ function App() {
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
     let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0, reloadAnimAt = 0, weaponSwapAt = 0, previousWeapon = weaponRef.current;
-    let adaptiveScale=1, frameSamples=0, frameTimeTotal=0;
+    let adaptiveScale=lowPowerMode?.78:.88, frameSamples=0, frameTimeTotal=0, adaptiveFrames=0;
     let muzzleFlashUntil=0;
     let combatAudio:AudioContext|null=null;
     const playCombatSound=(kind:"shot"|"reload"|"hit")=>{
@@ -1600,14 +1603,14 @@ function App() {
       // Dynamic resolution responds to sustained frame drops instead of freezing
       // the whole match at an unnecessarily expensive pixel count.
       frameSamples++; frameTimeTotal+=dt;
-      if(frameSamples>=45){
+      if(frameSamples>=30){
         const averageFrame=frameTimeTotal/frameSamples;
         const previousScale=adaptiveScale;
-        if(averageFrame>.027)adaptiveScale=Math.max(.72,adaptiveScale-.12);
-        else if(averageFrame<.018)adaptiveScale=Math.min(1,adaptiveScale+.04);
+        if(averageFrame>.023)adaptiveScale=Math.max(.62,adaptiveScale-.14);
+        else if(averageFrame<.016)adaptiveScale=Math.min(highQualityMode?1:.9,adaptiveScale+.025);
         if(Math.abs(adaptiveScale-previousScale)>.001){
           const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
-          const base=Math.min(window.devicePixelRatio,touchDeviceRef.current?1.1:lowPowerMode?1:1.3);
+          const base=Math.min(window.devicePixelRatio,touchDeviceRef.current?1:lowPowerMode?.95:1.2);
           renderer.setPixelRatio(base*adaptiveScale);
           renderer.setSize(width,height,false);
           composer?.setPixelRatio(Math.min(base*adaptiveScale,1.15));
