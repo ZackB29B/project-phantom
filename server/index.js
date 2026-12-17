@@ -20,6 +20,12 @@ const MAP_COLLIDERS=[
   {x:-19,z:-4,hx:1.55,hz:1.5},{x:19,z:-4,hx:1.55,hz:1.5}
 ];
 const PLAYER_RADIUS=.42;
+function moveWithCollision(player,dx,dz){
+  const nx=player.position.x+dx,nz=player.position.z+dz;
+  if(!collidesAt(nx,player.position.z))player.position.x=nx;
+  if(!collidesAt(player.position.x,nz))player.position.z=nz;
+}
+
 function collidesAt(x,z){
   if(x < -29+PLAYER_RADIUS || x > 29-PLAYER_RADIUS || z < -25+PLAYER_RADIUS || z > 25-PLAYER_RADIUS)return true;
   return MAP_COLLIDERS.some(o=>Math.abs(x-o.x)<o.hx+PLAYER_RADIUS&&Math.abs(z-o.z)<o.hz+PLAYER_RADIUS);
@@ -314,18 +320,18 @@ setInterval(() => {
       bot.lastTarget=target.id;
       const desired=dist>17?1:dist<7?-1:0;
       const strafe=Math.sin(now/850+(Number(bot.id.slice(-2).charCodeAt?.(0))||0))*.055;
-      if(desired>0){bot.position.x+=dx/(dist||1)*.13;bot.position.z+=dz/(dist||1)*.13;}
-      else if(desired<0){bot.position.x-=dx/(dist||1)*.09;bot.position.z-=dz/(dist||1)*.09;}
-      bot.position.x+=(-dz/(dist||1))*strafe;bot.position.z+=(dx/(dist||1))*strafe;
+      if(desired>0)moveWithCollision(bot,dx/(dist||1)*.13,dz/(dist||1)*.13);
+      else if(desired<0)moveWithCollision(bot,-dx/(dist||1)*.09,-dz/(dist||1)*.09);
+      moveWithCollision(bot,(-dz/(dist||1))*strafe,(dx/(dist||1))*strafe);
       if(dist>19&&now>(bot.nextAbility||0)){
-        bot.position.x+=dx/(dist||1)*1.25;bot.position.z+=dz/(dist||1)*1.25;bot.nextAbility=now+9500+Math.random()*2500;
+        moveWithCollision(bot,dx/(dist||1)*1.25,dz/(dist||1)*1.25);bot.nextAbility=now+9500+Math.random()*2500;
       }
       bot.position.x=Math.max(-28,Math.min(28,bot.position.x));bot.position.z=Math.max(-24,Math.min(24,bot.position.z));
       bot.position.yaw=Math.atan2(-dx,-dz);
       if(dist<38&&now>(bot.lastShot||0)){
         bot.lastShot=now+720+Math.random()*520;
         const accuracy=Math.max(.16,Math.min(.72,.76-dist*.014));
-        if(Math.random()<accuracy){
+        if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z)){
           target.hp-=dist<10?12:dist<22?9:6;
           if(target.hp<=0){
             target.hp=0;target.alive=false;room.score[bot.team]=(room.score[bot.team]||0)+1;
