@@ -300,13 +300,13 @@ function startMatch(room) {
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
   }
-  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.roundNumber=1; room.attackTeam="ALPHA"; room.startedAt = Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
+  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.roundNumber=1; room.attackTeam="ALPHA"; room.startedAt = Date.now(); room.roundStartedAt=Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
   broadcastRoom(room);
   const state = matchState(room);
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
 }
 function matchState(room) {
-  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, alive:p.alive, position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", round:room.roundNumber||1, attackTeam:room.attackTeam||"ALPHA", defendTeam:(room.attackTeam||"ALPHA")==="ALPHA"?"BRAVO":"ALPHA", spike:room.spike||null, remaining:Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
+  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, alive:p.alive, position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", round:room.roundNumber||1, attackTeam:room.attackTeam||"ALPHA", defendTeam:(room.attackTeam||"ALPHA")==="ALPHA"?"BRAVO":"ALPHA", spike:room.spike||null, remaining:Math.max(0,(room.mode==="SPIKE"?100:300)-Math.floor((Date.now()-(room.mode==="SPIKE"?(room.roundStartedAt||room.startedAt):room.startedAt))/1000)) };
 }
 setInterval(() => {
   for (const room of rooms.values()) {
@@ -323,14 +323,15 @@ setInterval(() => {
       if(room.mode==="SPIKE"&&room.roundResetAt&&now>=room.roundResetAt){
         room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
         room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
-        room.roundResetAt=0;room.roundNotified=false;room.status="started";room.roundNumber=(room.roundNumber||1)+1;if(room.roundNumber===13)room.attackTeam=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";
+        room.roundResetAt=0;room.roundNotified=false;room.status="started";room.roundStartedAt=now;room.roundNumber=(room.roundNumber||1)+1;if(room.roundNumber===13)room.attackTeam=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_start",{round:room.roundNumber,score:room.score,attackTeam:room.attackTeam,defendTeam:room.attackTeam==="ALPHA"?"BRAVO":"ALPHA"});
         broadcastRoom(room);
       }
       continue;
     }
     if (room.status !== "started") continue;
-    if(now-room.startedAt>=300000){room.status="match_over";room.matchResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";room.roundNotified=false;}
+    if(room.mode!=="SPIKE"&&now-room.startedAt>=300000){room.status="match_over";room.matchResult=room.score.ALPHA===room.score.BRAVO?"TEMPS ÉCOULÉ — ÉGALITÉ":room.score.ALPHA>room.score.BRAVO?"TEMPS ÉCOULÉ — ALPHA":"TEMPS ÉCOULÉ — BRAVO";room.roundNotified=false;}
+    if(room.mode==="SPIKE"&&room.status==="started"&&!room.spike?.planted&&now-(room.roundStartedAt||room.startedAt)>=100000){const winner=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";finishSpikeRound(room,winner,"TEMPS ÉCOULÉ — "+winner);}
     if(room.mode==="SPIKE"&&room.spike?.planted&&room.status==="started"){
       if(room.spike.defusing&&room.spike.defuser){const defuser=room.players.find(p=>p.id===room.spike.defuser),site=room.spike.site==="A"?{x:-20,z:-4}:{x:20,z:-4};if(!defuser?.alive||Math.hypot(defuser.position.x-site.x,defuser.position.z-site.z)>3.5){room.spike.defusing=false;room.spike.defuseAt=0;room.spike.defuser=null;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}}
       if(room.spike.defusing&&now>=room.spike.defuseAt){room.spike.planted=false;finishSpikeRound(room,room.attackTeam==="ALPHA"?"BRAVO":"ALPHA","DÉSAMORÇAGE — "+(room.attackTeam==="ALPHA"?"BRAVO":"ALPHA"));}
