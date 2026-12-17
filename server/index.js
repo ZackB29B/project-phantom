@@ -386,7 +386,7 @@ function handle(client, message) {
     const x=player.position.x,z=player.position.z;
     const nearA=Math.hypot(x+20,z+4)<3.2,nearB=Math.hypot(x-20,z+4)<3.2;
     if(!room.spike?.planted&&player.team===(room.attackTeam||"ALPHA")&&(nearA||nearB)){
-      room.spike={planted:true,site:nearA?"A":"B",plantAt:Date.now(),explodeAt:Date.now()+40000,defusing:false,defuseAt:0};
+      room.spike={planted:true,site:nearA?"A":"B",plantAt:Date.now(),explodeAt:Date.now()+45000,defusing:false,defuseAt:0};
       for(const p of room.players)if(p.team===player.team)p.credits=Math.min(CREDIT_CAP,(p.credits||0)+SPIKE_PLANT_CREDITS);
       for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});return;
     }
