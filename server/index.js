@@ -517,7 +517,6 @@ setInterval(() => {
     }
     if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
     for(const player of room.players){if(player.shieldUntil&&now>=player.shieldUntil){player.shield=0;player.shieldUntil=0;}if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=player.maxAmmo||25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
-    const alivePlayers = room.players.filter(p => p.alive);
     const distance2D = (a,b) => Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z);
     const moveToward = (bot, target, amount) => {
       const dx=target.position.x-bot.position.x,dz=target.position.z-bot.position.z,dist=Math.hypot(dx,dz)||1;
@@ -541,7 +540,7 @@ setInterval(() => {
         else if(!room.spike.defusing){room.spike.defusing=true;room.spike.defuseAt=now+5000;room.spike.defuser=bot.id;for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
         continue;
       }
-      const enemies=alivePlayers.filter(p=>p.team!==bot.team);
+      const enemies=room.players.filter(p=>p.alive&&p.team!==bot.team);
       if(!enemies.length)continue;
       // Prefer vulnerable opponents, but avoid abandoning a nearby fight for a distant target.
       enemies.sort((a,b)=>{
