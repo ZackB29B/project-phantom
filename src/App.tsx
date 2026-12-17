@@ -195,8 +195,23 @@ function App() {
     if (!host) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#b7cbd4");
-    scene.fog = new THREE.Fog("#b7cbd4", 58, 155);
+    scene.background = null;
+    scene.fog = new THREE.Fog("#a9c5d1", 62, 165);
+    // Original stylized sky gradient: clean color blocking and a warm horizon,
+    // instead of the flat grey-blue background that made the map feel unfinished.
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(170, 32, 20),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: { topColor: { value: new THREE.Color("#315b86") }, midColor: { value: new THREE.Color("#83b7ca") }, horizonColor: { value: new THREE.Color("#f0c49a") } },
+        vertexShader: "varying float vHeight; void main(){ vec4 world=modelMatrix*vec4(position,1.0); vHeight=normalize(world.xyz).y; gl_Position=projectionMatrix*viewMatrix*world; }",
+        fragmentShader: "uniform vec3 topColor; uniform vec3 midColor; uniform vec3 horizonColor; varying float vHeight; void main(){ float h=clamp(vHeight*.5+.5,0.0,1.0); vec3 sky=mix(horizonColor,midColor,smoothstep(.02,.48,h)); sky=mix(sky,topColor,smoothstep(.48,.92,h)); gl_FragColor=vec4(sky,1.0); }"
+      })
+    );
+    sky.renderOrder = -1000;
+    sky.frustumCulled = false;
+    scene.add(sky);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -253,14 +268,17 @@ function App() {
       }
     }
 
-    scene.add(new THREE.HemisphereLight("#e8f4ff", "#786b61", 2.45));
-    const sun = new THREE.DirectionalLight("#fff4df", 3.1);
+    scene.add(new THREE.HemisphereLight("#d9efff", "#7d6858", 2.2));
+    const sun = new THREE.DirectionalLight("#ffe1b8", 3.35);
     sun.position.set(-18, 30, 12);
     sun.castShadow = !lowPowerMode;
     sun.shadow.mapSize.set(lowPowerMode ? 512 : 768, lowPowerMode ? 512 : 768);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
+    const coolFill = new THREE.DirectionalLight("#78bfe8", .72);
+    coolFill.position.set(24, 12, -20);
+    scene.add(coolFill);
     // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
     const makeSurfaceMap=(kind:"plaster"|"asphalt")=>{
       const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
@@ -434,8 +452,8 @@ function App() {
     const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
     facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.4,1.4);
     facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const wallWarm=new THREE.MeshPhysicalMaterial({color:yard?"#a77a5b":"#d6b995",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.34,.34),bumpMap:facadeTexture,bumpScale:.018,roughness:.78,clearcoat:.16,clearcoatRoughness:.82});
-    const wallCool=new THREE.MeshPhysicalMaterial({color:yard?"#56717d":"#a8bdc2",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.3,.3),bumpMap:facadeTexture,bumpScale:.016,roughness:.74,clearcoat:.2,clearcoatRoughness:.78});
+    const wallWarm=new THREE.MeshPhysicalMaterial({color:yard?"#bd8b63":"#e0c49a",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.22,.22),bumpMap:facadeTexture,bumpScale:.009,roughness:.82,clearcoat:.12,clearcoatRoughness:.82});
+    const wallCool=new THREE.MeshPhysicalMaterial({color:yard?"#527f8d":"#91bac6",map:facadeTexture,normalMap:plasterNormal,normalScale:new THREE.Vector2(.2,.2),bumpMap:facadeTexture,bumpScale:.008,roughness:.78,clearcoat:.16,clearcoatRoughness:.78});
     const wallShadow=new THREE.MeshStandardMaterial({color:yard?"#263b49":"#59646a",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.38,.38),bumpMap:plasterMap,bumpScale:.012,roughness:.72});
     const trimLight=new THREE.MeshPhysicalMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
