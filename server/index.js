@@ -223,8 +223,8 @@ function handle(client, message) {
     }
     if(victim){
       const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
-      if(shooter.credits!==undefined)shooter.credits=Math.min(9000,(shooter.credits||0)+200);
       if(victim.hp<=0){
+        if(shooter.credits!==undefined)shooter.credits=Math.min(9000,(shooter.credits||0)+200);
         victim.hp=0;victim.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,shooter.team);
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:victim.id,killer:shooter.id,shooter:shooter.id,score:room.score});
         if(room.mode!=="SPIKE")setTimeout(()=>{if(room.status!=="started")return;victim.hp=100;victim.alive=true;victim.position={x:victim.team==="ALPHA"?-4:4,y:1.7,z:victim.team==="ALPHA"?13:-13,yaw:victim.team==="ALPHA"?0:Math.PI};},3000);
