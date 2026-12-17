@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -197,9 +196,11 @@ function App() {
     scene.fog = new THREE.Fog("#b7cbd4", 58, 155);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.2 : 1.35));
+    const hardware = navigator as Navigator & { deviceMemory?: number };
+    const lowPowerMode = (navigator.hardwareConcurrency || 8) <= 4 || (hardware.deviceMemory || 8) <= 4;
+    const renderer = new THREE.WebGLRenderer({ antialias: !lowPowerMode, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.15 : lowPowerMode ? 1.05 : 1.3));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -210,12 +211,23 @@ function App() {
     renderer.toneMappingExposure = 1.12;
     host.appendChild(renderer.domElement);
 
-    // Image-based lighting gives metal, glass and painted surfaces a consistent response.
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    pmrem.compileEquirectangularShader();
-    const environmentTarget = pmrem.fromScene(new RoomEnvironment(), .04);
-    scene.environment = environmentTarget.texture;
-    pmrem.dispose();
+    // The first frame is rendered without image-based lighting. Build the
+    // reflection environment after the lobby is visible so shader compilation
+    // cannot block the initial PC startup.
+    let environmentTarget: THREE.WebGLRenderTarget | null = null;
+    let sceneDisposed = false;
+    const environmentTimer = window.setTimeout(() => {
+      void import("three/addons/environments/RoomEnvironment.js").then(({ RoomEnvironment }) => {
+        if (sceneDisposed) return;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        try {
+          pmrem.compileEquirectangularShader();
+          const target = pmrem.fromScene(new RoomEnvironment(), .04);
+          if (sceneDisposed) target.dispose();
+          else { environmentTarget = target; scene.environment = target.texture; }
+        } finally { pmrem.dispose(); }
+      }).catch(() => { /* Simple scene lighting remains as a safe fallback. */ });
+    }, 1100);
     const composer = new EffectComposer(renderer);
     composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.25));
     if(composer){
@@ -236,7 +248,7 @@ function App() {
     const sun = new THREE.DirectionalLight("#fff4df", 3.1);
     sun.position.set(-18, 30, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(768,768);
+    sun.shadow.mapSize.set(lowPowerMode ? 512 : 768, lowPowerMode ? 512 : 768);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
@@ -1590,7 +1602,9 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       renderer.domElement.removeEventListener("contextmenu",onContext);
       if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
       scene.traverse(obj => { if (obj instanceof THREE.Mesh) { obj.geometry.dispose(); const m=obj.material; if (Array.isArray(m)) m.forEach(v=>v.dispose()); else m.dispose(); } });
-      composer?.dispose(); environmentTarget.dispose(); renderer.dispose(); renderer.domElement.remove();
+      sceneDisposed = true;
+      window.clearTimeout(environmentTimer);
+      composer?.dispose(); environmentTarget?.dispose(); renderer.dispose(); renderer.domElement.remove();
     };
   }, [mapName]);
 
