@@ -417,6 +417,13 @@ setInterval(() => {
       });
       const target=enemies[0],{dx,dz,dist}=moveToward(bot,target,0);
       bot.lastTarget=target.id;
+      bot.abilityReadyAt ||= [0,0,0,0];
+      if(bot.agent==="ORACLE"&&bot.hp<62&&now>bot.abilityReadyAt[1]){bot.hp=Math.min(100,bot.hp+20);bot.abilityReadyAt[1]=now+24000;}
+      else if(bot.agent==="VANTA"&&(bot.shield||0)<10&&now>bot.abilityReadyAt[3]){bot.shield=30;bot.shieldUntil=now+6000;bot.abilityReadyAt[3]=now+30000;}
+      else if(bot.agent==="KAIRO"&&dist>12&&now>bot.abilityReadyAt[2]){for(let step=0;step<10;step++)moveWithCollision(bot,dx/(dist||1)*.42,dz/(dist||1)*.42);bot.abilityReadyAt[2]=now+14000;}
+      else if(bot.agent==="PULSE"&&dist<18&&now>bot.abilityReadyAt[0]){target.revealedUntil=now+3000;bot.abilityReadyAt[0]=now+18000;}
+      else if(bot.agent==="RIFT"&&dist<20&&now>bot.abilityReadyAt[1]){bot.damageBoostUntil=now+4500;bot.abilityReadyAt[1]=now+24000;}
+      else if(bot.agent==="NYX"&&bot.hp<75&&now>bot.abilityReadyAt[3]){bot.shield=25;bot.shieldUntil=now+5000;bot.abilityReadyAt[3]=now+30000;}
       const desired=dist>17?1:dist<7?-1:0;
       const strafe=Math.sin(now/850+(Number(bot.id.slice(-2).charCodeAt?.(0))||0))*.055;
       if(desired>0)moveWithCollision(bot,dx/(dist||1)*.13,dz/(dist||1)*.13);
@@ -431,7 +438,7 @@ setInterval(() => {
         bot.lastShot=now+720+Math.random()*520;
         const accuracy=Math.max(.16,Math.min(.72,.76-dist*.014));
         if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z,bot.map)){
-          target.hp-=dist<10?12:dist<22?9:6;
+          let botDamage=dist<10?12:dist<22?9:6;const absorbed=Math.min(target.shield||0,botDamage);target.shield=Math.max(0,(target.shield||0)-absorbed);botDamage-=absorbed;target.hp-=botDamage;
           if(target.hp<=0){
             target.hp=0;target.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,bot.team);
             for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:target.id,killer:bot.id,shooter:bot.id,score:room.score});
