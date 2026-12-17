@@ -188,6 +188,9 @@ function App() {
   },[]);
   useEffect(()=>{if(matchSocket?.readyState===WebSocket.OPEN)matchSocket.send(JSON.stringify({type:"update_profile",agent,map:mapName}));},[agent,mapName,matchSocket]);
   useEffect(() => {
+    // Keep the lobby lightweight: do not create WebGL, load map geometry,
+    // build procedural textures or compile shaders until a match is launched.
+    if (!started) return;
     const host = hostRef.current;
     if (!host) return;
 
@@ -1606,7 +1609,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       window.clearTimeout(environmentTimer);
       composer?.dispose(); environmentTarget?.dispose(); renderer.dispose(); renderer.domElement.remove();
     };
-  }, [mapName]);
+  }, [mapName, started]);
 
   const requestGameOrientation=()=>{try{const full=document.documentElement.requestFullscreen?.();const orientation=screen.orientation as ScreenOrientation&{lock?:(v:string)=>Promise<void>};if(orientation.lock)void Promise.resolve(full).then(()=>orientation.lock!("landscape")).catch(()=>{});}catch{}};
   const enter = () => { if(touchDeviceRef.current)void requestGameOrientation(); if(challengeResult){setKills(0);setHits(0);setChallengeResult(null);setAmmo(25);} setHealth(100);setTeamScore({ally:0,enemy:0});setTimeLeft(300);setPaused(false);if(matchSocket?.readyState===WebSocket.OPEN){setLaunchPending(true);setStarted(true);setMessage("DÉPLOIEMENT EN COURS…");sendMatch(matchRoom?{type:"start_game",mode:modeName}:{type:"quick_match",mode:modeName});}else setMatchError("Le serveur de match n'est pas connecté."); };
