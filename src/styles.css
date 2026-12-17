@@ -464,3 +464,142 @@ body{background:#080e10;color:var(--river-bone)}
 .enter-button{background:linear-gradient(180deg,#e8c47e,#a77b3c)!important;color:#111819!important;border:1px solid #f4dfb1!important;border-radius:3px!important;box-shadow:0 4px 0 #60451f,0 12px 25px #0008!important}
 .game-footer{border-top:1px solid #53645d;color:#a5b1a8}.game-footer b{color:var(--river-brass)}
 @media(max-width:760px){.game-stage:after{display:none}}
+
+
+/* COMMAND DECK 02 — RIVERS-grade pre-match lobby presentation */
+.start-screen.lobby-screen{
+  position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;
+  align-items:stretch;justify-content:flex-start;overflow:auto;
+  padding:0;
+  background:
+    radial-gradient(ellipse at 82% 36%,#b28b4b1b 0%,transparent 30%),
+    radial-gradient(ellipse at 12% 90%,#647b6824 0%,transparent 38%),
+    linear-gradient(118deg,#080e10 0%,#111d20 48%,#172326 100%)!important;
+  backdrop-filter:blur(12px);
+}
+.start-screen.lobby-screen:before{
+  opacity:.22;background-size:42px 42px;
+  background-image:linear-gradient(#c9d2c20b 1px,transparent 1px),linear-gradient(90deg,#c9d2c20b 1px,transparent 1px);
+  mask-image:linear-gradient(90deg,black,transparent 94%);
+}
+.start-screen.lobby-screen:after{
+  content:"PHANTOM";position:absolute;right:3vw;top:17%;z-index:0;
+  font:900 clamp(100px,19vw,270px)/.8 'Barlow Condensed';letter-spacing:-.07em;
+  color:#d9ad6208;pointer-events:none;white-space:nowrap;transform:scaleX(.88);
+}
+.lobby-rail{
+  position:relative;z-index:2;width:100%;height:76px;min-height:76px;flex:0 0 76px;
+  padding:0 clamp(18px,4vw,64px);gap:14px;display:flex;flex-direction:row;
+  align-items:center;justify-content:flex-start;
+  background:linear-gradient(90deg,#080e10f5,#142024f2)!important;
+  border:0;border-bottom:1px solid #d9ad624c!important;
+  box-shadow:0 12px 35px #0008;
+}
+.lobby-mark{margin:0 32px 0 0;font:900 29px/.9 'Barlow Condensed';letter-spacing:-1.5px;color:#e4c58e!important}
+.lobby-mark span{color:#d9ad62!important}
+.lobby-rail-item{
+  writing-mode:horizontal-tb;transform:none;height:100%;min-width:105px;padding:0 15px;
+  display:flex;align-items:center;justify-content:center;position:relative;
+  color:#8d9b91!important;font-size:9px;font-weight:900;letter-spacing:2px;
+  border:0!important;background:transparent;transition:color .18s,background .18s;
+}
+.lobby-rail-item:after{content:"";position:absolute;bottom:0;left:15px;right:15px;height:2px;background:transparent;transition:background .18s}
+.lobby-rail-item:hover{color:#eeeadd!important;background:#ffffff08}
+.lobby-rail-item.active{color:#f0d7a4!important;background:#d9ad620d!important;border:0!important}
+.lobby-rail-item.active:after{background:#d9ad62;box-shadow:0 0 12px #d9ad6277}
+.lobby-rail-bottom{margin:0 0 0 auto;writing-mode:horizontal-tb;color:#78867d;font-size:8px;letter-spacing:2px}
+.lobby-card{
+  position:relative;z-index:1;isolation:isolate;align-self:center;
+  width:min(1040px,calc(100% - 64px));max-width:1040px;max-height:none;overflow:visible;
+  margin:clamp(22px,4vh,52px) auto 40px;padding:clamp(24px,3vw,42px) clamp(24px,4vw,58px);
+  background:linear-gradient(135deg,#1a2829f5 0%,#101a1cf7 58%,#0b1315f7 100%)!important;
+  border:1px solid #a9a88a40!important;border-top:2px solid #d9ad62!important;border-left:1px solid #a9a88a40!important;
+  border-radius:2px!important;box-shadow:0 35px 100px #000b,inset 0 1px #ffffff18!important;
+}
+.lobby-card:before{
+  content:"";position:absolute;z-index:-1;right:0;top:0;width:38%;height:100%;
+  background:linear-gradient(135deg,transparent 10%,#d9ad6207 10.2%,transparent 10.8%),
+  repeating-linear-gradient(135deg,transparent 0 23px,#d8d1b008 24px 25px);
+  clip-path:polygon(25% 0,100% 0,100% 100%,0 100%);
+}
+.lobby-topline{padding-bottom:17px;border-bottom:1px solid #8e9b8733}
+.eyebrow{font-size:9px!important;letter-spacing:2.4px!important;color:#d9ad62!important;font-weight:900}
+.lobby-status{font-size:9px!important;letter-spacing:1.6px!important;color:#b1b9a9!important}
+.lobby-avatar{width:52px;height:52px;border:1px solid #d9ad6277!important;background:linear-gradient(145deg,#283a38,#101819);color:#f0d7a4!important;font-size:16px!important;box-shadow:inset 0 0 20px #d9ad6210}
+.lobby-avatar span{color:#d9ad62!important}
+.lobby-card h1{font:900 clamp(40px,5vw,64px)/.88 'Barlow Condensed'!important;letter-spacing:-1.2px!important;color:#e9e7d9!important;margin:24px 0 12px!important;max-width:650px;text-shadow:0 5px 25px #000b!important}
+.lobby-card h1 span{color:#d9ad62!important}
+.lobby-card>p{max-width:650px;color:#aab5a8;font-size:11px;letter-spacing:.45px;line-height:1.7;margin:12px 0 20px!important}
+.map-select{gap:10px!important;margin:18px 0 12px!important}
+.map-select button{
+  position:relative;min-height:86px;padding:17px 18px!important;overflow:hidden;
+  background:linear-gradient(115deg,#263331,#14201f 72%)!important;
+  border:1px solid #87938755!important;border-left:3px solid #65746a!important;
+  border-radius:1px!important;color:#e9e7d9!important;box-shadow:inset 0 1px #ffffff0c,0 8px 18px #0004!important;
+}
+.map-select button:before{content:"";position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(135deg,transparent 0 18px,#d9d4bf0a 19px 20px)}
+.map-select button:nth-child(2){background:linear-gradient(115deg,#3b3830,#1b2421 72%)!important}
+.map-select button.selected{border-color:#d9ad62!important;border-left-color:#d9ad62!important;background:linear-gradient(115deg,#51452f,#1d2925 76%)!important;box-shadow:inset 0 0 0 1px #d9ad6233,0 8px 22px #0006!important}
+.map-select b{font:900 18px 'Barlow Condensed'!important;letter-spacing:1.4px!important}
+.map-select small{font-size:8px!important;color:#b8c0ae!important;letter-spacing:1.7px!important}
+.agent-select{gap:9px!important;margin:13px 0 18px!important}
+.agent-select button{
+  min-height:77px;padding:14px 13px!important;gap:7px!important;
+  background:linear-gradient(145deg,#263331,#121c1d)!important;
+  border:1px solid #8793873d!important;border-bottom:2px solid #65746a!important;
+  border-radius:1px!important;color:#e9e7d9!important;box-shadow:inset 0 1px #ffffff0c!important;
+}
+.agent-select button:before{right:-5px;top:-5px;width:62px;height:62px;border-color:#d9ad6224}
+.agent-select button.selected{background:linear-gradient(145deg,#51442f,#182321)!important;border-color:#d9ad62!important;border-bottom-color:#d9ad62!important;box-shadow:inset 0 -18px 35px #d9ad6210,0 6px 20px #0005!important}
+.agent-select b{font:900 24px 'Barlow Condensed'!important;letter-spacing:1.8px!important}
+.agent-select small{font-size:7px!important;color:#b1bbae!important;letter-spacing:.9px!important}
+.mode-select{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:12px 0!important}
+.mode-select button{padding:13px 15px!important;min-height:64px;background:linear-gradient(145deg,#293633,#131e1d)!important;border:1px solid #87938744!important;border-bottom:2px solid #66746a!important;border-radius:1px!important;color:#e9e7d9!important}
+.mode-select button.selected{background:linear-gradient(145deg,#51452f,#1b2824)!important;border-color:#d9ad62!important;border-bottom-color:#d9ad62!important;box-shadow:inset 0 0 20px #d9ad6210!important}
+.mode-select b{font:900 16px 'Barlow Condensed'!important;letter-spacing:1px!important}
+.mode-select small{font-size:7px!important;color:#b6c0b3!important;letter-spacing:1.2px!important}
+.matchmaking-panel{background:linear-gradient(130deg,#0b1414eF,#182421eF)!important;border:1px solid #84918255!important;border-radius:1px!important;padding:14px 16px!important;box-shadow:inset 0 1px #ffffff0b}
+.matchmaking-head{color:#e9e7d9}
+.matchmaking-head b{font-size:10px;letter-spacing:2px;color:#d9ad62!important}
+.matchmaking-head>span{color:#b4c4ae!important}
+.matchmaking-actions button,.matchmaking-room button{background:linear-gradient(180deg,#39473b,#1a2823)!important;border:1px solid #9a9a715c!important;border-radius:1px!important;color:#eee7d2!important;letter-spacing:1.1px!important}
+.matchmaking-actions input{background:#091211!important;border:1px solid #8b92704f!important;color:#f0d7a4!important}
+.matchmaking-room>div span{background:#26332d!important;color:#d5d9c8!important;border:1px solid #a3a98b30}
+.lobby-queue{background:linear-gradient(120deg,#26332d,#121d1b)!important;border:1px solid #87938755!important;border-left:3px solid #d9ad62!important;border-radius:1px!important;padding:14px 16px!important}
+.lobby-queue small,.lobby-party span{color:#d9ad62!important}
+.lobby-queue b{font:900 18px 'Barlow Condensed'!important;color:#eee7d2}
+.lobby-queue span{color:#b0b9ab!important}
+.enter-button{
+  min-height:54px;padding:16px 20px!important;margin-top:8px;
+  background:linear-gradient(180deg,#e1c48b,#a77e47)!important;color:#101816!important;
+  border:1px solid #f1dfb8!important;border-radius:1px!important;
+  box-shadow:0 4px 0 #634b2b,0 13px 26px #0007!important;
+  font:900 11px Inter!important;letter-spacing:2px!important;
+}
+.enter-button:hover{filter:brightness(1.08);transform:translateY(-1px)!important;box-shadow:0 5px 0 #634b2b,0 16px 30px #0008!important}
+.start-foot{margin-top:20px!important;color:#94a093!important;font-size:8px!important;letter-spacing:1.5px!important}
+.start-foot i{background:#d9ad62!important;box-shadow:0 0 8px #d9ad6277!important}
+@media(max-width:760px){
+ .lobby-rail{height:60px;min-height:60px;flex-basis:60px;padding:0 12px;gap:2px}
+ .lobby-mark{margin-right:8px;font-size:23px}
+ .lobby-rail-item{min-width:0;padding:0 10px;font-size:8px;letter-spacing:1px}
+ .lobby-rail-bottom{font-size:6px;letter-spacing:1px}
+ .lobby-card{width:calc(100% - 22px);margin:14px auto 22px;padding:18px 15px}
+ .lobby-card h1{font-size:39px!important}
+ .map-select{grid-template-columns:1fr 1fr}
+ .map-select button{min-height:72px;padding:11px!important}
+ .map-select b{font-size:14px!important}
+ .agent-select{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .agent-select button{min-height:66px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:9px!important}
+ .agent-select small{text-align:left;max-width:100%;font-size:6px!important}
+ .mode-select{grid-template-columns:1fr!important}
+ .lobby-queue span{line-height:1.5}
+ .start-foot{flex-wrap:wrap;font-size:6px!important}
+}
+@media(min-width:761px) and (max-height:760px){
+ .lobby-card{margin:14px auto 22px;padding:18px 34px}
+ .lobby-card h1{font-size:43px!important;margin:15px 0 8px!important}
+ .lobby-card>p{margin:8px 0 12px!important}
+ .agent-select button{min-height:60px;padding:9px!important}
+ .map-select button{min-height:66px;padding:11px!important}
+}
