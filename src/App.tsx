@@ -1031,6 +1031,9 @@ function App() {
       armRig.add(arm);
       return arm;
     };
+    const muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),new THREE.MeshBasicMaterial({color:"#fff0bd",transparent:true,opacity:.95}));
+    muzzleFlash.position.set(.38,-.27,-1.96);muzzleFlash.scale.set(1.7,.8,2.4);muzzleFlash.visible=false;gun.add(muzzleFlash);
+    const muzzleLight=new THREE.PointLight("#ffbd72",0,5,2);muzzleLight.position.copy(muzzleFlash.position);gun.add(muzzleLight);
     const leftArm=makeArm(-1), rightArm=makeArm(1);
     // Keep the weapon readable while both hands frame it in the lower view.
     leftArm.position.x=-.03;rightArm.position.x=.02;
@@ -1044,6 +1047,7 @@ function App() {
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
     let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0;
+    let muzzleFlashUntil=0;
     const onLock = () => setLocked(document.pointerLockElement === renderer.domElement);
     const onKeyDown = (e: KeyboardEvent) => {
       if(e.code==="Tab"){e.preventDefault();setScoreboardOpen(true);}
@@ -1147,16 +1151,28 @@ function App() {
       const sensitivity = readBindings().sensitivity; yaw -= e.movementX * .0022 * sensitivity; pitch += e.movementY * .0022 * sensitivity * (readBindings().invertY ? 1 : -1);
       pitch = Math.max(-1.35, Math.min(1.35, pitch));
     };
+    const spawnShotFX=()=>{
+      const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+      const start=camera.position.clone().addScaledVector(direction,.72).add(new THREE.Vector3(.16,-.16,0));
+      const end=start.clone().addScaledVector(direction,26);
+      const geometry=new THREE.BufferGeometry().setFromPoints([start,end]);
+      const material=new THREE.LineBasicMaterial({color:"#ffe1a1",transparent:true,opacity:.82,depthWrite:false});
+      const tracer=new THREE.Line(geometry,material);tracer.frustumCulled=false;scene.add(tracer);
+      const began=performance.now();
+      const fade=(time:number)=>{const t=(time-began)/95;material.opacity=Math.max(0,.82*(1-t));if(t<1)requestAnimationFrame(fade);else{scene.remove(tracer);geometry.dispose();material.dispose();}};
+      requestAnimationFrame(fade);
+      muzzleFlashUntil=performance.now()+58;
+    };
     const shoot = () => {
       if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || pausedRef.current) return;
       if(matchRoomRef.current?.status==="started"){
         if(ammoRef.current<=0||matchSocketRef.current?.readyState!==WebSocket.OPEN)return;
-        recoil=.045;
+        recoil=.045;spawnShotFX();
         matchSocketRef.current.send(JSON.stringify({type:"fire",yaw,weapon:["PH-9","VIPER","SPECTRE","MANTIS","LONGSHOT","BASTION"].indexOf(weaponRef.current)+1}));
         return;
       }
       if(currentAmmo<=0)return;
-      currentAmmo--; setAmmo(currentAmmo); recoil = .045;
+      currentAmmo--; setAmmo(currentAmmo); recoil = .045;spawnShotFX();
       raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
       const objects = dummies.filter(d => d.visible && d.userData.team==="ENEMY").flatMap(d => d.children);
       const hit = raycaster.intersectObjects(objects, false)[0];
@@ -1272,6 +1288,7 @@ function App() {
       rightArm.rotation.z=gestureEnvelope*.12;
       if(gestureProgress>=1)abilityGestureAt=0;
       recoil = THREE.MathUtils.lerp(recoil,0,dt*12);
+      const flashActive=performance.now()<muzzleFlashUntil;muzzleFlash.visible=flashActive;muzzleLight.intensity=flashActive?3.8:0;
       (Object.keys(weaponModels) as Array<keyof typeof weaponModels>).forEach(k=>weaponModels[k].visible=weaponRef.current===k);
       if(touchDeviceRef.current&&mobileFireHeldRef.current&&performance.now()-lastShotAt>180){lastShotAt=performance.now();shoot();}
       const now=performance.now();
