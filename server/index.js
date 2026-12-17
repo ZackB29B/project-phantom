@@ -6,7 +6,8 @@ const PORT = Number(process.env.PORT || 10000);
 const MAX_PARTY = 10;
 const TEAM_SIZE = 5;
 const TICK_MS = 100;
-const BUY_SECONDS = 15;
+const BUY_SECONDS = 30;
+const buyDurationForRound = round => (round===1 || round===13 ? 45 : BUY_SECONDS);
 const ABILITY_COOLDOWNS = [18000,24000,14000,30000];
 
 const AGENT_SIGNATURES = {
@@ -476,7 +477,7 @@ function startMatch(room) {
     }
   }
   for(const player of room.players){player.credits=800;player.weapon="PH-9";player.maxAmmo=25;player.ammo=25;}
-  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.roundNumber=1; room.attackTeam="ALPHA"; room.startedAt = Date.now(); room.phase=room.mode==="SPIKE"?"buy":"combat"; room.buyPhaseUntil=room.mode==="SPIKE"?Date.now()+BUY_SECONDS*1000:0; room.roundStartedAt=room.mode==="SPIKE"?room.buyPhaseUntil:Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
+  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.roundNumber=1; room.attackTeam="ALPHA"; room.startedAt = Date.now(); room.phase=room.mode==="SPIKE"?"buy":"combat"; room.buyPhaseUntil=room.mode==="SPIKE"?Date.now()+buyDurationForRound(1)*1000:0; room.roundStartedAt=room.mode==="SPIKE"?room.buyPhaseUntil:Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
   broadcastRoom(room);
   const state = matchState(room);
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
@@ -499,8 +500,8 @@ setInterval(() => {
       if(room.mode==="SPIKE"&&room.roundResetAt&&now>=room.roundResetAt){
         room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.shield=0;p.armorTier=0;p.shieldUntil=0;p.damageBoostUntil=0;p.abilityReadyAt=[0,0,0,0];p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
         room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
-        room.roundResetAt=0;room.roundNotified=false;room.status="started";room.phase="buy";room.buyPhaseUntil=now+BUY_SECONDS*1000;room.roundStartedAt=room.buyPhaseUntil;room.roundNumber=(room.roundNumber||1)+1;if(room.roundNumber===13){room.attackTeam=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";for(const p of room.players){p.credits=800;p.lossStreak=0;p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;}}
-        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_start",{round:room.roundNumber,score:room.score,phase:"buy",buyRemaining:BUY_SECONDS,credits:p.credits,weapon:p.weapon,attackTeam:room.attackTeam,defendTeam:room.attackTeam==="ALPHA"?"BRAVO":"ALPHA"});
+        room.roundResetAt=0;room.roundNotified=false;room.status="started";room.phase="buy";room.roundNumber=(room.roundNumber||1)+1;room.buyPhaseUntil=now+buyDurationForRound(room.roundNumber)*1000;room.roundStartedAt=room.buyPhaseUntil;if(room.roundNumber===13){room.attackTeam=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";for(const p of room.players){p.credits=800;p.lossStreak=0;p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;}}
+        for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_start",{round:room.roundNumber,score:room.score,phase:"buy",buyRemaining:buyDurationForRound(room.roundNumber),credits:p.credits,weapon:p.weapon,attackTeam:room.attackTeam,defendTeam:room.attackTeam==="ALPHA"?"BRAVO":"ALPHA"});
         broadcastRoom(room);
       }
       continue;
@@ -531,7 +532,7 @@ setInterval(() => {
         sites.sort((a,b)=>Math.hypot(a.x-bot.position.x,a.z-bot.position.z)-Math.hypot(b.x-bot.position.x,b.z-bot.position.z));
         const site=sites[0],dist=Math.hypot(site.x-bot.position.x,site.z-bot.position.z);
         if(dist>2.2){moveWithCollision(bot,(site.x-bot.position.x)/(dist||1)*.15,(site.z-bot.position.z)/(dist||1)*.15);bot.position.yaw=Math.atan2(-(site.x-bot.position.x),-(site.z-bot.position.z));}
-        else{room.spike={planted:true,site:site.site,plantAt:now,explodeAt:now+40000,defusing:false,defuseAt:0};for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
+        else{room.spike={planted:true,site:site.site,plantAt:now,explodeAt:now+45000,defusing:false,defuseAt:0};for(const p of room.players)if(!p.bot)send(clients.get(p.id),"spike_state",{spike:room.spike});}
         continue;
       }
       if(room.mode==="SPIKE"&&room.phase==="combat"&&bot.team!==(room.attackTeam||"ALPHA")&&room.spike?.planted){
