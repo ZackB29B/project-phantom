@@ -776,7 +776,7 @@ function App() {
         rolePart(new THREE.BoxGeometry(.52,.08,.18),roleMaterial,0,2.25,.18);
         rolePart(new THREE.BoxGeometry(.12,.32,.16),darkRole,.46,1.45,.02,0,0,-.3);
       }else if(agentName==="VANTA"){
-        const hood=new THREE.Mesh(new THREE.SphereGeometry(.54,16,12),darkRole);hood.position.set(0,2.04,.045);hood.scale.set(1.12,1.02,1.08);hood.castShadow=true;model.add(hood);
+        const hood=new THREE.Mesh(new THREE.SphereGeometry(.54,16,12,0,Math.PI*2,0,Math.PI*.34),darkRole);hood.position.set(0,2.08,.045);hood.scale.set(1.12,1.02,1.08);hood.castShadow=true;model.add(hood);
         rolePart(new THREE.BoxGeometry(.46,.1,.11),roleMaterial,0,1.77,.25);
       }else if(agentName==="RIFT"){
         rolePart(new THREE.ConeGeometry(.12,.42,4),roleMaterial,-.39,2.28,.04,0,0,.5);
