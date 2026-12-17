@@ -904,6 +904,42 @@ function App() {
             material.emissiveIntensity=.38;
           }
         });
+        // Give every weapon a readable silhouette, not merely a different accent color.
+        const weaponMetal=new THREE.MeshStandardMaterial({color:"#71838b",metalness:.78,roughness:.3});
+        const weaponPolymer=new THREE.MeshStandardMaterial({color:"#111d29",metalness:.12,roughness:.72});
+        const weaponGlow=new THREE.MeshStandardMaterial({color:weaponAccents[kind],emissive:weaponAccents[kind],emissiveIntensity:.32,roughness:.34});
+        const addAddon=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0)=>{
+          const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;authored.add(mesh);return mesh;
+        };
+        if(kind==="PH-9"){
+          authored.scale.setScalar(.76);
+          authored.traverse((object:any)=>{if(["Stock","Stock_Cheek","Scope_Body","Scope_Glass","Optic_Lens","Top_Rail"].includes(object.name))object.visible=false;});
+          addAddon(new THREE.CylinderGeometry(.065,.065,.42,12),weaponMetal,.38,-.27,-1.92,Math.PI/2);
+          addAddon(new THREE.BoxGeometry(.12,.12,.12),weaponGlow,.38,-.27,-2.16);
+        }else if(kind==="MANTIS"){
+          authored.scale.setScalar(.86);
+          authored.traverse((object:any)=>{if(["Stock_Cheek","Scope_Body","Scope_Glass","Optic_Lens"].includes(object.name))object.visible=false;});
+          addAddon(new THREE.BoxGeometry(.13,.34,.18),weaponPolymer,.38,-.54,-1.13,-.18);
+          addAddon(new THREE.BoxGeometry(.08,.08,.42),weaponGlow,.54,-.3,-1.12);
+        }else if(kind==="SPECTRE"){
+          authored.traverse((object:any)=>{if(object.name==="Scope_Body")object.scale.set(1.18,1.18,1.25);});
+          addAddon(new THREE.CylinderGeometry(.105,.105,.52,14),weaponMetal,.38,-.27,-2.31,Math.PI/2);
+          addAddon(new THREE.TorusGeometry(.11,.025,7,16),weaponGlow,.38,-.27,-2.56,Math.PI/2);
+        }else if(kind==="LONGSHOT"){
+          authored.scale.setScalar(1.08);
+          authored.traverse((object:any)=>{if(object.name==="Scope_Body")object.scale.set(1.38,1.32,1.7);});
+          addAddon(new THREE.CylinderGeometry(.115,.13,.9,16),weaponMetal,.38,-.27,-2.47,Math.PI/2);
+          addAddon(new THREE.TorusGeometry(.13,.026,8,18),weaponGlow,.38,-.27,-2.91,Math.PI/2);
+          addAddon(new THREE.BoxGeometry(.24,.1,.38),weaponPolymer,.38,-.43,-.04);
+        }else if(kind==="BASTION"){
+          authored.scale.setScalar(1.08);
+          addAddon(new THREE.CylinderGeometry(.23,.23,.3,18),weaponPolymer,.38,-.67,-.78);
+          addAddon(new THREE.TorusGeometry(.225,.025,8,18),weaponMetal,.38,-.67,-.78,Math.PI/2);
+          addAddon(new THREE.BoxGeometry(.32,.08,.42),weaponGlow,.38,-.25,-1.2);
+        }else{
+          addAddon(new THREE.BoxGeometry(.12,.1,.28),weaponPolymer,.38,-.4,-.02);
+          addAddon(new THREE.BoxGeometry(.035,.045,.36),weaponGlow,.535,-.28,-.92);
+        }
         // Hide, but retain, the handcrafted fallback meshes.
         weapon.children.forEach(child=>child.visible=false);
         authored.name="PHANTOM_AUTHORED_RIFLE_"+kind;
