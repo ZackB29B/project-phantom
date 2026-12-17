@@ -205,7 +205,7 @@ function App() {
     const renderer = new THREE.WebGLRenderer({ antialias: !lowPowerMode, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.15 : lowPowerMode ? 1.05 : 1.3));
     renderer.setSize(host.clientWidth, host.clientHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !lowPowerMode;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.info.autoReset = true;
@@ -231,26 +231,32 @@ function App() {
         } finally { pmrem.dispose(); }
       }).catch(() => { /* Simple scene lighting remains as a safe fallback. */ });
     }, 1100);
-    const composer = new EffectComposer(renderer);
-    composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.25));
-    if(composer){
-      composer.addPass(new RenderPass(scene,camera));
-      // SSAO is intentionally omitted: it adds a costly full-screen pass and stalls weaker PCs.
-      // Baked material detail, shadows and the grade preserve depth at a much lower startup cost.
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.14,.24,.92));
-      // Competitive stylized grade: controlled contrast, clean team colors, warm sun and cool shadows.
-      const phantomGrade = new ShaderPass({
-        uniforms: { tDiffuse: { value: null }, uContrast: { value: 1.075 }, uSaturation: { value: 1.09 }, uVignette: { value: .16 } },
-        vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-        fragmentShader: "uniform sampler2D tDiffuse; uniform float uContrast; uniform float uSaturation; uniform float uVignette; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; c=(c-vec3(.5))*uContrast+vec3(.5); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSaturation); float shadow=1.0-smoothstep(.04,.48,l); float highlight=smoothstep(.58,1.0,l); c*=mix(vec3(1.035,1.025,1.0),vec3(.985,1.005,1.035),shadow); c+=highlight*vec3(.018,.009,-.006); vec2 p=vUv-.5; float vignette=1.0-uVignette*smoothstep(.22,.78,dot(p,p)*1.8); c*=vignette; gl_FragColor=vec4(max(c,vec3(0.0)),1.0); }"
-      });
-      composer.addPass(phantomGrade);
+    let composer: EffectComposer | null = null;
+    // Post-processing is reserved for machines with enough headroom. The
+    // base materials and lighting already carry the art direction.
+    if (!lowPowerMode) {
+      try {
+        composer = new EffectComposer(renderer);
+        composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.15));
+        composer.addPass(new RenderPass(scene,camera));
+        composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.11,.2,.94));
+        const phantomGrade = new ShaderPass({
+          uniforms: { tDiffuse: { value: null }, uContrast: { value: 1.075 }, uSaturation: { value: 1.09 }, uVignette: { value: .12 } },
+          vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+          fragmentShader: "uniform sampler2D tDiffuse; uniform float uContrast; uniform float uSaturation; uniform float uVignette; varying vec2 vUv; void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; c=(c-vec3(.5))*uContrast+vec3(.5); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSaturation); float shadow=1.0-smoothstep(.04,.48,l); float highlight=smoothstep(.58,1.0,l); c*=mix(vec3(1.035,1.025,1.0),vec3(.985,1.005,1.035),shadow); c+=highlight*vec3(.018,.009,-.006); vec2 p=vUv-.5; float vignette=1.0-uVignette*smoothstep(.22,.78,dot(p,p)*1.8); c*=vignette; gl_FragColor=vec4(max(c,vec3(0.0)),1.0); }"
+        });
+        composer.addPass(phantomGrade);
+      } catch (error) {
+        console.warn("Phantom post-processing disabled; using direct renderer", error);
+        composer?.dispose();
+        composer = null;
+      }
     }
 
     scene.add(new THREE.HemisphereLight("#e8f4ff", "#786b61", 2.45));
     const sun = new THREE.DirectionalLight("#fff4df", 3.1);
     sun.position.set(-18, 30, 12);
-    sun.castShadow = true;
+    sun.castShadow = !lowPowerMode;
     sun.shadow.mapSize.set(lowPowerMode ? 512 : 768, lowPowerMode ? 512 : 768);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
@@ -1312,7 +1318,7 @@ function App() {
       const height = Math.max(1, host.clientHeight);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDeviceRef.current ? 1.25 : 1.7));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchDeviceRef.current ? 1.1 : lowPowerMode ? 1 : 1.3));
       renderer.setSize(width, height, false);
       composer?.setSize(width,height);
     };
