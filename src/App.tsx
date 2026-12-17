@@ -1090,12 +1090,29 @@ function App() {
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
     let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0, reloadAnimAt = 0, weaponSwapAt = 0, previousWeapon = weaponRef.current;
     let muzzleFlashUntil=0;
+    let combatAudio:AudioContext|null=null;
+    const playCombatSound=(kind:"shot"|"reload"|"hit")=>{
+      try{
+        const AudioCtor=window.AudioContext||(window as any).webkitAudioContext;
+        if(!AudioCtor)return;
+        combatAudio ||= new AudioCtor();
+        if(combatAudio.state==="suspended")void combatAudio.resume();
+        const now=combatAudio.currentTime,osc=combatAudio.createOscillator(),gain=combatAudio.createGain();
+        osc.type=kind==="shot"?"sawtooth":kind==="reload"?"square":"triangle";
+        const start=kind==="shot"?125:kind==="reload"?620:880;
+        const end=kind==="shot"?48:kind==="reload"?260:520;
+        osc.frequency.setValueAtTime(start,now);osc.frequency.exponentialRampToValueAtTime(end,now+(kind==="shot"?.085:kind==="reload"?.12:.055));
+        gain.gain.setValueAtTime(kind==="shot"?.055:kind==="reload"?.025:.018,now);
+        gain.gain.exponentialRampToValueAtTime(.001,now+(kind==="shot"?.09:kind==="reload"?.13:.06));
+        osc.connect(gain);gain.connect(combatAudio.destination);osc.start(now);osc.stop(now+(kind==="shot"?.095:kind==="reload"?.14:.065));
+      }catch{}
+    };
     const onLock = () => setLocked(document.pointerLockElement === renderer.domElement);
     const onKeyDown = (e: KeyboardEvent) => {
       if(e.code==="Tab"){e.preventDefault();setScoreboardOpen(true);}
       keys.add(e.code);
       if (e.code === "Space") e.preventDefault();
-      if (e.code === readBindings().reload && (matchRoomRef.current?.status==="started" ? ammoRef.current < 25 : currentAmmo < 25)) { if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"reload"}));reloadAnimAt=performance.now();setMessage("RECHARGEMENT…");}else{reloadAnimAt=performance.now();currentAmmo=25;setAmmo(25);setMessage("RECHARGÉ");} }
+      if (e.code === readBindings().reload && (matchRoomRef.current?.status==="started" ? ammoRef.current < 25 : currentAmmo < 25)) { if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"reload"}));reloadAnimAt=performance.now();playCombatSound("reload");setMessage("RECHARGEMENT…");}else{reloadAnimAt=performance.now();playCombatSound("reload");currentAmmo=25;setAmmo(25);setMessage("RECHARGÉ");} }
       const binds = readBindings();
       if (e.code === binds.weapon1) {setWeapon("PH-9");weaponSwapAt=performance.now();}
       if (e.code === binds.weapon2) {setWeapon("VIPER");weaponSwapAt=performance.now();}
@@ -1209,12 +1226,12 @@ function App() {
       if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || pausedRef.current) return;
       if(matchRoomRef.current?.status==="started"){
         if(ammoRef.current<=0||matchSocketRef.current?.readyState!==WebSocket.OPEN)return;
-        recoil=.075;spawnShotFX();
+        recoil=.075;playCombatSound("shot");spawnShotFX();
         matchSocketRef.current.send(JSON.stringify({type:"fire",yaw,weapon:["PH-9","VIPER","SPECTRE","MANTIS","LONGSHOT","BASTION"].indexOf(weaponRef.current)+1}));
         return;
       }
       if(currentAmmo<=0)return;
-      currentAmmo--; setAmmo(currentAmmo); recoil = .075;spawnShotFX();
+      currentAmmo--; setAmmo(currentAmmo); recoil = .075;playCombatSound("shot");spawnShotFX();
       const movingSpread=keys.has(readBindings().sprint)?0.018:keys.has(readBindings().crouch)?0.0018:0.006;
       const weaponSpread=weaponRef.current==="LONGSHOT"?.0015:weaponRef.current==="SPECTRE"?.004:weaponRef.current==="BASTION"?.009:.006;
       raycaster.setFromCamera(new THREE.Vector2((Math.random()-.5)*(movingSpread+weaponSpread),(Math.random()-.5)*(movingSpread+weaponSpread)), camera);
@@ -1326,7 +1343,7 @@ function App() {
       const swapEnvelope=weaponSwapAt?Math.sin(Math.PI*swapProgress):0;
       gun.position.y=walkBob+gestureLift-reloadEnvelope*.19-swapEnvelope*.055;
       gun.position.z=recoil+gestureReach+Math.abs(strafeAmount)*.12+reloadEnvelope*.2+swapEnvelope*.12;
-      gun.rotation.x=THREE.MathUtils.lerp(gun.rotation.x,forwardAmount*.2+(isMoving?-.012:0)+reloadEnvelope*.48+swapEnvelope*.12,dt*8);
+      gun.rotation.x=THREE.MathUtils.lerp(gun.rotation.x,forwardAmount*.2+(isMoving?-.012:0)+reloadEnvelope*.48+swapEnvelope*.12+recoil*1.7,dt*8);
       gun.rotation.y=THREE.MathUtils.lerp(gun.rotation.y,-strafeAmount*.48+reloadEnvelope*.16,dt*9);
       gun.rotation.z=THREE.MathUtils.lerp(gun.rotation.z,-strafeAmount*.7-reloadEnvelope*.18,dt*8);
       if(reloadProgress>=1)reloadAnimAt=0;
