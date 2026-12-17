@@ -1088,18 +1088,18 @@ function App() {
     setIsTouchDevice(touchDeviceRef.current);
     const raycaster = new THREE.Raycaster();
     let yaw = 0, pitch = 0, verticalVelocity = 0, grounded = true, last = performance.now(), recoil = 0, scoped = false;
-    let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0;
+    let currentAmmo = 25, isAlive = true, raf = 0, lastShotAt = 0, lastNetworkSend = 0, reloadAnimAt = 0, weaponSwapAt = 0, previousWeapon = weaponRef.current;
     let muzzleFlashUntil=0;
     const onLock = () => setLocked(document.pointerLockElement === renderer.domElement);
     const onKeyDown = (e: KeyboardEvent) => {
       if(e.code==="Tab"){e.preventDefault();setScoreboardOpen(true);}
       keys.add(e.code);
       if (e.code === "Space") e.preventDefault();
-      if (e.code === readBindings().reload && (matchRoomRef.current?.status==="started" ? ammoRef.current < 25 : currentAmmo < 25)) { if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"reload"}));setMessage("RECHARGEMENT…");}else{currentAmmo=25;setAmmo(25);setMessage("RECHARGÉ");} }
+      if (e.code === readBindings().reload && (matchRoomRef.current?.status==="started" ? ammoRef.current < 25 : currentAmmo < 25)) { if(matchRoomRef.current?.status==="started"&&matchSocketRef.current?.readyState===WebSocket.OPEN){matchSocketRef.current.send(JSON.stringify({type:"reload"}));reloadAnimAt=performance.now();setMessage("RECHARGEMENT…");}else{reloadAnimAt=performance.now();currentAmmo=25;setAmmo(25);setMessage("RECHARGÉ");} }
       const binds = readBindings();
-      if (e.code === binds.weapon1) setWeapon("PH-9");
-      if (e.code === binds.weapon2) setWeapon("VIPER");
-      if (e.code === binds.weapon3) setWeapon("SPECTRE");
+      if (e.code === binds.weapon1) {setWeapon("PH-9");weaponSwapAt=performance.now();}
+      if (e.code === binds.weapon2) {setWeapon("VIPER");weaponSwapAt=performance.now();}
+      if (e.code === binds.weapon3) {setWeapon("SPECTRE");weaponSwapAt=performance.now();}
       const abilityKeys=[binds.ability1,binds.ability2,binds.ability3,binds.ability4];
       const abilityIndex=abilityKeys.indexOf(e.code);
       if(abilityIndex>=0 && !e.repeat && (document.pointerLockElement===renderer.domElement || touchDeviceRef.current)){
@@ -1209,13 +1209,15 @@ function App() {
       if ((!touchDeviceRef.current && document.pointerLockElement !== renderer.domElement) || pausedRef.current) return;
       if(matchRoomRef.current?.status==="started"){
         if(ammoRef.current<=0||matchSocketRef.current?.readyState!==WebSocket.OPEN)return;
-        recoil=.045;spawnShotFX();
+        recoil=.075;spawnShotFX();
         matchSocketRef.current.send(JSON.stringify({type:"fire",yaw,weapon:["PH-9","VIPER","SPECTRE","MANTIS","LONGSHOT","BASTION"].indexOf(weaponRef.current)+1}));
         return;
       }
       if(currentAmmo<=0)return;
-      currentAmmo--; setAmmo(currentAmmo); recoil = .045;spawnShotFX();
-      raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
+      currentAmmo--; setAmmo(currentAmmo); recoil = .075;spawnShotFX();
+      const movingSpread=keys.has(readBindings().sprint)?0.018:keys.has(readBindings().crouch)?0.0018:0.006;
+      const weaponSpread=weaponRef.current==="LONGSHOT"?.0015:weaponRef.current==="SPECTRE"?.004:weaponRef.current==="BASTION"?.009:.006;
+      raycaster.setFromCamera(new THREE.Vector2((Math.random()-.5)*(movingSpread+weaponSpread),(Math.random()-.5)*(movingSpread+weaponSpread)), camera);
       const objects = dummies.filter(d => d.visible && d.userData.team==="ENEMY").flatMap(d => d.children);
       const hit = raycaster.intersectObjects(objects, false)[0];
       if (hit && hit.distance < 65) {
@@ -1318,11 +1320,19 @@ function App() {
       const gestureEnvelope=abilityGestureAt?Math.sin(Math.PI*gestureProgress):0;
       const gestureLift=gestureEnvelope*(abilityGestureIndex===2?-.12:-.2);
       const gestureReach=gestureEnvelope*(abilityGestureIndex===3?-.16:-.1);
-      gun.position.y=walkBob+gestureLift;
-      gun.position.z=recoil+gestureReach+Math.abs(strafeAmount)*.12;
-      gun.rotation.x=THREE.MathUtils.lerp(gun.rotation.x,forwardAmount*.2+(isMoving?-.012:0),dt*8);
-      gun.rotation.y=THREE.MathUtils.lerp(gun.rotation.y,-strafeAmount*.48,dt*9);
-      gun.rotation.z=THREE.MathUtils.lerp(gun.rotation.z,-strafeAmount*.7,dt*8);
+      const reloadProgress=reloadAnimAt?Math.min(1,(frameTime-reloadAnimAt)/1450):1;
+      const reloadEnvelope=reloadAnimAt?Math.sin(Math.PI*reloadProgress):0;
+      const swapProgress=weaponSwapAt?Math.min(1,(frameTime-weaponSwapAt)/360):1;
+      const swapEnvelope=weaponSwapAt?Math.sin(Math.PI*swapProgress):0;
+      gun.position.y=walkBob+gestureLift-reloadEnvelope*.19-swapEnvelope*.055;
+      gun.position.z=recoil+gestureReach+Math.abs(strafeAmount)*.12+reloadEnvelope*.2+swapEnvelope*.12;
+      gun.rotation.x=THREE.MathUtils.lerp(gun.rotation.x,forwardAmount*.2+(isMoving?-.012:0)+reloadEnvelope*.48+swapEnvelope*.12,dt*8);
+      gun.rotation.y=THREE.MathUtils.lerp(gun.rotation.y,-strafeAmount*.48+reloadEnvelope*.16,dt*9);
+      gun.rotation.z=THREE.MathUtils.lerp(gun.rotation.z,-strafeAmount*.7-reloadEnvelope*.18,dt*8);
+      if(reloadProgress>=1)reloadAnimAt=0;
+      if(swapProgress>=1)weaponSwapAt=0;
+      if(previousWeapon!==weaponRef.current){previousWeapon=weaponRef.current;weaponSwapAt=frameTime;}
+
       armRig.rotation.x=gestureEnvelope*(abilityGestureIndex===2?-.18:-.34);
       armRig.rotation.z=gestureEnvelope*(abilityGestureIndex===0?-.12:abilityGestureIndex===1?.1:abilityGestureIndex===3?-.08:.04);
       leftArm.rotation.x=gestureEnvelope*-.16;
