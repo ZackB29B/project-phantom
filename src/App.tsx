@@ -445,7 +445,7 @@ function App() {
     const trimLight=new THREE.MeshPhysicalMaterial({color:yard?"#d2b88e":"#f2dfbd",map:plasterMap,normalMap:plasterNormal,normalScale:new THREE.Vector2(.18,.18),roughness:.58,clearcoat:.22,clearcoatRoughness:.72});
     const metalDark=new THREE.MeshStandardMaterial({color:"#273642",roughness:.48,metalness:.42});
     const metalEdge=new THREE.MeshStandardMaterial({color:"#71828a",roughness:.32,metalness:.64});
-    const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#6ec7d0":"#8ecbd0",roughness:.18,metalness:.18,transparent:true,opacity:.88,clearcoat:.7});
+    const glassBlue=new THREE.MeshPhysicalMaterial({color:yard?"#69cbd5":"#80b8d2",roughness:.12,metalness:.24,transparent:true,opacity:.72,clearcoat:.85,clearcoatRoughness:.16,emissive:new THREE.Color(yard?"#125b68":"#173e62"),emissiveIntensity:.16});
     const glowCyan=emissive("#38cfc4",.85),glowAmber=emissive("#f4b65d",.75);
     const addBox=(parent:THREE.Object3D,x:number,y:number,z:number,sx:number,sy:number,sz:number,material:THREE.Material)=>{
       const mesh=new THREE.Mesh(bevelBoxGeometry(sx,sy,sz),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
@@ -485,6 +485,11 @@ function App() {
         // Deep-set glazing with layered stone reveals, metal mullions and a projecting sill.
         addBox(group,wx,wy,d/2+.045,1.72,2.12,.2,metalDark);
         addBox(group,wx,wy,d/2+.155,1.34,1.72,.055,glassBlue);
+        // Thin interior mullions and a warm sill light give windows real depth
+        // without adding expensive dynamic lights.
+        addBox(group,wx-.48,wy,d/2+.194,.025,1.5,.018,metalEdge);
+        addBox(group,wx+.48,wy,d/2+.194,.025,1.5,.018,metalEdge);
+        addBox(group,wx,wy-.82,d/2+.205,.92,.035,.025,glowAmber);
         addBox(group,wx-.82,wy,d/2+.22,.13,2.22,.28,trimLight);
         addBox(group,wx+.82,wy,d/2+.22,.13,2.22,.28,trimLight);
         addBox(group,wx,wy+1.08,d/2+.22,1.78,.14,.28,trimLight);
@@ -508,6 +513,7 @@ function App() {
         const ux=-w*.39+j*(w*.78/Math.max(1,count));
         addBox(group,ux,upperY,d/2+.055,1.08,.94,.18,metalDark);
         addBox(group,ux,upperY,d/2+.16,.82,.68,.045,glassBlue);
+        addBox(group,ux,upperY-.29,d/2+.195,.58,.025,.02,glowCyan);
         addBox(group,ux-.45,upperY,d/2+.2,.075,.86,.12,trimLight);
         addBox(group,ux+.45,upperY,d/2+.2,.075,.86,.12,trimLight);
         addBox(group,ux,upperY,d/2+.205,.045,.68,.04,metalDark);
@@ -647,6 +653,8 @@ function App() {
         const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.35),new THREE.MeshStandardMaterial({color:side<0?"#3b7779":"#9b5555",roughness:.88,side:THREE.DoubleSide}));
         banner.position.set(side*8.5,5.75,z+.08);banner.rotation.y=side<0?.08:-.08;scene.add(banner);
         addBox(scene,side*8.5,6.46,z+.1,1.12,.08,.08,trimLight);
+        const bannerMark=new THREE.Mesh(new THREE.PlaneGeometry(.58,.78),new THREE.MeshBasicMaterial({color:side<0?"#a8fff0":"#ffe0a2",transparent:true,opacity:.9,side:THREE.DoubleSide}));
+        bannerMark.position.set(side*8.5,5.78,z+.105);bannerMark.rotation.y=side<0?.08:-.08;scene.add(bannerMark);
       }
     }
     // Rooftop ventilation clusters and facade-mounted signage add mid-distance detail.
