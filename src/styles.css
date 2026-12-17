@@ -898,3 +898,34 @@ body{background:var(--valorant-ink);color:var(--valorant-white)}
  .buy-armor-grid span{font-size:7px}
  .buy-armor-grid strong{font-size:10px}
 }
+
+
+/* Expanded 30-operator roster */
+.agent-roster-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px;padding-bottom:8px;border-bottom:1px solid #71809266}
+.agent-roster-head b{font:900 13px 'Barlow Condensed',sans-serif;letter-spacing:1.6px;color:#f2f0eb}
+.agent-roster-head span{font:700 9px monospace;letter-spacing:1px;color:#ff5966}
+.agent-select{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px!important;max-height:min(43vh,390px);overflow-y:auto;overscroll-behavior:contain;padding:2px 5px 8px 2px;scrollbar-width:thin;scrollbar-color:#ff4655 #172330}
+.agent-select button{position:relative;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:4px;min-width:0;min-height:74px;padding:9px 10px!important;background:linear-gradient(145deg,#253443,#14212d)!important;border:1px solid #647487!important;border-left:3px solid var(--agent-accent,#718092)!important;border-radius:2px!important;text-align:left;overflow:hidden}
+.agent-select button:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--agent-accent,#718092);opacity:.2}
+.agent-select button.selected{border-color:var(--agent-accent,#ff4655)!important;border-left-color:var(--agent-accent,#ff4655)!important;background:linear-gradient(145deg,#3a303c,#1c2b39)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--agent-accent,#ff4655) 25%,transparent),0 0 15px color-mix(in srgb,var(--agent-accent,#ff4655) 15%,transparent)!important}
+.agent-select button>b{display:flex;align-items:center;gap:7px;font:900 19px/.95 'Barlow Condensed',sans-serif!important;letter-spacing:.7px;color:#f4f1eb!important;white-space:nowrap}
+.agent-select button>b small{font:700 8px monospace!important;color:var(--agent-accent,#aab4bf)!important}
+.agent-select button>span{font:800 8px monospace;letter-spacing:1px;color:var(--agent-accent,#ff5966);white-space:nowrap}
+.agent-select button>small{font-size:9px!important;line-height:1.25;color:#aeb8c2!important;white-space:normal;text-align:left}
+.agent-dossier{margin-top:8px;padding:12px 14px;background:#0d1924;border:1px solid #607080;border-left:3px solid var(--valorant-red);display:flex;flex-direction:column;gap:7px}
+.agent-dossier>div:first-child{display:flex;align-items:baseline;gap:10px}
+.agent-dossier>div:first-child b{font:900 23px 'Barlow Condensed',sans-serif;color:#f3f0e9}
+.agent-dossier>div:first-child span{font:800 9px monospace;letter-spacing:1px;color:#ff6572}
+.agent-dossier p{font-size:11px;line-height:1.45;color:#c1cbd3;margin:0}
+.agent-dossier>small{font-size:10px;line-height:1.4;color:#e5c7a6}
+.agent-dossier>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.agent-dossier>div:last-child span{font-size:9px;line-height:1.35;color:#aeb9c4}
+.agent-dossier>div:last-child b{color:#ff6874}
+@media(max-width:760px){
+ .agent-select{grid-template-columns:repeat(2,minmax(0,1fr));max-height:34vh;gap:5px!important}
+ .agent-select button{min-height:62px;padding:7px!important}
+ .agent-select button>b{font-size:16px!important}
+ .agent-select button>small{font-size:8px!important}
+ .agent-dossier{padding:9px}
+ .agent-dossier>div:last-child{gap:4px}
+}
