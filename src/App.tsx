@@ -240,7 +240,8 @@ function App() {
     // The map's authored sky dome below supplies the gradient, cloud masses
     // and sun sprite. Keep one sky layer to avoid overdraw and depth conflicts.
     scene.background = new THREE.Color("#182328");
-    scene.fog = new THREE.Fog("#66716b", 64, 178);
+    const yardScene = mapName === "NEON YARD";
+    scene.fog = new THREE.Fog(yardScene ? "#71858a" : "#8a8178", 76, 194);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -249,8 +250,8 @@ function App() {
     const memoryGb=hardware.deviceMemory||4;
     const lowPowerMode = touchRenderMode || cpuCores <= 4 || memoryGb <= 6;
     const highQualityMode = !touchRenderMode && cpuCores >= 8 && memoryGb >= 12;
-    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", depth: true, stencil: false, preserveDrawingBuffer: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1 : lowPowerMode ? .95 : 1.2));
+    const renderer = new THREE.WebGLRenderer({ antialias: highQualityMode, powerPreference: "high-performance", depth: true, stencil: false, preserveDrawingBuffer: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1 : lowPowerMode ? .95 : highQualityMode ? 1.35 : 1.2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -258,7 +259,7 @@ function App() {
     renderer.info.autoReset = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = highQualityMode ? 1.18 : 1.12;
     host.appendChild(renderer.domElement);
 
     // The first frame is rendered without image-based lighting. Build the
@@ -289,9 +290,12 @@ function App() {
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
-    const coolFill = new THREE.DirectionalLight("#91aeb0", .42);
+    const coolFill = new THREE.DirectionalLight("#91b9d0", .52);
     coolFill.position.set(24, 12, -20);
     scene.add(coolFill);
+    const warmRim = new THREE.DirectionalLight("#f4bd91", .38);
+    warmRim.position.set(8, 16, 28);
+    scene.add(warmRim);
     // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
     const makeSurfaceMap=(kind:"plaster"|"asphalt")=>{
       const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
@@ -354,20 +358,20 @@ function App() {
           "#include <opaque_fragment>",
           `float riversLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
            float riversBand = riversLuma < 0.16 ? 0.52 : (riversLuma < 0.34 ? 0.72 : (riversLuma < 0.62 ? 0.91 : 1.08));
-           vec3 riversShadow = vec3(0.76, 0.82, 0.94);
+           vec3 riversShadow = vec3(0.72, 0.80, 0.96);
            vec3 riversSun = vec3(1.10, 1.045, 0.98);
            outgoingLight *= riversBand;
            outgoingLight *= mix(riversShadow, riversSun, smoothstep(0.16, 0.84, riversLuma));
            float riversFacing = max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
            float riversRim = pow(1.0 - riversFacing, 3.0);
-           outgoingLight += vec3(0.10, 0.22, 0.34) * riversRim * 0.20;
+           outgoingLight += vec3(0.12, 0.24, 0.38) * riversRim * 0.24;
            float riversDistance = length(vViewPosition);
            float riversHaze = smoothstep(68.0, 172.0, riversDistance) * 0.16;
            outgoingLight = mix(outgoingLight, vec3(0.40, 0.48, 0.49), riversHaze);
            #include <opaque_fragment>`
         );
       };
-      material.customProgramCacheKey = () => "phantom-rivers-warm-cool-rim-haze-v3";
+      material.customProgramCacheKey = () => "phantom-rivers-warm-cool-rim-haze-v4";
       material.needsUpdate = true;
       return material;
     };
