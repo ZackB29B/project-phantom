@@ -20,21 +20,26 @@ const MAP_COLLIDERS=[
   {x:-19,z:-4,hx:1.55,hz:1.5},{x:19,z:-4,hx:1.55,hz:1.5}
 ];
 const PLAYER_RADIUS=.42;
+const YARD_COLLIDERS=[
+  {x:-9,z:-1,hx:2.72,hz:1.32},{x:9,z:1,hx:2.72,hz:1.32},
+  {x:-17,z:9,hx:2.2,hz:1.22},{x:17,z:-9,hx:2.2,hz:1.22},
+  {x:0,z:-14,hx:3.72,hz:.42},{x:0,z:14,hx:3.72,hz:.42}
+];
+function collidersFor(map){return map==="NEON YARD"?MAP_COLLIDERS.concat(YARD_COLLIDERS):MAP_COLLIDERS;}
 function moveWithCollision(player,dx,dz){
   const nx=player.position.x+dx,nz=player.position.z+dz;
-  if(!collidesAt(nx,player.position.z))player.position.x=nx;
-  if(!collidesAt(player.position.x,nz))player.position.z=nz;
+  if(!collidesAt(nx,player.position.z,player.map))player.position.x=nx;
+  if(!collidesAt(player.position.x,nz,player.map))player.position.z=nz;
 }
-
-function collidesAt(x,z){
+function collidesAt(x,z,map){
   if(x < -29+PLAYER_RADIUS || x > 29-PLAYER_RADIUS || z < -25+PLAYER_RADIUS || z > 25-PLAYER_RADIUS)return true;
-  return MAP_COLLIDERS.some(o=>Math.abs(x-o.x)<o.hx+PLAYER_RADIUS&&Math.abs(z-o.z)<o.hz+PLAYER_RADIUS);
+  return collidersFor(map).some(o=>Math.abs(x-o.x)<o.hx+PLAYER_RADIUS&&Math.abs(z-o.z)<o.hz+PLAYER_RADIUS);
 }
-function lineBlocked(ax,az,bx,bz){
-  const distance=Math.hypot(bx-ax,bz-az),steps=Math.ceil(distance*5);
+function lineBlocked(ax,az,bx,bz,map){
+  const distance=Math.hypot(bx-ax,bz-az),steps=Math.ceil(distance*5),obstacles=collidersFor(map);
   for(let i=1;i<steps;i++){
     const t=i/steps,x=ax+(bx-ax)*t,z=az+(bz-az)*t;
-    if(MAP_COLLIDERS.some(o=>Math.abs(x-o.x)<o.hx+.12&&Math.abs(z-o.z)<o.hz+.12))return true;
+    if(obstacles.some(o=>Math.abs(x-o.x)<o.hx+.12&&Math.abs(z-o.z)<o.hz+.12))return true;
   }
   return false;
 }
@@ -197,8 +202,8 @@ function handle(client, message) {
     const dx=nx-player.position.x,dz=nz-player.position.z,dist=Math.hypot(dx,dz);
     if(dist>maxStep){nx=player.position.x+dx/dist*maxStep;nz=player.position.z+dz/dist*maxStep;}
     const oldX=player.position.x,oldZ=player.position.z;
-    if(collidesAt(nx,oldZ))nx=oldX;
-    if(collidesAt(nx,nz))nz=oldZ;
+    if(collidesAt(nx,oldZ,player.map))nx=oldX;
+    if(collidesAt(nx,nz,player.map))nz=oldZ;
     player.position={x:nx,y:Math.max(0,Math.min(8,finite(message.y))),z:nz,yaw:finite(message.yaw)};player.lastMoveAt=now;
     return;
   }
@@ -211,7 +216,7 @@ function handle(client, message) {
     for(const target of room.players){
       if(!target.alive||target.team===shooter.team||target.id===shooter.id)continue;
       const tx=target.position.x-ox,tz=target.position.z-oz,along=tx*dx+tz*dz,side=Math.abs(tx*dz-tz*dx);
-      if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z)){best=along;victim=target;}
+      if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
     }
     if(victim){
       const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
@@ -256,6 +261,8 @@ function handle(client, message) {
 
 function startMatch(room) {
   if (room.status === "started") return;
+  room.map=room.players[0]?.map||"PHANTOM CITY";
+  for(const player of room.players)player.map=room.map;
   for (const team of ["ALPHA", "BRAVO"]) {
     let count = room.players.filter(p => p.team === team).length;
     while (count < TEAM_SIZE) {
@@ -331,7 +338,7 @@ setInterval(() => {
       if(dist<38&&now>(bot.lastShot||0)){
         bot.lastShot=now+720+Math.random()*520;
         const accuracy=Math.max(.16,Math.min(.72,.76-dist*.014));
-        if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z)){
+        if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z,bot.map)){
           target.hp-=dist<10?12:dist<22?9:6;
           if(target.hp<=0){
             target.hp=0;target.alive=false;room.score[bot.team]=(room.score[bot.team]||0)+1;
