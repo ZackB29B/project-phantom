@@ -281,8 +281,9 @@ function checkSpikeElimination(room){
 function awardMatchPoint(room,team){
   room.score[team]=(room.score[team]||0)+1;
   if(room.mode!=="SPIKE"&&room.score[team]>=13){
-    room.status="round_over";
-    room.roundResult="VICTOIRE "+team+" — 13 ÉLIMINATIONS";
+    room.status="match_over";
+    room.matchResult="VICTOIRE "+team+" — 13 ÉLIMINATIONS";
+    room.roundNotified=false;
   }
 }
 function startMatch(room) {
