@@ -353,3 +353,7 @@ body{overflow-x:hidden}
 @media(max-width:760px){
  .top-overlay{padding:9px;gap:6px}.map-label,.round-label,.score-box{min-width:0;padding:7px 8px}.map-label b{font-size:16px}.map-label small,.round-label span,.score-box small{font-size:6px}.map-label span,.round-label small{font-size:6px}.round-label b{font-size:16px}.left-stats,.right-stats{min-width:0;padding:8px 9px;gap:8px}.left-stats .stat b,.right-stats .weapon-name b{font-size:19px}.health{width:56px}.bottom-hud{min-height:54px;padding:7px 8px;gap:5px}.ability-hud kbd{min-width:22px;height:23px;padding:3px 5px}.ability-hud span{display:none}.hud-hint kbd{font-size:6px;padding:4px}.hud-hint span{font-size:5px}.center-reticle{transform:translate(-50%,-50%) scale(.85)}
 }
+
+
+/* The combat HUD is mounted only after deployment; keep its overlay layout transparent. */
+.match-hud-layer{display:contents}
