@@ -203,9 +203,9 @@ function App() {
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
     const hardware = navigator as Navigator & { deviceMemory?: number };
-    const lowPowerMode = (navigator.hardwareConcurrency || 8) <= 4 || (hardware.deviceMemory || 8) <= 4;
+    const lowPowerMode = touchRenderMode || ((navigator.hardwareConcurrency || 8) <= 2 && (hardware.deviceMemory || 8) <= 2);
     const renderer = new THREE.WebGLRenderer({ antialias: !lowPowerMode, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.15 : lowPowerMode ? 1.05 : 1.3));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.1 : lowPowerMode ? 1 : 1.5));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = !lowPowerMode;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -259,7 +259,7 @@ function App() {
     const sun = new THREE.DirectionalLight("#fff0d2", 3.8);
     sun.position.set(-18, 30, 12);
     sun.castShadow = !lowPowerMode;
-    sun.shadow.mapSize.set(lowPowerMode ? 512 : 768, lowPowerMode ? 512 : 768);
+    sun.shadow.mapSize.set(lowPowerMode ? 512 : 1536, lowPowerMode ? 512 : 1536);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
@@ -456,32 +456,53 @@ function App() {
     };
     // PHANTOM CITY — rebuilt as a composed tactical environment, not layered blockout props.
     // Painted architectural finish: panel seams, subtle edge wear, bolts and vertical color blocking.
-    const facadeCanvas=document.createElement("canvas");facadeCanvas.width=512;facadeCanvas.height=512;
+    const facadeCanvas=document.createElement("canvas");facadeCanvas.width=1024;facadeCanvas.height=1024;
     const facadeCtx=facadeCanvas.getContext("2d")!;
-    facadeCtx.fillStyle="#bcbcbc";facadeCtx.fillRect(0,0,512,512);
-    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
-      const x=col*128,y=row*128;
-      facadeCtx.fillStyle=(row+col)%2?"#c5c5c5":"#b5b5b5";facadeCtx.fillRect(x+3,y+3,122,122);
-      facadeCtx.fillStyle="rgba(255,255,255,.25)";facadeCtx.fillRect(x+5,y+5,118,3);facadeCtx.fillRect(x+5,y+5,3,118);
-      facadeCtx.fillStyle="rgba(25,35,42,.16)";facadeCtx.fillRect(x+5,y+122,118,3);facadeCtx.fillRect(x+122,y+5,3,118);
-      facadeCtx.fillStyle="rgba(30,40,45,.28)";
-      for(const [bx,by] of [[11,11],[116,11],[11,116],[116,116]]){facadeCtx.beginPath();facadeCtx.arc(x+bx,y+by,2.1,0,Math.PI*2);facadeCtx.fill();}
-      facadeCtx.fillStyle="rgba(255,255,255,.08)";facadeCtx.fillRect(x+18,y+18,92,2);
-      const panelGrad=facadeCtx.createLinearGradient(x+12,y+24,x+112,y+104);
-      panelGrad.addColorStop(0,"rgba(255,255,255,.16)");panelGrad.addColorStop(.55,"rgba(70,85,92,.035)");panelGrad.addColorStop(1,"rgba(20,32,40,.16)");
-      facadeCtx.fillStyle=panelGrad;facadeCtx.fillRect(x+14,y+25,100,78);
-      facadeCtx.fillStyle="rgba(25,38,46,.12)";facadeCtx.fillRect(x+18,y+108,92,3);
-      facadeCtx.fillStyle="rgba(255,255,255,.2)";facadeCtx.fillRect(x+18,y+25,92,2);
-      facadeCtx.fillStyle="rgba(30,45,52,.13)";facadeCtx.fillRect(x+22,y+32,3,68);
-      facadeCtx.fillStyle="rgba(255,255,255,.12)";facadeCtx.fillRect(x+29,y+36,72,1);
-      facadeCtx.fillStyle="rgba(30,45,52,.16)";facadeCtx.fillRect(x+29,y+94,72,2);
-      facadeCtx.strokeStyle="rgba(25,38,46,.12)";facadeCtx.lineWidth=2;facadeCtx.beginPath();facadeCtx.moveTo(x+76,y+33);facadeCtx.lineTo(x+105,y+62);facadeCtx.stroke();
-      facadeCtx.fillStyle="rgba(255,255,255,.13)";facadeCtx.fillRect(x+84,y+68,18,3);
+    // Large hand-painted wall atlas: plaster grain, sun-faded panels, seams,
+    // water streaks, chipped corners, bolts and inset service plates.
+    const facadeGradient=facadeCtx.createLinearGradient(0,0,1024,1024);
+    facadeGradient.addColorStop(0,"#d4c6ad");facadeGradient.addColorStop(.48,"#bcae98");facadeGradient.addColorStop(1,"#887f73");
+    facadeCtx.fillStyle=facadeGradient;facadeCtx.fillRect(0,0,1024,1024);
+    let facadeSeed=1947;const facadeRand=()=>{facadeSeed=(facadeSeed*1664525+1013904223)>>>0;return facadeSeed/4294967296;};
+    for(let n=0;n<36000;n++){
+      const x=facadeRand()*1024,y=facadeRand()*1024,v=facadeRand()>.5?255:24;
+      facadeCtx.fillStyle=`rgba(${v},${v},${v},${.025+facadeRand()*.09})`;
+      const size=.5+facadeRand()*2.8;facadeCtx.fillRect(x,y,size,size);
     }
-    facadeCtx.fillStyle="rgba(39,194,183,.22)";facadeCtx.fillRect(0,0,14,512);
-    facadeCtx.fillStyle="rgba(255,255,255,.12)";for(let y=0;y<512;y+=32)facadeCtx.fillRect(0,y,512,1);
+    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+      const x=col*256,y=row*256;
+      const panel=facadeCtx.createLinearGradient(x,y,x+256,y+256);
+      panel.addColorStop(0,(row+col)%2?"#d4c5a9":"#c3b397");panel.addColorStop(.52,"#b7a88f");panel.addColorStop(1,"#938776");
+      facadeCtx.fillStyle=panel;facadeCtx.fillRect(x+5,y+5,246,246);
+      facadeCtx.fillStyle="rgba(255,247,222,.48)";facadeCtx.fillRect(x+8,y+8,240,5);facadeCtx.fillRect(x+8,y+8,5,240);
+      facadeCtx.fillStyle="rgba(38,42,42,.32)";facadeCtx.fillRect(x+8,y+246,240,5);facadeCtx.fillRect(x+246,y+8,5,240);
+      facadeCtx.strokeStyle="rgba(50,45,39,.2)";facadeCtx.lineWidth=2;facadeCtx.strokeRect(x+18,y+18,220,220);
+      // inset maintenance panel and riveted vertical rails
+      facadeCtx.fillStyle="rgba(38,48,53,.28)";facadeCtx.fillRect(x+34,y+36,188,166);
+      facadeCtx.fillStyle="rgba(218,204,177,.78)";facadeCtx.fillRect(x+40,y+42,176,154);
+      facadeCtx.fillStyle="rgba(255,255,255,.24)";facadeCtx.fillRect(x+44,y+46,168,4);
+      facadeCtx.fillStyle="rgba(42,49,50,.2)";facadeCtx.fillRect(x+54,y+58,8,124);
+      facadeCtx.fillStyle="rgba(42,49,50,.18)";facadeCtx.fillRect(x+202,y+58,6,124);
+      for(let k=0;k<6;k++){
+        facadeCtx.fillStyle="rgba(39,49,53,.36)";facadeCtx.fillRect(x+76+k*21,y+72,3,102);
+      }
+      facadeCtx.fillStyle="rgba(32,43,48,.26)";facadeCtx.fillRect(x+35,y+211,186,8);
+      facadeCtx.fillStyle="rgba(255,255,255,.22)";facadeCtx.fillRect(x+38,y+214,180,2);
+      for(const [bx,by] of [[22,22],[232,22],[22,232],[232,232],[48,48],[208,48]]){
+        facadeCtx.fillStyle="rgba(42,46,43,.48)";facadeCtx.beginPath();facadeCtx.arc(x+bx,y+by,4,0,Math.PI*2);facadeCtx.fill();
+        facadeCtx.fillStyle="rgba(255,255,255,.55)";facadeCtx.beginPath();facadeCtx.arc(x+bx-1,y+by-1,1.4,0,Math.PI*2);facadeCtx.fill();
+      }
+      // long rain and dust streaks under ledges
+      for(let streak=0;streak<8;streak++){
+        const sx=x+16+facadeRand()*224,sy=y+10+facadeRand()*35;
+        facadeCtx.fillStyle="rgba(54,48,40,.10)";facadeCtx.fillRect(sx,sy,1+facadeRand()*3,35+facadeRand()*85);
+      }
+      facadeCtx.fillStyle="rgba(255,255,255,.14)";facadeCtx.fillRect(x+18,y+18,220,2);
+    }
+    facadeCtx.fillStyle="rgba(25,173,170,.34)";facadeCtx.fillRect(0,0,24,1024);
+    facadeCtx.fillStyle="rgba(255,255,255,.16)";for(let y=0;y<1024;y+=32)facadeCtx.fillRect(0,y,1024,2);
     const facadeTexture=new THREE.CanvasTexture(facadeCanvas);facadeTexture.colorSpace=THREE.SRGBColorSpace;
-    facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.4,1.4);
+    facadeTexture.wrapS=facadeTexture.wrapT=THREE.RepeatWrapping;facadeTexture.repeat.set(1.05,1.05);
     facadeTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
     const wallWarm=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#c78c5c":"#e8c28e",map:facadeTexture,roughness:.9,clearcoat:.04,clearcoatRoughness:.9}));
     const wallCool=applyGraphicLighting(new THREE.MeshPhysicalMaterial({color:yard?"#477f91":"#83b7ca",map:facadeTexture,roughness:.86,clearcoat:.08,clearcoatRoughness:.86}));
