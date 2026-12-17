@@ -381,7 +381,7 @@ setInterval(() => {
         room.roundNotified=true;
       }
       if(room.mode==="SPIKE"&&room.roundResetAt&&now>=room.roundResetAt){
-        room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.shield=0;p.shieldUntil=0;p.damageBoostUntil=0;p.abilityReadyAt=[0,0,0,0];p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
+        room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.shield=0;p.armorTier=0;p.shieldUntil=0;p.damageBoostUntil=0;p.abilityReadyAt=[0,0,0,0];p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
         room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
         room.roundResetAt=0;room.roundNotified=false;room.status="started";room.phase="buy";room.buyPhaseUntil=now+BUY_SECONDS*1000;room.roundStartedAt=room.buyPhaseUntil;room.roundNumber=(room.roundNumber||1)+1;if(room.roundNumber===13){room.attackTeam=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";for(const p of room.players){p.credits=800;p.lossStreak=0;p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;}}
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_start",{round:room.roundNumber,score:room.score,phase:"buy",buyRemaining:BUY_SECONDS,credits:p.credits,weapon:p.weapon,attackTeam:room.attackTeam,defendTeam:room.attackTeam==="ALPHA"?"BRAVO":"ALPHA"});
