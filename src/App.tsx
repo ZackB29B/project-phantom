@@ -320,7 +320,7 @@ function App() {
     const plasterNormal=makeNormalMap(plasterMap,1.8), asphaltNormal=makeNormalMap(asphaltMap,2.6);
     // PHANTOM graphic rendering: stepped light bands and broad, clean colour fields.
     // The effect is deliberately subtle enough to preserve readable competitive silhouettes.
-    const applyGraphicLighting = <T extends THREE.MeshStandardMaterial>(material:T):T => {
+    const applyGraphicLighting = <T extends THREE.MeshStandardMaterial,>(material:T):T => {
       material.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <opaque_fragment>",
