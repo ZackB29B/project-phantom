@@ -283,7 +283,7 @@ function handle(client, message) {
     if(!item)return send(client,"buy_result",{ok:false,message:"ARME INDISPONIBLE"});
     if((player.credits||0)<item.cost)return send(client,"buy_result",{ok:false,message:"CRÉDITS INSUFFISANTS",credits:player.credits||0});
     player.credits=(player.credits||0)-item.cost;player.weapon=name;player.maxAmmo=item.ammo;player.ammo=item.ammo;player.reloadUntil=0;
-    send(client,"buy_result",{ok:true,message:name+" ÉQUIPÉE",weapon:name,credits:player.credits,ammo:player.ammo});
+    send(client,"buy_result",{ok:true,message:name+" ÉQUIPÉE",weapon:name,credits:player.credits,ammo:player.ammo,maxAmmo:player.maxAmmo});
     return;
   }
   if (message.type === "reload" && client.roomCode) {
