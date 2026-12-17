@@ -253,13 +253,13 @@ function handle(client, message) {
     const name=String(message.weapon||""),item=WEAPON_SHOP[name];
     if(!item)return send(client,"buy_result",{ok:false,message:"ARME INDISPONIBLE"});
     if((player.credits||0)<item.cost)return send(client,"buy_result",{ok:false,message:"CRÉDITS INSUFFISANTS",credits:player.credits||0});
-    player.credits=(player.credits||0)-item.cost;player.weapon=name;player.ammo=item.ammo;player.reloadUntil=0;
+    player.credits=(player.credits||0)-item.cost;player.weapon=name;player.maxAmmo=item.ammo;player.ammo=item.ammo;player.reloadUntil=0;
     send(client,"buy_result",{ok:true,message:name+" ÉQUIPÉE",weapon:name,credits:player.credits,ammo:player.ammo});
     return;
   }
   if (message.type === "reload" && client.roomCode) {
     const room=rooms.get(client.roomCode),player=room?.players.find(p=>p.id===client.id),now=Date.now();
-    if(player?.alive&&room?.status==="started"&&player.ammo<25&&!player.reloadUntil&&now-(player.lastReload||0)>1700){player.reloadUntil=now+1450;player.lastReload=now;send(client,"reload_started",{duration:1450});}
+    if(player?.alive&&room?.status==="started"&&player.ammo<(player.maxAmmo||25)&&!player.reloadUntil&&now-(player.lastReload||0)>1700){player.reloadUntil=now+1450;player.lastReload=now;send(client,"reload_started",{duration:1450});}
     return;
   }
   if (message.type === "update_profile" && client.roomCode) {
@@ -314,14 +314,14 @@ function startMatch(room) {
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
   }
-  for(const player of room.players){player.credits=800;player.weapon="PH-9";player.ammo=25;}
+  for(const player of room.players){player.credits=800;player.weapon="PH-9";player.maxAmmo=25;player.ammo=25;}
   room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.roundNumber=1; room.attackTeam="ALPHA"; room.startedAt = Date.now(); room.phase=room.mode==="SPIKE"?"buy":"combat"; room.buyPhaseUntil=room.mode==="SPIKE"?Date.now()+BUY_SECONDS*1000:0; room.roundStartedAt=room.mode==="SPIKE"?room.buyPhaseUntil:Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
   broadcastRoom(room);
   const state = matchState(room);
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
 }
 function matchState(room) {
-  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, weapon:p.weapon||"PH-9", credits:p.credits??800, alive:p.alive, position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", phase:room.phase||"combat", buyRemaining:room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):0, round:room.roundNumber||1, attackTeam:room.attackTeam||"ALPHA", defendTeam:(room.attackTeam||"ALPHA")==="ALPHA"?"BRAVO":"ALPHA", spike:room.spike||null, remaining:room.mode==="SPIKE"?(room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):Math.max(0,100-Math.floor((Date.now()-(room.roundStartedAt||Date.now()))/1000))):Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
+  return { players: room.players.map(p => ({ id:p.id, name:p.name, agent:p.agent, team:p.team, bot:!!p.bot, hp:p.hp, ammo:p.ammo??25, maxAmmo:p.maxAmmo??25, weapon:p.weapon||"PH-9", credits:p.credits??800, alive:p.alive, position:p.position })), score:room.score, mode:room.mode||"CLASSIQUE 5V5", phase:room.phase||"combat", buyRemaining:room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):0, round:room.roundNumber||1, attackTeam:room.attackTeam||"ALPHA", defendTeam:(room.attackTeam||"ALPHA")==="ALPHA"?"BRAVO":"ALPHA", spike:room.spike||null, remaining:room.mode==="SPIKE"?(room.phase==="buy"?Math.max(0,Math.ceil(((room.buyPhaseUntil||Date.now())-Date.now())/1000)):Math.max(0,100-Math.floor((Date.now()-(room.roundStartedAt||Date.now()))/1000))):Math.max(0,300-Math.floor((Date.now()-room.startedAt)/1000)) };
 }
 setInterval(() => {
   for (const room of rooms.values()) {
@@ -336,7 +336,7 @@ setInterval(() => {
         room.roundNotified=true;
       }
       if(room.mode==="SPIKE"&&room.roundResetAt&&now>=room.roundResetAt){
-        room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.weapon="PH-9";p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
+        room.players.forEach((p,index)=>{p.hp=100;p.alive=true;p.weapon="PH-9";p.maxAmmo=25;p.ammo=25;p.reloadUntil=0;p.position={x:p.team==="ALPHA"?-4-(index%5)*1.5:4+(index%5)*1.5,y:1.7,z:p.team==="ALPHA"?13+Math.floor(index/5)*1.4:-13-Math.floor(index/5)*1.4,yaw:p.team==="ALPHA"?0:Math.PI};});
         room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0};
         room.roundResetAt=0;room.roundNotified=false;room.status="started";room.phase="buy";room.buyPhaseUntil=now+BUY_SECONDS*1000;room.roundStartedAt=room.buyPhaseUntil;room.roundNumber=(room.roundNumber||1)+1;if(room.roundNumber===13)room.attackTeam=room.attackTeam==="ALPHA"?"BRAVO":"ALPHA";
         for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_start",{round:room.roundNumber,score:room.score,phase:"buy",buyRemaining:BUY_SECONDS,credits:p.credits,weapon:p.weapon,attackTeam:room.attackTeam,defendTeam:room.attackTeam==="ALPHA"?"BRAVO":"ALPHA"});
@@ -354,7 +354,7 @@ setInterval(() => {
       else if(now>=room.spike.explodeAt){room.spike.planted=false;finishSpikeRound(room,room.attackTeam||"ALPHA","SPIKE EXPLOSÉE — "+(room.attackTeam||"ALPHA"));}
     }
     if(room.status==="round_over"){if(!room.roundNotified){for(const p of room.players)if(!p.bot)send(clients.get(p.id),"round_over",{result:room.roundResult,score:room.score});room.roundNotified=true;}continue;}
-    for(const player of room.players){if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
+    for(const player of room.players){if(player.reloadUntil&&now>=player.reloadUntil){player.reloadUntil=0;player.ammo=player.maxAmmo||25;if(!player.bot)send(clients.get(player.id),"reload_complete",{ammo:player.ammo});}}
     const alivePlayers = room.players.filter(p => p.alive);
     const distance2D = (a,b) => Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z);
     const moveToward = (bot, target, amount) => {
