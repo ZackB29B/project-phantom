@@ -197,8 +197,8 @@ function App() {
     const scene = new THREE.Scene();
     // The map's authored sky dome below supplies the gradient, cloud masses
     // and sun sprite. Keep one sky layer to avoid overdraw and depth conflicts.
-    scene.background = new THREE.Color("#b7cbd4");
-    scene.fog = new THREE.Fog("#b8cbd0", 78, 205);
+    scene.background = new THREE.Color("#182328");
+    scene.fog = new THREE.Fog("#66716b", 64, 178);
     const camera = new THREE.PerspectiveCamera(76, host.clientWidth / host.clientHeight, 0.1, 180);
     camera.position.set(0, 1.7, 13);
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -255,15 +255,15 @@ function App() {
       }
     }
 
-    scene.add(new THREE.HemisphereLight("#e7f5ff", "#75604d", 1.75));
-    const sun = new THREE.DirectionalLight("#fff0d2", 3.8);
+    scene.add(new THREE.HemisphereLight("#c6d0c6", "#303a32", 1.25));
+    const sun = new THREE.DirectionalLight("#f0d7a4", 2.7);
     sun.position.set(-18, 30, 12);
     sun.castShadow = !lowPowerMode;
     sun.shadow.mapSize.set(lowPowerMode ? 512 : 1536, lowPowerMode ? 512 : 1536);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
-    const coolFill = new THREE.DirectionalLight("#80c9f4", .9);
+    const coolFill = new THREE.DirectionalLight("#91aeb0", .42);
     coolFill.position.set(24, 12, -20);
     scene.add(coolFill);
     // Art pass 04: hand-authored procedural surface maps add painted, tactile material response.
@@ -318,22 +318,25 @@ function App() {
       texture.anisotropy=renderer.capabilities.getMaxAnisotropy();return texture;
     };
     const plasterNormal=makeNormalMap(plasterMap,1.8), asphaltNormal=makeNormalMap(asphaltMap,2.6);
-    // PHANTOM graphic rendering: stepped light bands and broad, clean colour fields.
-    // The effect is deliberately subtle enough to preserve readable competitive silhouettes.
+    // RIVERS-inspired voxel rendering: hard colour planes, four readable light
+    // bands and a restrained warm/cool split. Geometry and combat remain Phantom's.
     const applyGraphicLighting = <T extends THREE.MeshStandardMaterial,>(material:T):T => {
       material.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <opaque_fragment>",
-          `float phantomLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-           float phantomBand = phantomLuma < 0.22 ? 0.62 : (phantomLuma < 0.48 ? 0.82 : (phantomLuma < 0.78 ? 1.0 : 1.12));
-           outgoingLight *= phantomBand;
+          `float riversLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+           float riversBand = riversLuma < 0.16 ? 0.42 : (riversLuma < 0.34 ? 0.62 : (riversLuma < 0.62 ? 0.86 : 1.08));
+           vec3 riversShadow = vec3(0.78, 0.86, 0.82);
+           vec3 riversSun = vec3(1.08, 1.015, 0.91);
+           outgoingLight *= riversBand;
+           outgoingLight *= mix(riversShadow, riversSun, smoothstep(0.18, 0.82, riversLuma));
            #include <opaque_fragment>`
         );
       };
-      material.customProgramCacheKey = () => "phantom-graphic-light-v1";
+      material.customProgramCacheKey = () => "phantom-rivers-voxel-grade-v2";
       return material;
     };
-    const mat = (color: string, roughness = 0.88) => applyGraphicLighting(new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.3,.3), bumpMap:plasterMap, bumpScale:.009 }));
+    const mat = (color: string, roughness = 0.92) => applyGraphicLighting(new THREE.MeshStandardMaterial({ color, roughness, map:plasterMap, normalMap:plasterNormal, normalScale:new THREE.Vector2(.12,.12), bumpMap:plasterMap, bumpScale:.003 }));
     // Authored 1K surface atlases for operator kit and weapon housings.
     const makeFinishAtlas=(kind:"fabric"|"armor"|"weapon")=>{
       const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=1024;
@@ -365,7 +368,7 @@ function App() {
     const operatorMaterial=(color:string,kind:"fabric"|"armor"|"weapon")=>{
       const fabric=kind==="fabric",weapon=kind==="weapon",map=fabric?fabricAtlas:weapon?weaponAtlas:armorAtlas;
       const normalMap=fabric?fabricAtlasNormal:weapon?weaponAtlasNormal:armorAtlasNormal;
-      return new THREE.MeshStandardMaterial({color,map,normalMap,normalScale:new THREE.Vector2(fabric?.28:weapon?.42:.38),roughness:fabric?.91:weapon?.42:.58,metalness:weapon?.38:fabric?.025:.16});
+      return applyGraphicLighting(new THREE.MeshStandardMaterial({color,map,normalMap,normalScale:new THREE.Vector2(fabric?.12:weapon?.2:.18),roughness:fabric?.96:weapon?.68:.78,metalness:weapon?.24:fabric?.015:.08}));
     };
     const emissive = (color:string,intensity=1) => new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.36});
     const yard = mapName === "NEON YARD";
@@ -449,7 +452,7 @@ function App() {
     ambientDust.frustumCulled=false;
     scene.add(ambientDust);
 
-    const bevelBoxGeometry=(sx:number,sy:number,sz:number)=>new RoundedBoxGeometry(sx,sy,sz,2,Math.max(.008,Math.min(sx,sy,sz)*.075));
+    const bevelBoxGeometry=(sx:number,sy:number,sz:number)=>new RoundedBoxGeometry(sx,sy,sz,1,Math.max(.004,Math.min(sx,sy,sz)*.025));
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
       const mesh = new THREE.Mesh(bevelBoxGeometry(sx,sy,sz), material);
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
