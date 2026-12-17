@@ -1107,11 +1107,17 @@ function App() {
     const applyOperatorAsset=(avatar:THREE.Group,player:any)=>{
       const assetTeam=player.team==="ALPHA"?"ALLY":"ENEMY";
       const sourceAsset=operatorAssets[assetTeam];
-      if(!sourceAsset||avatar.userData.operatorAssetTeam===assetTeam)return;
+      if(!sourceAsset||avatar.userData.operatorAssetSource===sourceAsset)return;
       const previousModel=avatar.userData.operatorModel as THREE.Group|undefined;
       if(previousModel)avatar.remove(previousModel);
       const model=sourceAsset.clone(true);
-      model.scale.setScalar(1);
+      model.rotation.y=Math.PI;
+      const sourceBounds=new THREE.Box3().setFromObject(model);
+      const sourceSize=sourceBounds.getSize(new THREE.Vector3());
+      const sourceCenter=sourceBounds.getCenter(new THREE.Vector3());
+      const fitScale=sourceSize.y>0?2.55/sourceSize.y:1;
+      model.scale.setScalar(fitScale);
+      model.position.set(-sourceCenter.x*fitScale,-sourceBounds.min.y*fitScale,-sourceCenter.z*fitScale);
       const alpha=player.team==="ALPHA";
       const palette:Record<string,string>={NYX:"#a58bff",PULSE:"#f4c85d",KAIRO:"#53c9f0",VANTA:"#e0e6f0",RIFT:"#ff8b62",ORACLE:"#77e0a4",SOLSTICE:"#ffbd69",VOLT:"#f4e05e",MIRAGE:"#e6a8ff",EMBER:"#ff765e",QUAKE:"#d6a078",GLINT:"#8ee7dc",FABLE:"#e9a1c8",NOVA:"#b8a5ff",CINDER:"#e58b65",MONSOON:"#72bde8",UMBRA:"#a0a5d6",TIDAL:"#66d1cb",PRISM:"#f1a8e8",SPECTRA:"#9ac8ff",VECTOR:"#8dd6a7",ECHO:"#d7c6ff",FLARE:"#ffc27d",TRACE:"#82d8d0",AEGIS:"#a6c4d7",LOCKE:"#c4d1a0",MENDER:"#91d7ad",WARDEN:"#b4c1cc",CIPHER:"#d1b68c",BULWARK:"#9ba9b5"};
       const teamColor=new THREE.Color(alpha?"#31cdbb":"#ff5968");
@@ -1227,7 +1233,7 @@ function App() {
       avatar.children.forEach(child=>{if(child!==model)child.visible=false;});
       addTeamOutline(model,player);
       model.name="PHANTOM_AUTHORED_OPERATOR";
-      avatar.add(model);avatar.userData.operatorAssetApplied=true;avatar.userData.operatorModel=model;
+      avatar.add(model);avatar.userData.operatorAssetApplied=true;avatar.userData.operatorAssetTeam=assetTeam;avatar.userData.operatorAssetSource=sourceAsset;avatar.userData.operatorModel=model;
     };
     const operatorLoader=new GLTFLoader();
     (Object.keys(operatorAssetUrls) as Array<keyof typeof operatorAssetUrls>).forEach(team=>{
