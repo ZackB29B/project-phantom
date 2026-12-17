@@ -300,7 +300,7 @@ function startMatch(room) {
         position: { x: (team === "ALPHA" ? -1 : 1) * (3 + index * 2), y: 1.7, z: team === "ALPHA" ? 12 + index : -12 - index, yaw: team === "ALPHA" ? 0 : Math.PI } });
     }
   }
-  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.startedAt = Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
+  room.status = "started"; room.score = { ALPHA: 0, BRAVO: 0 }; room.roundNumber=1; room.attackTeam="ALPHA"; room.startedAt = Date.now(); room.spike={planted:false,site:null,plantAt:0,explodeAt:0,defusing:false,defuseAt:0}; room.roundNotified=false;
   broadcastRoom(room);
   const state = matchState(room);
   for (const p of room.players) if (!p.bot) send(clients.get(p.id), "game_start", { room: roomSnapshot(room), ...state, selfId: p.id });
