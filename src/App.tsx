@@ -1135,13 +1135,23 @@ function App() {
       if (camera.position.y < eyeHeight) { camera.position.y = eyeHeight; verticalVelocity = 0; grounded = true; }
       camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
       const frameTime=performance.now();
-      const walkBob=Math.sin(frameTime*.009)*(move.lengthSq()?.012:.003);
+      const isMoving=move.lengthSq()>.0001;
+      const isSprinting=(keys.has(binds.sprint)||mobileSprintRef.current)&&isMoving;
+      const strafeAmount=THREE.MathUtils.clamp(move.dot(right)*.12,-.12,.12);
+      const forwardAmount=THREE.MathUtils.clamp(move.dot(forward)*.12,-.12,.12);
+      const walkBob=Math.sin(frameTime*(isSprinting ? .014 : .009))*(isMoving ? (isSprinting ? .026 : .016) : .003);
+      const targetFov=isSprinting?81:keys.has(binds.walk)?72:76;
+      if(Math.abs(camera.fov-targetFov)>.04){camera.fov=THREE.MathUtils.lerp(camera.fov,targetFov,dt*4.5);camera.updateProjectionMatrix();}
+      camera.rotation.z=THREE.MathUtils.lerp(camera.rotation.z,-strafeAmount*.22,dt*7);
       const gestureProgress=Math.max(0,Math.min(1,(frameTime-abilityGestureAt)/abilityGestureDuration));
       const gestureEnvelope=abilityGestureAt?Math.sin(Math.PI*gestureProgress):0;
       const gestureLift=gestureEnvelope*(abilityGestureIndex===2?-.12:-.2);
       const gestureReach=gestureEnvelope*(abilityGestureIndex===3?-.16:-.1);
       gun.position.y=walkBob+gestureLift;
-      gun.position.z=recoil+gestureReach;
+      gun.position.z=recoil+gestureReach+Math.abs(strafeAmount)*.12;
+      gun.rotation.x=THREE.MathUtils.lerp(gun.rotation.x,forwardAmount*.2+(isMoving?-.012:0),dt*8);
+      gun.rotation.y=THREE.MathUtils.lerp(gun.rotation.y,-strafeAmount*.48,dt*9);
+      gun.rotation.z=THREE.MathUtils.lerp(gun.rotation.z,-strafeAmount*.7,dt*8);
       armRig.rotation.x=gestureEnvelope*(abilityGestureIndex===2?-.18:-.34);
       armRig.rotation.z=gestureEnvelope*(abilityGestureIndex===0?-.12:abilityGestureIndex===1?.1:abilityGestureIndex===3?-.08:.04);
       leftArm.rotation.x=gestureEnvelope*-.16;
