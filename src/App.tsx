@@ -217,10 +217,12 @@ function App() {
     const environmentTarget = pmrem.fromScene(new RoomEnvironment(), .04);
     scene.environment = environmentTarget.texture;
     pmrem.dispose();
-    const composer = new EffectComposer(renderer);\n    composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.25));
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.25));
     if(composer){
       composer.addPass(new RenderPass(scene,camera));
-      // SSAO is intentionally omitted: it adds a costly full-screen pass and stalls weaker PCs.\n      // Baked material detail, shadows and the grade preserve depth at a much lower startup cost.
+      // SSAO is intentionally omitted: it adds a costly full-screen pass and stalls weaker PCs.
+      // Baked material detail, shadows and the grade preserve depth at a much lower startup cost.
       composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.14,.24,.92));
       // Competitive stylized grade: controlled contrast, clean team colors, warm sun and cool shadows.
       const phantomGrade = new ShaderPass({
