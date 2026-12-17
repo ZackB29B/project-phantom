@@ -438,7 +438,7 @@ setInterval(() => {
         bot.lastShot=now+720+Math.random()*520;
         const accuracy=Math.max(.16,Math.min(.72,.76-dist*.014));
         if(Math.random()<accuracy&&!lineBlocked(bot.position.x,bot.position.z,target.position.x,target.position.z,bot.map)){
-          let botDamage=dist<10?12:dist<22?9:6;const absorbed=Math.min(target.shield||0,botDamage);target.shield=Math.max(0,(target.shield||0)-absorbed);botDamage-=absorbed;target.hp-=botDamage;
+          let botDamage=(dist<10?12:dist<22?9:6)*(bot.damageBoostUntil>now?1.2:1);const absorbed=Math.min(target.shield||0,botDamage);target.shield=Math.max(0,(target.shield||0)-absorbed);botDamage-=absorbed;target.hp-=botDamage;
           if(target.hp<=0){
             target.hp=0;target.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,bot.team);
             for(const p of room.players)if(!p.bot)send(clients.get(p.id),"combat_event",{event:"elimination",target:target.id,killer:bot.id,shooter:bot.id,score:room.score});
