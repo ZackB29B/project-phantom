@@ -79,7 +79,7 @@ function App() {
   const [joinCode,setJoinCode]=useState("");
   const [matchError,setMatchError]=useState("");
   const selfIdRef=useRef("");
-  const networkPlayersRef=useRef<Array<{id:string;name:string;agent:string;team?:"ALPHA"|"BRAVO";bot?:boolean;hp?:number;alive?:boolean;position:{x:number;y:number;z:number;yaw:number}}>>([]);
+  const networkPlayersRef=useRef<Array<{id:string;name:string;agent:string;team?:"ALPHA"|"BRAVO";bot?:boolean;hp?:number;shield?:number;revealed?:boolean;alive?:boolean;position:{x:number;y:number;z:number;yaw:number}}>>([]);
   const selfTeamRef=useRef<"ALPHA"|"BRAVO">("ALPHA");
   const spawnPositionRef=useRef<{x:number;y:number;z:number;yaw:number}|null>(null);
   const lastAliveRef=useRef(true);
