@@ -1559,6 +1559,10 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
         }
         const pos=player.position||{x:0,y:0,z:13,yaw:0};
         avatar.visible=player.alive!==false;
+        if(!!player.revealed!==!!avatar.userData.phantomRevealed){
+          avatar.userData.phantomRevealed=!!player.revealed;
+          avatar.traverse((object:any)=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials as THREE.Material[]){const mat=material as THREE.Material&{emissive?:THREE.Color;emissiveIntensity?:number;userData:any};if(!mat.userData.phantomRevealSaved&&mat.emissive){mat.userData.phantomRevealSaved={color:mat.emissive.clone(),intensity:mat.emissiveIntensity??0};}if(mat.emissive&&mat.userData.phantomRevealSaved){if(player.revealed){mat.emissive.set("#ffe58b");mat.emissiveIntensity=.85;}else{mat.emissive.copy(mat.userData.phantomRevealSaved.color);mat.emissiveIntensity=mat.userData.phantomRevealSaved.intensity;}}}});
+        }
         avatar.position.lerp(new THREE.Vector3(pos.x,0,pos.z),.38);avatar.rotation.y=THREE.MathUtils.lerp(avatar.rotation.y,pos.yaw,.38);
         const phase=performance.now()*.009+(avatar.userData.phase||0);
         const stride=Math.sin(phase)*.045;
