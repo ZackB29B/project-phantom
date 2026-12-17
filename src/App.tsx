@@ -346,6 +346,23 @@ function App() {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#68777b":"#b2a895",map:asphaltMap,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.72,.72),bumpMap:asphaltMap,bumpScale:.035,roughness:.96,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
+    // Atmospheric depth: subtle drifting dust catches the key light without obscuring targets.
+    const dustCount=touchRenderMode?70:150;
+    const dustPositions=new Float32Array(dustCount*3);
+    const dustPhases=new Float32Array(dustCount);
+    for(let i=0;i<dustCount;i++){
+      dustPositions[i*3]=(Math.random()-.5)*68;
+      dustPositions[i*3+1]=.45+Math.random()*5.5;
+      dustPositions[i*3+2]=(Math.random()-.5)*68;
+      dustPhases[i]=Math.random()*Math.PI*2;
+    }
+    const dustGeometry=new THREE.BufferGeometry();
+    dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));
+    const dustMaterial=new THREE.PointsMaterial({color:"#d7e9e9",size:touchRenderMode?.045:.065,transparent:true,opacity:.22,depthWrite:false,sizeAttenuation:true});
+    const ambientDust=new THREE.Points(dustGeometry,dustMaterial);
+    ambientDust.frustumCulled=false;
+    scene.add(ambientDust);
+
     const bevelBoxGeometry=(sx:number,sy:number,sz:number)=>new RoundedBoxGeometry(sx,sy,sz,2,Math.max(.008,Math.min(sx,sy,sz)*.075));
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) => {
       const mesh = new THREE.Mesh(bevelBoxGeometry(sx,sy,sz), material);
@@ -1112,6 +1129,14 @@ function App() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), .04);
+      const dustAttribute=ambientDust.geometry.attributes.position as THREE.BufferAttribute;
+      const dustArray=dustAttribute.array as Float32Array;
+      for(let i=0;i<dustCount;i++){
+        dustArray[i*3+1]+=(.035+Math.sin(clock.elapsedTime*.7+dustPhases[i])*.018)*dt;
+        dustArray[i*3]+=Math.sin(clock.elapsedTime*.22+dustPhases[i])*.002;
+        if(dustArray[i*3+1]>6.2){dustArray[i*3+1]=.35;dustArray[i*3]=(Math.random()-.5)*68;dustArray[i*3+2]=(Math.random()-.5)*68;}
+      }
+      dustAttribute.needsUpdate=true;
       if(spawnPositionRef.current){const spawn=spawnPositionRef.current;camera.position.set(spawn.x,spawn.y,spawn.z);yaw=spawn.yaw;spawnPositionRef.current=null;}
       const forward = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
       const right = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -1402,7 +1427,7 @@ if(matchRoomRef.current?.status!=="started") dummies.forEach((d,i)=>{
       <div className="left-stats"><div className="stat"><small>AGENT</small><b>{agent}</b><span>{agent==="NYX"?"CONTRÔLE":agent==="PULSE"?"INITIATEUR":"DUELLISTE"}</span></div><div className="health"><div><span>PV</span><b>{health}</b></div><i><em style={{width:health+"%"}}/></i></div></div>
       <div className="right-stats"><div className="weapon-name"><small>ARME ÉQUIPÉE</small><b>{weapon}</b><span>{weapon==="PH-9"?"PISTOLET":weapon==="SPECTRE"?"FUSIL DE PRÉCISION":"FUSIL D'ASSAUT"}</span></div><div className="ammo"><b>{ammo}</b><span>/ 25</span><small>MUNITIONS</small></div></div>
       <div className="bottom-hud"><div className="hud-hint"><kbd>{bindingLabel(readBindings().forward)}</kbd><kbd>{bindingLabel(readBindings().left)}</kbd><kbd>{bindingLabel(readBindings().back)}</kbd><kbd>{bindingLabel(readBindings().right)}</kbd> <span>DÉPLACEMENT</span><kbd>{bindingLabel(readBindings().sprint)}</kbd><span>COURIR</span><kbd>{bindingLabel(readBindings().jump)}</kbd><span>SAUT</span></div><div className="hit-counter"><Target size={15}/> IMPACTS <b>{hits}</b></div><div className="ability-hud">{(["ability1","ability2","ability3","ability4"] as const).map(key=><kbd key={key}>{bindingLabel(readBindings()[key])}</kbd>)}<span>POUVOIRS</span></div><div className="hud-hint"><kbd>CLIC G.</kbd><span>TIRER</span><kbd>CLIC D.</kbd><span>VISER</span><kbd>R</kbd><span>RECHARGER</span></div>
-      </>}</div>
+      </>}
     </section>
     {showControls && <ControlsPanel onClose={()=>setShowControls(false)}/>}
     <footer className="game-footer"><span>PROJECT PHANTOM <b>●</b> BUILD 0.3.0</span><span>PROTOCOLE D'ENTRAÎNEMENT ACTIF</span><button onClick={()=>setShowControls(true)}>COMMANDES</button><button onClick={()=>setPaused(true)}><X size={14}/> MENU</button></footer>
