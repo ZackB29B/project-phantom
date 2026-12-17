@@ -733,6 +733,27 @@ function App() {
         crown.position.set(x-.7+i*.7,1.82,z);crown.scale.set(1,1.2,1);crown.castShadow=true;scene.add(crown);
       }
     }
+    // Tactical collision layout: hard cover and architecture now shape the playable lanes.
+    const worldColliders:Array<{x:number;z:number;hx:number;hz:number}>=[
+      ...[[-23,-17], [23,-17],[-23,17],[23,17]].map(([x,z])=>({x,z,hx:5.35,hz:6.7})),
+      ...[[-17,-14],[17,14],[-17,14],[17,-14]].map(([x,z])=>({x,z,hx:1.02,hz:.84})),
+      ...[[-19,10],[19,10]].map(([x,z])=>({x,z,hx:1.42,hz:1.22})),
+      ...[[-12,-1],[12,-2],[-12,16],[12,16]].map(([x,z])=>({x,z,hx:1.36,hz:1.38})),
+      {x:-8,z:7,hx:2.08,hz:.62},{x:8,z:8,hx:2.08,hz:.62},
+      {x:-25,z:7,hx:.62,hz:2.18},{x:25,z:7,hx:.62,hz:2.18},
+      {x:-15.3,z:-5,hx:3.58,hz:.42},{x:15.3,z:-5,hx:3.58,hz:.42},
+      {x:-19,z:-4,hx:1.55,hz:1.5},{x:19,z:-4,hx:1.55,hz:1.5}
+    ];
+    const playerRadius=.42;
+    const collidesAt=(x:number,z:number)=>{
+      if(x < -29+playerRadius || x > 29-playerRadius || z < -25+playerRadius || z > 25-playerRadius)return true;
+      return worldColliders.some(o=>Math.abs(x-o.x)<o.hx+playerRadius&&Math.abs(z-o.z)<o.hz+playerRadius);
+    };
+    const movePlayer=(dx:number,dz:number)=>{
+      const nextX=camera.position.x+dx,nextZ=camera.position.z+dz;
+      if(!collidesAt(nextX,camera.position.z))camera.position.x=nextX;
+      if(!collidesAt(camera.position.x,nextZ))camera.position.z=nextZ;
+    };
     const accentMaterial=(isYard:boolean)=>isYard?teal:yellow;
 
     const remoteAvatars = new Map<string,THREE.Group>();
@@ -1217,11 +1238,11 @@ function App() {
       if (move.lengthSq()) {
         const speed = (keys.has(binds.sprint)||mobileSprintRef.current) ? 8.5 : keys.has(binds.walk) ? 2.8 : keys.has(binds.crouch) ? 2.2 : 5.2;
         move.normalize().multiplyScalar(speed * dt);
-        camera.position.add(move);
+        movePlayer(move.x,move.z);
       }
       const eyeHeight = keys.has(binds.crouch) ? 1.15 : 1.7;
-      camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29,29);
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z,-25,25);
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x,-29+playerRadius,29-playerRadius);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z,-25+playerRadius,25-playerRadius);
       if ((keys.has(binds.jump)||mobileJumpRef.current) && grounded) { verticalVelocity = 6.3; grounded = false; }
       verticalVelocity -= 17 * dt; camera.position.y += verticalVelocity * dt;
       if (camera.position.y < eyeHeight) { camera.position.y = eyeHeight; verticalVelocity = 0; grounded = true; }
