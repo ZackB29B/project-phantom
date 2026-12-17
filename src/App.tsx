@@ -400,7 +400,36 @@ function App() {
     sunCtx.fillStyle=sunGrad;sunCtx.fillRect(0,0,128,128);
     const sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunCanvas),transparent:true,depthWrite:false,depthTest:false}));
     sunSprite.position.set(-42,37,-105);sunSprite.scale.set(24,24,1);sunSprite.renderOrder=-2;scene.add(sunSprite);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:yard?"#68777b":"#b2a895",map:asphaltMap,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.72,.72),bumpMap:asphaltMap,bumpScale:.035,roughness:.96,metalness:0}));
+    // Map-specific ground atlas: hand-laid limestone paving for the city,
+    // oversized poured-concrete plates and painted hazard seams for the yard.
+    const groundCanvas=document.createElement("canvas");groundCanvas.width=1024;groundCanvas.height=1024;
+    const groundCtx=groundCanvas.getContext("2d")!;
+    if(yard){
+      groundCtx.fillStyle="#858b87";groundCtx.fillRect(0,0,1024,1024);
+      for(let y=0;y<1024;y+=128)for(let x=0;x<1024;x+=128){
+        groundCtx.fillStyle=((x+y)/128)%2?"#929994":"#7f8987";
+        groundCtx.fillRect(x+3,y+3,122,122);
+        groundCtx.strokeStyle="rgba(28,43,48,.42)";groundCtx.lineWidth=4;groundCtx.strokeRect(x+4,y+4,120,120);
+        groundCtx.strokeStyle="rgba(255,255,255,.2)";groundCtx.lineWidth=2;groundCtx.beginPath();groundCtx.moveTo(x+8,y+8);groundCtx.lineTo(x+116,y+8);groundCtx.stroke();
+      }
+      for(let x=0;x<1024;x+=256){groundCtx.fillStyle="rgba(255,164,83,.75)";groundCtx.fillRect(x+8,0,5,1024);}
+    }else{
+      groundCtx.fillStyle="#b9a98e";groundCtx.fillRect(0,0,1024,1024);
+      const stoneW=128,stoneH=80;
+      for(let row=0;row<13;row++)for(let col=-1;col<9;col++){
+        const x=col*stoneW+(row%2)*stoneW/2,y=row*stoneH;
+        const shade=177+((row*13+col*7)%28);
+        groundCtx.fillStyle=`rgb(${shade},${shade-12},${shade-29})`;
+        groundCtx.fillRect(x+3,y+3,stoneW-6,stoneH-6);
+        groundCtx.strokeStyle="rgba(70,58,47,.42)";groundCtx.lineWidth=3;groundCtx.strokeRect(x+3,y+3,stoneW-6,stoneH-6);
+        groundCtx.strokeStyle="rgba(255,245,222,.28)";groundCtx.lineWidth=2;groundCtx.beginPath();groundCtx.moveTo(x+8,y+8);groundCtx.lineTo(x+stoneW-10,y+8);groundCtx.stroke();
+      }
+    }
+    const groundTexture=new THREE.CanvasTexture(groundCanvas);groundTexture.colorSpace=THREE.SRGBColorSpace;
+    groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;groundTexture.repeat.set(yard?2.5:3.6,yard?2.5:3.6);
+    groundTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    const groundNormal=makeNormalMap(groundTexture,yard?1.3:2.1);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color:"#ffffff",map:groundTexture,normalMap:groundNormal,normalScale:new THREE.Vector2(.38,.38),roughness:.94,metalness:0}));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
 
     // Atmospheric depth: subtle drifting dust catches the key light without obscuring targets.
@@ -563,6 +592,40 @@ function App() {
     addBuilding(23,-17,13,8.5,10,wallCool,yellow,-Math.PI/2);
     addBuilding(-23,17,13,7.2,10,wallCool,blue,Math.PI/2);
     addBuilding(23,17,13,7.6,10,wallWarm,red,-Math.PI/2);
+    // Street-level architectural kit: layered stucco portals, deep shop doors,
+    // striped canvas shades and terracotta roof courses visible down the main lane.
+    if(!yard){
+      for(const side of [-1,1]){
+        for(const z of [-17,17]){
+          const facade=new THREE.Group();facade.position.set(side*23,0,z);facade.rotation.y=side<0?Math.PI/2:-Math.PI/2;scene.add(facade);
+          // Projecting stone portal around the ground-floor entrance.
+          addBox(facade,0,1.9,5.22,3.2,3.8,.34,trimLight);
+          addBox(facade,0,1.78,5.43,2.2,3.2,.12,metalDark);
+          addBox(facade,-1.34,1.92,5.56,.18,3.55,.18,wallWarm);
+          addBox(facade,1.34,1.92,5.56,.18,3.55,.18,wallWarm);
+          const archRing=new THREE.Mesh(new THREE.TorusGeometry(1.08,.16,8,24,Math.PI),trimLight);
+          archRing.position.set(0,3.36,5.56);archRing.rotation.z=Math.PI;facade.add(archRing);
+          // Individual terracotta roof tiles along the parapet edge.
+          for(let tile=0;tile<13;tile++){
+            const t=addBox(facade,-5.7+tile*.95,8.18,4.2,.82,.16,1.12,red);
+            t.rotation.x=-.16;
+            addBox(facade,-5.7+tile*.95,8.29,4.12,.78,.045,.94,trimLight);
+          }
+          // Wall lanterns and drain pipes add scale cues to the alley.
+          addBox(facade,-3.45,3.1,5.35,.22,.85,.2,metalDark);
+          addBox(facade,-3.45,3.15,5.49,.34,.34,.12,glowAmber);
+          addBox(facade,5.95,4.2,4.95,.14,6.8,.14,metalEdge);
+          for(let band=0;band<5;band++)addBox(facade,5.95,1.25+band*1.35,5.04,.24,.08,.24,metalDark);
+          // Balcony planter boxes with a sculpted green canopy.
+          addBox(facade,0,5.85,5.05,4.5,.24,.68,metalDark);
+          addBox(facade,0,6.04,5.05,4.35,.16,.58,teal);
+          for(let plant=0;plant<7;plant++){
+            const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.28,1),new THREE.MeshStandardMaterial({color:plant%2?"#4d9872":"#6fb17c",roughness:1}));
+            shrub.position.set(-1.8+plant*.6,6.35,5.02);shrub.scale.set(1,.72,.8);facade.add(shrub);
+          }
+        }
+      }
+    }
     // Landmark gateway at the far end of the central lane.
     const gate=new THREE.Group();gate.position.set(0,0,-26.8);scene.add(gate);
     addBox(gate,0,3.1,0,15,6.2,1.2,wallShadow);addBox(gate,0,2.55,.68,9.3,5.1,.2,teal);
