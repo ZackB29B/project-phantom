@@ -63,6 +63,7 @@ function send(client, type, data = {}) {
 function roomSnapshot(room) {
   return {
     code: room.code,
+    map: room.map || room.players[0]?.map || "PHANTOM CITY",
     status: room.status,
     leaderId: room.leaderId,
     players: room.players.map(p => ({ id: p.id, name: p.name, agent: p.agent, map: p.map, team: p.team, bot: !!p.bot, leader: p.id === room.leaderId })),
