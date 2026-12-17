@@ -929,3 +929,5 @@ body{background:var(--valorant-ink);color:var(--valorant-white)}
  .agent-dossier{padding:9px}
  .agent-dossier>div:last-child{gap:4px}
 }
+
+.agent-roster{grid-area:agents;min-width:0;display:flex;flex-direction:column;gap:7px;align-self:stretch}
