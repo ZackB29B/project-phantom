@@ -164,6 +164,7 @@ function App() {
         if(data.type==="spike_state"){setSpikeInfo(data.spike||null);setMessage(data.spike?.planted?(data.spike.defusing?"DÉSAMORÇAGE EN COURS":"SPIKE POSÉE — PROTÈGEZ LE SITE"):"SPIKE DÉSAMORCÉE");}
         if(data.type==="round_over"){setMessage(data.result||"FIN DE MANCHE");setPaused(true);}
         if(data.type==="round_start"){setPaused(false);setSpikeInfo(null);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});setMessage("MANCHE "+(data.round||"SUIVANTE")+" — BONNE CHANCE");lastAliveRef.current=true;}
+        if(data.type==="match_over"){setMessage(data.result||"MATCH TERMINÉ");setPaused(true);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});}
         if(data.type==="combat_event"){if(data.event==="elimination"&&data.killer===selfIdRef.current)setKills(v=>v+1);if(data.score)setTeamScore({ally:data.score[selfTeamRef.current]||0,enemy:data.score[selfTeamRef.current==="ALPHA"?"BRAVO":"ALPHA"]||0});if(data.event==="hit"&&data.shooter===selfIdRef.current)setHits(v=>v+1);}
         if(data.type==="reload_started")setMessage("RECHARGEMENT…");
         if(data.type==="reload_complete"){setAmmo(data.ammo??25);setMessage("CHARGEUR PRÊT");}
