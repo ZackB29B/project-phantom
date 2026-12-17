@@ -9,6 +9,30 @@ const TICK_MS = 100;
 const rooms = new Map();
 const queue = [];
 const clients = new Map();
+const MAP_COLLIDERS=[
+  ...[[-23,-17],[23,-17],[-23,17],[23,17]].map(([x,z])=>({x,z,hx:5.35,hz:6.7})),
+  ...[[-17,-14],[17,14],[-17,14],[17,-14]].map(([x,z])=>({x,z,hx:1.02,hz:.84})),
+  ...[[-19,10],[19,10]].map(([x,z])=>({x,z,hx:1.42,hz:1.22})),
+  ...[[-12,-1],[12,-2],[-12,16],[12,16]].map(([x,z])=>({x,z,hx:1.36,hz:1.38})),
+  {x:-8,z:7,hx:2.08,hz:.62},{x:8,z:8,hx:2.08,hz:.62},
+  {x:-25,z:7,hx:.62,hz:2.18},{x:25,z:7,hx:.62,hz:2.18},
+  {x:-15.3,z:-5,hx:3.58,hz:.42},{x:15.3,z:-5,hx:3.58,hz:.42},
+  {x:-19,z:-4,hx:1.55,hz:1.5},{x:19,z:-4,hx:1.55,hz:1.5}
+];
+const PLAYER_RADIUS=.42;
+function collidesAt(x,z){
+  if(x < -29+PLAYER_RADIUS || x > 29-PLAYER_RADIUS || z < -25+PLAYER_RADIUS || z > 25-PLAYER_RADIUS)return true;
+  return MAP_COLLIDERS.some(o=>Math.abs(x-o.x)<o.hx+PLAYER_RADIUS&&Math.abs(z-o.z)<o.hz+PLAYER_RADIUS);
+}
+function lineBlocked(ax,az,bx,bz){
+  const distance=Math.hypot(bx-ax,bz-az),steps=Math.ceil(distance*5);
+  for(let i=1;i<steps;i++){
+    const t=i/steps,x=ax+(bx-ax)*t,z=az+(bz-az)*t;
+    if(MAP_COLLIDERS.some(o=>Math.abs(x-o.x)<o.hx+.12&&Math.abs(z-o.z)<o.hz+.12))return true;
+  }
+  return false;
+}
+
 
 const server = http.createServer((req, res) => {
   if (req.url === "/healthz") {
@@ -166,6 +190,9 @@ function handle(client, message) {
     let nx=Math.max(-29,Math.min(29,finite(message.x))), nz=Math.max(-25,Math.min(25,finite(message.z)));
     const dx=nx-player.position.x,dz=nz-player.position.z,dist=Math.hypot(dx,dz);
     if(dist>maxStep){nx=player.position.x+dx/dist*maxStep;nz=player.position.z+dz/dist*maxStep;}
+    const oldX=player.position.x,oldZ=player.position.z;
+    if(collidesAt(nx,oldZ))nx=oldX;
+    if(collidesAt(nx,nz))nz=oldZ;
     player.position={x:nx,y:Math.max(0,Math.min(8,finite(message.y))),z:nz,yaw:finite(message.yaw)};player.lastMoveAt=now;
     return;
   }
@@ -178,7 +205,7 @@ function handle(client, message) {
     for(const target of room.players){
       if(!target.alive||target.team===shooter.team||target.id===shooter.id)continue;
       const tx=target.position.x-ox,tz=target.position.z-oz,along=tx*dx+tz*dz,side=Math.abs(tx*dz-tz*dx);
-      if(along>0&&along<best&&side<(target.bot?1.05:.8)){best=along;victim=target;}
+      if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z)){best=along;victim=target;}
     }
     if(victim){
       const wid=Number(message.weapon)||2; victim.hp-=wid===1?38:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34;
