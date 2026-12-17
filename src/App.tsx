@@ -676,6 +676,102 @@ function App() {
       for(let level=0;level<4;level++)addBox(crate,0,.22+level*.33,-.69,1.48,.045,.045,trimLight);
       addBox(crate,0,1.48,0,1.82,.12,1.46,(yard?teal:yellow));
     }
+    // Original landmark pass: industrial reactor yard or warm Mediterranean quarter.
+    if(yard){
+      const reactor=new THREE.Group();reactor.position.set(-8,0,-18);scene.add(reactor);
+      addBox(reactor,0,8.2,0,8.8,1.1,7.2,metalDark);
+      addBox(reactor,0,8.82,0,7.9,.18,6.4,trimLight);
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        addBox(reactor,sx*3.65,4.35,sz*2.85,.48,7.8,.48,metalEdge);
+        addBox(reactor,sx*3.65,4.35,sz*2.85,.16,7.2,.16,glowAmber);
+      }
+      addBox(reactor,0,6.5,0,9.1,.42,7.5,wallShadow);
+      addBox(reactor,0,4.05,0,5.9,5.2,4.8,wallCool);
+      addBox(reactor,0,4.12,2.48,4.9,4.2,.16,metalDark);
+      for(let n=0;n<5;n++){
+        addBox(reactor,-1.9+n*.95,4.15,2.59,.48,3.55,.09,glassBlue);
+        addBox(reactor,-1.9+n*.95,4.15,2.66,.08,3.8,.08,glowCyan);
+      }
+      addBox(reactor,0,7.05,2.72,4.8,.5,.28,red);
+      addBox(reactor,0,7.08,2.9,3.7,.12,.08,trimLight);
+      for(let n=0;n<3;n++){
+        addCylinder(reactor,-2.8+n*2.8,10.05,-1.6,.48,1.6,metalDark);
+        addCylinder(reactor,-2.8+n*2.8,10.88,-1.6,.56,.16,metalEdge);
+      }
+      for(const z of [-3.6,3.6]){
+        addBox(reactor,0,6.7,z,10.2,.22,.22,metalEdge);
+        for(let n=0;n<5;n++){
+          const brace=addBox(reactor,-4+n*2,5.65,z,.12,2.1,.12,red);
+          brace.rotation.z=n%2===0?-.72:.72;
+        }
+      }
+      const railcar=new THREE.Group();railcar.position.set(-15,0,3);railcar.rotation.y=Math.PI/2;scene.add(railcar);
+      addBox(railcar,0,2.05,0,7.4,3.7,13.8,wallShadow);
+      addBox(railcar,0,3.96,0,7.65,.24,14.05,metalEdge);
+      addBox(railcar,0,1.15,6.98,7.15,.2,.16,trimLight);
+      for(const side of [-1,1]){
+        addBox(railcar,side*3.76,2.15,0,.18,3.2,13.2,metalEdge);
+        for(let z=-5;z<=5;z+=2.5)addBox(railcar,side*3.88,2.2,z,.08,2.7,.16,red);
+        for(const z of [-4.7,4.7]){
+          const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,.55,16),metalDark);
+          wheel.rotation.z=Math.PI/2;wheel.position.set(side*3.6,.94,z);railcar.add(wheel);
+          const hub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.58,12),metalEdge);
+          hub.rotation.z=Math.PI/2;hub.position.set(side*3.6,.94,z);railcar.add(hub);
+        }
+      }
+      for(const z of [-5.4,5.4]){
+        addBox(railcar,0,4.55,z,6.8,.22,.2,red);
+        addBox(railcar,0,4.22,z,6.2,.12,.14,trimLight);
+      }
+      for(const [x,z] of [[12,-7],[12,-3],[12,1],[17,-7],[17,-3]] as [number,number][]){
+        const cargo=new THREE.Group();cargo.position.set(x,0,z);scene.add(cargo);
+        addBox(cargo,0,1.2,0,3.7,2.4,3.4,wallWarm);
+        for(const side of [-1,1]){
+          addBox(cargo,side*1.78,1.2,0,.13,2.25,3.25,metalEdge);
+          addBox(cargo,side*1.79,1.2,0,.045,2.1,2.9,red);
+        }
+        for(let k=0;k<5;k++)addBox(cargo,-1.35+k*.68,1.2,-1.73,.045,2.15,.06,trimLight);
+        addBox(cargo,0,2.46,0,3.8,.12,3.5,metalDark);
+      }
+      for(const px of [-21,21]){
+        addBox(scene,px,3.7,-10,.32,7.4,.32,metalDark);
+        addBox(scene,px,7.4,-10,1.15,.22,1.15,red);
+        addBox(scene,px,7.55,-10,.42,.12,.42,glowAmber);
+      }
+    }else{
+      // Warm plaster alleys, tiled awnings, iron balconies and ceramic street details.
+      for(const side of [-1,1]){
+        const facadeX=side*18.1;
+        for(const z of [-18,-6,6,18]){
+          addBox(scene,facadeX,3.9,z,7.8,.28,3.1,red);
+          addBox(scene,facadeX,3.72,z+side*1.15,7.4,.14,2.5,wallWarm);
+          for(let stripe=0;stripe<8;stripe++)addBox(scene,facadeX-3.15+stripe*.9,3.78,z+side*1.18,.045,.08,2.35,stripe%2===0?yellow:trimLight);
+          addBox(scene,facadeX,4.7,z-side*1.25,8.2,.16,.18,metalDark);
+          for(let post=-3;post<=3;post+=2)addBox(scene,facadeX+post,4.22,z-side*1.65,.09,.92,.09,metalDark);
+          addBox(scene,facadeX,4.66,z-side*1.65,7.2,.1,.1,metalEdge);
+          for(const shutter of [-1,1]){
+            addBox(scene,facadeX+shutter*2.55,2.35,z+side*.13,.5,1.8,.12,teal);
+            for(let slat=0;slat<5;slat++)addBox(scene,facadeX+shutter*2.55,1.75+slat*.25,z+side*.22,.43,.045,.04,trimLight);
+          }
+        }
+        for(const z of [-21,-10,1,12,23]){
+          const pot=new THREE.Group();pot.position.set(side*22.2,0,z);scene.add(pot);
+          addCylinder(pot,0,.35,0,.38,.7,red);
+          const plant=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),foliageMats[1]);
+          plant.position.y=.95;plant.scale.set(.8,1.3,.8);pot.add(plant);
+        }
+      }
+      // Arched arcade portals with warm recessed interiors.
+      for(const z of [-14,14])for(const side of [-1,1]){
+        const arch=new THREE.Group();arch.position.set(side*24.8,0,z);scene.add(arch);
+        addBox(arch,0,2.05,0,3.8,4.1,.55,wallWarm);
+        addBox(arch,0,1.75,.34,2.15,3.5,.12,metalDark);
+        const curve=new THREE.Mesh(new THREE.TorusGeometry(1.08,.22,8,20,Math.PI),new THREE.MeshStandardMaterial({color:"#d6b58c",roughness:.88}));
+        curve.position.set(0,3.48,.36);curve.rotation.z=Math.PI;arch.add(curve);
+        addBox(arch,-1.42,2.05,.4,.32,4.1,.55,trimLight);
+        addBox(arch,1.42,2.05,.4,.32,4.1,.55,trimLight);
+      }
+    }
     // Painted lane graphics and objective pads.
     const paint=(x:number,z:number,w:number,d:number,color:string,opacity=1)=>{
       const material=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
