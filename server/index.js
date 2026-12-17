@@ -214,7 +214,7 @@ function handle(client, message) {
   if (message.type === "fire" && client.roomCode) {
     const room=rooms.get(client.roomCode), shooter=room?.players.find(p=>p.id===client.id);
     if(!room||room.status!=="started"||!shooter?.alive||shooter.reloadUntil||(room.mode==="SPIKE"&&room.phase!=="combat"))return;
-    const now=Date.now(); if(now-(shooter.lastShot||0)<120||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
+    const now=Date.now(),weaponId=WEAPON_SHOP[shooter.weapon||"PH-9"]?.id||1,fireDelay=weaponId===5?850:weaponId===3?230:weaponId===6?360:weaponId===4?110:weaponId===2?140:250; if(now-(shooter.lastShot||0)<fireDelay||shooter.ammo<=0)return; shooter.lastShot=now; shooter.ammo--;
     const yaw=Number(message.yaw)||0, dx=-Math.sin(yaw), dz=-Math.cos(yaw), ox=shooter.position.x, oz=shooter.position.z;
     let victim=null,best=65;
     for(const target of room.players){
@@ -223,7 +223,7 @@ function handle(client, message) {
       if(along>0&&along<best&&side<(target.bot?1.05:.8)&&!lineBlocked(ox,oz,target.position.x,target.position.z,shooter.map)){best=along;victim=target;}
     }
     if(victim){
-      const wid=Number(message.weapon)||2; let damage=(wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34)*(shooter.damageBoostUntil>now?1.2:1);const absorbed=Math.min(victim.shield||0,damage);victim.shield=Math.max(0,(victim.shield||0)-absorbed);damage-=absorbed;victim.hp-=damage;
+      const wid=weaponId; let damage=(wid===1?38:wid===2?34:wid===3?78:wid===4?30:wid===5?68:wid===6?48:34)*(shooter.damageBoostUntil>now?1.2:1);const absorbed=Math.min(victim.shield||0,damage);victim.shield=Math.max(0,(victim.shield||0)-absorbed);damage-=absorbed;victim.hp-=damage;
       if(victim.hp<=0){
         if(shooter.credits!==undefined)shooter.credits=Math.min(9000,(shooter.credits||0)+200);
         victim.hp=0;victim.alive=false;if(room.mode==="SPIKE")checkSpikeElimination(room);else awardMatchPoint(room,shooter.team);
