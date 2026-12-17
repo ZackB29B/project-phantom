@@ -200,10 +200,11 @@ function App() {
     camera.position.set(0, 1.7, 13);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     const touchRenderMode = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.45 : 1.8));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchRenderMode ? 1.2 : 1.35));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
     renderer.info.autoReset = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -212,19 +213,14 @@ function App() {
 
     // Image-based lighting gives metal, glass and painted surfaces a consistent response.
     const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
     const environmentTarget = pmrem.fromScene(new RoomEnvironment(), .04);
     scene.environment = environmentTarget.texture;
     pmrem.dispose();
-    const composer = new EffectComposer(renderer);
+    const composer = new EffectComposer(renderer);\n    composer.setPixelRatio(Math.min(renderer.getPixelRatio(),1.25));
     if(composer){
       composer.addPass(new RenderPass(scene,camera));
-      if(!touchRenderMode){
-        const ambientOcclusion=new SSAOPass(scene,camera,host.clientWidth,host.clientHeight);
-        ambientOcclusion.kernelRadius=12;
-        ambientOcclusion.minDistance=.004;
-        ambientOcclusion.maxDistance=.12;
-        composer.addPass(ambientOcclusion);
-      }
+      // SSAO is intentionally omitted: it adds a costly full-screen pass and stalls weaker PCs.\n      // Baked material detail, shadows and the grade preserve depth at a much lower startup cost.
       composer.addPass(new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.14,.24,.92));
       // Competitive stylized grade: controlled contrast, clean team colors, warm sun and cool shadows.
       const phantomGrade = new ShaderPass({
@@ -239,7 +235,7 @@ function App() {
     const sun = new THREE.DirectionalLight("#fff4df", 3.1);
     sun.position.set(-18, 30, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(touchRenderMode?1024:2048, touchRenderMode?1024:2048);
+    sun.shadow.mapSize.set(768,768);
     sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
     sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.035;sun.shadow.radius=3;
     scene.add(sun);
@@ -270,10 +266,14 @@ function App() {
     // panel seams and aggregate instead of reading as flat, noisy color.
     const makeNormalMap=(source:THREE.Texture,strength=2.2)=>{
       const sourceCanvas=source.image as HTMLCanvasElement;
-      const w=sourceCanvas.width,h=sourceCanvas.height;
-      const src=sourceCanvas.getContext("2d")!.getImageData(0,0,w,h).data;
+      // Build normal maps at a compact resolution instead of doing millions of
+      // synchronous pixel operations while the match scene is being created.
+      const w=Math.min(sourceCanvas.width,256),h=Math.min(sourceCanvas.height,256);
       const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-      const ctx=canvas.getContext("2d")!,image=ctx.createImageData(w,h);
+      const ctx=canvas.getContext("2d")!;
+      ctx.drawImage(sourceCanvas,0,0,w,h);
+      const src=ctx.getImageData(0,0,w,h).data;
+      const image=ctx.createImageData(w,h);
       const heightAt=(x:number,y:number)=>src[((y+h)%h*w+(x+w)%w)*4]/255;
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const dx=(heightAt(x+1,y)-heightAt(x-1,y))*strength;
