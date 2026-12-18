@@ -1229,6 +1229,95 @@ function App() {
         rolePart(new THREE.SphereGeometry(.105,12,10),roleMaterial,0,2.52,0);
         rolePart(new THREE.BoxGeometry(.22,.28,.13),darkRole,0,1.72,.22);
       }
+      // Silhouette pass: distinct back rigs and shoulder profiles make each operator readable
+      // at a glance, even when the small role emblem is not visible.
+      const identity:Record<string,{pack:string;w:number;h:number;d:number;shoulder:string;sw:number;side:number}> = {
+        NYX:{pack:"cloak",w:.46,h:.72,d:.22,shoulder:"fin",sw:.22,side:-1},
+        PULSE:{pack:"antenna",w:.34,h:.48,d:.2,shoulder:"disc",sw:.2,side:1},
+        KAIRO:{pack:"blade",w:.28,h:.7,d:.18,shoulder:"fin",sw:.18,side:1},
+        VANTA:{pack:"hood",w:.58,h:.58,d:.25,shoulder:"round",sw:.24,side:-1},
+        RIFT:{pack:"reactor",w:.44,h:.54,d:.24,shoulder:"spike",sw:.2,side:1},
+        ORACLE:{pack:"halo",w:.4,h:.5,d:.2,shoulder:"round",sw:.23,side:-1},
+        SOLSTICE:{pack:"thruster",w:.42,h:.64,d:.22,shoulder:"fin",sw:.18,side:1},
+        VOLT:{pack:"battery",w:.3,h:.62,d:.22,shoulder:"disc",sw:.2,side:-1},
+        MIRAGE:{pack:"split",w:.58,h:.38,d:.18,shoulder:"round",sw:.18,side:1},
+        EMBER:{pack:"flare",w:.48,h:.58,d:.2,shoulder:"spike",sw:.22,side:-1},
+        QUAKE:{pack:"heavy",w:.62,h:.62,d:.32,shoulder:"block",sw:.28,side:1},
+        GLINT:{pack:"crystal",w:.36,h:.5,d:.18,shoulder:"fin",sw:.18,side:-1},
+        FABLE:{pack:"talisman",w:.4,h:.66,d:.18,shoulder:"round",sw:.2,side:1},
+        NOVA:{pack:"orbital",w:.48,h:.48,d:.2,shoulder:"disc",sw:.22,side:-1},
+        CINDER:{pack:"tank",w:.54,h:.6,d:.3,shoulder:"spike",sw:.24,side:1},
+        MONSOON:{pack:"canister",w:.3,h:.7,d:.24,shoulder:"round",sw:.2,side:-1},
+        UMBRA:{pack:"shroud",w:.62,h:.62,d:.2,shoulder:"cloak",sw:.24,side:1},
+        TIDAL:{pack:"canister",w:.36,h:.64,d:.26,shoulder:"wave",sw:.22,side:-1},
+        PRISM:{pack:"crystal",w:.48,h:.54,d:.18,shoulder:"crystal",sw:.22,side:1},
+        SPECTRA:{pack:"sensor",w:.44,h:.48,d:.2,shoulder:"antenna",sw:.18,side:-1},
+        VECTOR:{pack:"thruster",w:.38,h:.62,d:.2,shoulder:"fin",sw:.2,side:1},
+        ECHO:{pack:"speaker",w:.52,h:.42,d:.24,shoulder:"disc",sw:.22,side:-1},
+        FLARE:{pack:"flare",w:.42,h:.62,d:.22,shoulder:"spike",sw:.22,side:1},
+        TRACE:{pack:"sensor",w:.3,h:.58,d:.18,shoulder:"antenna",sw:.18,side:-1},
+        AEGIS:{pack:"shield",w:.52,h:.66,d:.2,shoulder:"block",sw:.28,side:1},
+        LOCKE:{pack:"tool",w:.44,h:.54,d:.26,shoulder:"block",sw:.22,side:-1},
+        MENDER:{pack:"medic",w:.5,h:.58,d:.24,shoulder:"round",sw:.22,side:1},
+        WARDEN:{pack:"heavy",w:.64,h:.7,d:.3,shoulder:"block",sw:.3,side:-1},
+        CIPHER:{pack:"terminal",w:.46,h:.5,d:.22,shoulder:"antenna",sw:.2,side:1},
+        BULWARK:{pack:"shield",w:.68,h:.72,d:.3,shoulder:"block",sw:.32,side:-1}
+      };
+      const silhouette=identity[agentName]||identity.NYX;
+      const backZ=-.29;
+      const packGeometry:Record<string,THREE.BufferGeometry>={
+        cloak:new THREE.CapsuleGeometry(silhouette.w*.48,silhouette.h*.72,5,8),
+        antenna:new THREE.BoxGeometry(silhouette.w*.7,silhouette.h,silhouette.d),
+        blade:new THREE.ConeGeometry(silhouette.w*.72,silhouette.h,5),
+        hood:new THREE.SphereGeometry(.5,12,10),
+        reactor:new THREE.CylinderGeometry(silhouette.w*.45,silhouette.w*.55,silhouette.h,8),
+        halo:new THREE.TorusGeometry(silhouette.w*.42,.055,7,18),
+        thruster:new THREE.CapsuleGeometry(silhouette.w*.38,silhouette.h*.8,4,8),
+        battery:new THREE.BoxGeometry(silhouette.w,silhouette.h,silhouette.d),
+        split:new THREE.BoxGeometry(silhouette.w*.42,silhouette.h,silhouette.d),
+        flare:new THREE.ConeGeometry(silhouette.w*.55,silhouette.h,7),
+        heavy:new THREE.BoxGeometry(silhouette.w,silhouette.h,silhouette.d),
+        crystal:new THREE.OctahedronGeometry(silhouette.w*.72,1),
+        talisman:new THREE.CapsuleGeometry(silhouette.w*.32,silhouette.h*.82,4,8),
+        orbital:new THREE.TorusKnotGeometry(silhouette.w*.34,.045,48,7,2,3),
+        tank:new THREE.CylinderGeometry(silhouette.w*.5,silhouette.w*.58,silhouette.h,9),
+        canister:new THREE.CylinderGeometry(silhouette.w*.38,silhouette.w*.48,silhouette.h,10),
+        shroud:new THREE.ConeGeometry(silhouette.w*.8,silhouette.h,8),
+        wave:new THREE.TorusGeometry(silhouette.w*.4,.07,8,20),
+        sensor:new THREE.BoxGeometry(silhouette.w,silhouette.h*.75,silhouette.d),
+        speaker:new THREE.CylinderGeometry(silhouette.w*.5,silhouette.w*.5,silhouette.d,12),
+        shield:new THREE.BoxGeometry(silhouette.w,silhouette.h*.85,silhouette.d),
+        tool:new THREE.BoxGeometry(silhouette.w*.9,silhouette.h*.7,silhouette.d),
+        medic:new THREE.BoxGeometry(silhouette.w*.9,silhouette.h*.85,silhouette.d),
+        terminal:new THREE.BoxGeometry(silhouette.w,silhouette.h*.72,silhouette.d)
+      };
+      const packMesh=new THREE.Mesh(packGeometry[silhouette.pack]||packGeometry.heavy,darkRole);
+      packMesh.name="PHANTOM_OPERATOR_SIGNATURE_RIG";
+      packMesh.position.set(0,1.48,backZ);
+      if(silhouette.pack==="halo"||silhouette.pack==="wave"||silhouette.pack==="orbital")packMesh.rotation.x=Math.PI/2;
+      if(silhouette.pack==="blade"||silhouette.pack==="flare"||silhouette.pack==="shroud")packMesh.rotation.x=-.12;
+      packMesh.castShadow=true;model.add(packMesh);
+      const shoulderX=silhouette.side*.43;
+      const shoulderGeometry=silhouette.shoulder==="disc"?new THREE.SphereGeometry(silhouette.sw,12,9):
+        silhouette.shoulder==="spike"?new THREE.ConeGeometry(silhouette.sw,silhouette.sw*2.7,5):
+        silhouette.shoulder==="fin"?new THREE.ConeGeometry(silhouette.sw,silhouette.sw*2.4,4):
+        silhouette.shoulder==="antenna"?new THREE.CylinderGeometry(.035,.035,.42,7):
+        silhouette.shoulder==="crystal"?new THREE.OctahedronGeometry(silhouette.sw,0):
+        silhouette.shoulder==="cloak"?new THREE.ConeGeometry(silhouette.sw*1.5,.58,7):
+        silhouette.shoulder==="wave"?new THREE.TorusGeometry(silhouette.sw,.045,7,18):
+        new THREE.BoxGeometry(silhouette.sw*2,.24,.3);
+      const shoulderMesh=new THREE.Mesh(shoulderGeometry,roleMaterial);
+      shoulderMesh.name="PHANTOM_OPERATOR_SIGNATURE_SHOULDER";
+      shoulderMesh.position.set(shoulderX,1.65,.015);
+      shoulderMesh.rotation.z=silhouette.side*.18;
+      shoulderMesh.castShadow=true;model.add(shoulderMesh);
+      const hipRig=new THREE.Mesh(new THREE.BoxGeometry(.2,.3,.22),roleMaterial);
+      hipRig.name="PHANTOM_OPERATOR_FIELD_GEAR";
+      hipRig.position.set(-silhouette.side*.38,1.02,.16);
+      hipRig.rotation.z=-silhouette.side*.12;model.add(hipRig);
+      const chestMark=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),roleMaterial);
+      chestMark.name="PHANTOM_OPERATOR_INSIGNIA";
+      chestMark.position.set(0,1.47,.235);chestMark.scale.set(1.25,.78,.42);model.add(chestMark);
       // Keep the original collision-free fallback hidden underneath the authored asset.
       avatar.children.forEach(child=>{if(child!==model)child.visible=false;});
       addTeamOutline(model,player);
