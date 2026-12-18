@@ -1265,33 +1265,25 @@ function App() {
       };
       const silhouette=identity[agentName]||identity.NYX;
       const backZ=-.29;
-      const packGeometry:Record<string,THREE.BufferGeometry>={
-        cloak:new THREE.CapsuleGeometry(silhouette.w*.48,silhouette.h*.72,5,8),
-        antenna:new THREE.BoxGeometry(silhouette.w*.7,silhouette.h,silhouette.d),
-        blade:new THREE.ConeGeometry(silhouette.w*.72,silhouette.h,5),
-        hood:new THREE.SphereGeometry(.5,12,10),
-        reactor:new THREE.CylinderGeometry(silhouette.w*.45,silhouette.w*.55,silhouette.h,8),
-        halo:new THREE.TorusGeometry(silhouette.w*.42,.055,7,18),
-        thruster:new THREE.CapsuleGeometry(silhouette.w*.38,silhouette.h*.8,4,8),
-        battery:new THREE.BoxGeometry(silhouette.w,silhouette.h,silhouette.d),
-        split:new THREE.BoxGeometry(silhouette.w*.42,silhouette.h,silhouette.d),
-        flare:new THREE.ConeGeometry(silhouette.w*.55,silhouette.h,7),
-        heavy:new THREE.BoxGeometry(silhouette.w,silhouette.h,silhouette.d),
-        crystal:new THREE.OctahedronGeometry(silhouette.w*.72,1),
-        talisman:new THREE.CapsuleGeometry(silhouette.w*.32,silhouette.h*.82,4,8),
-        orbital:new THREE.TorusKnotGeometry(silhouette.w*.34,.045,48,7,2,3),
-        tank:new THREE.CylinderGeometry(silhouette.w*.5,silhouette.w*.58,silhouette.h,9),
-        canister:new THREE.CylinderGeometry(silhouette.w*.38,silhouette.w*.48,silhouette.h,10),
-        shroud:new THREE.ConeGeometry(silhouette.w*.8,silhouette.h,8),
-        wave:new THREE.TorusGeometry(silhouette.w*.4,.07,8,20),
-        sensor:new THREE.BoxGeometry(silhouette.w,silhouette.h*.75,silhouette.d),
-        speaker:new THREE.CylinderGeometry(silhouette.w*.5,silhouette.w*.5,silhouette.d,12),
-        shield:new THREE.BoxGeometry(silhouette.w,silhouette.h*.85,silhouette.d),
-        tool:new THREE.BoxGeometry(silhouette.w*.9,silhouette.h*.7,silhouette.d),
-        medic:new THREE.BoxGeometry(silhouette.w*.9,silhouette.h*.85,silhouette.d),
-        terminal:new THREE.BoxGeometry(silhouette.w,silhouette.h*.72,silhouette.d)
+      const createPackGeometry=():THREE.BufferGeometry=>{
+        switch(silhouette.pack){
+          case "cloak":return new THREE.CapsuleGeometry(silhouette.w*.48,silhouette.h*.72,5,8);
+          case "antenna":case "sensor":case "terminal":return new THREE.BoxGeometry(silhouette.w*.7,silhouette.h,silhouette.d);
+          case "blade":case "flare":case "shroud":return new THREE.ConeGeometry(silhouette.w*.72,silhouette.h,7);
+          case "hood":return new THREE.SphereGeometry(.5,12,10);
+          case "reactor":case "tank":return new THREE.CylinderGeometry(silhouette.w*.45,silhouette.w*.55,silhouette.h,9);
+          case "halo":case "wave":return new THREE.TorusGeometry(silhouette.w*.42,.055,7,18);
+          case "thruster":case "talisman":return new THREE.CapsuleGeometry(silhouette.w*.38,silhouette.h*.8,4,8);
+          case "battery":case "heavy":case "shield":case "tool":case "medic":return new THREE.BoxGeometry(silhouette.w,silhouette.h,silhouette.d);
+          case "split":return new THREE.BoxGeometry(silhouette.w*.42,silhouette.h,silhouette.d);
+          case "crystal":return new THREE.OctahedronGeometry(silhouette.w*.72,1);
+          case "orbital":return new THREE.TorusKnotGeometry(silhouette.w*.34,.045,36,6,2,3);
+          case "canister":return new THREE.CylinderGeometry(silhouette.w*.38,silhouette.w*.48,silhouette.h,10);
+          case "speaker":return new THREE.CylinderGeometry(silhouette.w*.5,silhouette.w*.5,silhouette.d,12);
+          default:return new THREE.BoxGeometry(silhouette.w,silhouette.h,silhouette.d);
+        }
       };
-      const packMesh=new THREE.Mesh(packGeometry[silhouette.pack]||packGeometry.heavy,darkRole);
+      const packMesh=new THREE.Mesh(createPackGeometry(),darkRole);
       packMesh.name="PHANTOM_OPERATOR_SIGNATURE_RIG";
       packMesh.position.set(0,1.48,backZ);
       if(silhouette.pack==="halo"||silhouette.pack==="wave"||silhouette.pack==="orbital")packMesh.rotation.x=Math.PI/2;
