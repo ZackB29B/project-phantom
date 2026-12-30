@@ -9878,6 +9878,9 @@ button.sec{border-radius:3px}
 
 
   function renderInner(S) {
+    // En cas de perte du contexte GPU, laisser draw() afficher son secours 2D.
+    // Un contexte restauré doit recréer ses ressources avant de reprendre le rendu.
+    if (gl.isContextLost()) return false;
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
     const { p, ents, obs, blds, bullets, shells, loot, gadgets = [], MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, agents = [], agentId = null, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
