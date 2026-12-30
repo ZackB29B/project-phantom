@@ -40,6 +40,8 @@ app.use((req, res, next) => {
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const useSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+// Le dépôt de test utilise une table séparée du jeu original.
+const TEST_USERS_TABLE = "rivers_test_users";
 let users = new Map();
 try {
   const saved = JSON.parse(fs.readFileSync(usersFile, "utf8"));
@@ -82,7 +84,7 @@ async function supabaseRequest(table, options = {}) {
 }
 async function findUser(usernameKey) {
   if (!useSupabase) return users.get(usernameKey) || null;
-  const rows = await supabaseRequest("zm_users", { query: `?select=username,username_key,salt,password_hash,data&username_key=eq.${encodeURIComponent(usernameKey)}&limit=1` });
+  const rows = await supabaseRequest(TEST_USERS_TABLE, { query: `?select=username,username_key,salt,password_hash,data&username_key=eq.${encodeURIComponent(usernameKey)}&limit=1` });
   const row = rows && rows[0];
   return row ? { username: row.username, usernameKey: String(row.username_key || row.username || "").toLowerCase(), salt: row.salt, passwordHash: row.password_hash, data: row.data || {} } : null;
 }
@@ -96,7 +98,7 @@ async function findUserByUsername(username) {
   // sur username_key ET username (les _ sont échappés, sinon ils agissent comme jokers).
   const pat = key.replace(/[\\%_]/g, m => "\\" + m);
   const params = new URLSearchParams({ select: "username,username_key,salt,password_hash,data", or: `(username_key.ilike.${pat},username.ilike.${pat})`, limit: "5" });
-  const rows = await supabaseRequest("zm_users", { query: `?${params.toString()}` });
+  const rows = await supabaseRequest(TEST_USERS_TABLE, { query: `?${params.toString()}` });
   const row = (Array.isArray(rows) ? rows : []).find(r => String(r.username_key || "").toLowerCase() === key || String(r.username || "").toLowerCase() === key);
   return row ? { username: row.username, usernameKey: String(row.username_key || row.username || "").toLowerCase(), salt: row.salt, passwordHash: row.password_hash, data: row.data || {} } : null;
 }
@@ -108,7 +110,7 @@ async function createUser(user) {
     return true;
   }
   try {
-    await supabaseRequest("zm_users", { method: "POST", prefer: "return=minimal", body: {
+    await supabaseRequest(TEST_USERS_TABLE, { method: "POST", prefer: "return=minimal", body: {
       username: user.username, username_key: user.usernameKey, salt: user.salt,
       password_hash: user.passwordHash, data: user.data
     }});
@@ -126,7 +128,7 @@ async function saveUserData(usernameKey, data) {
     await persistUsers();
     return true;
   }
-  await supabaseRequest("zm_users", { method: "PATCH", query: `?username_key=eq.${encodeURIComponent(usernameKey)}`, prefer: "return=minimal", body: { data } });
+  await supabaseRequest(TEST_USERS_TABLE, { method: "PATCH", query: `?username_key=eq.${encodeURIComponent(usernameKey)}`, prefer: "return=minimal", body: { data } });
   return true;
 }
 if (useSupabase) console.log("Stockage des comptes activé : Supabase.");
@@ -237,7 +239,7 @@ app.post("/api/presence/heartbeat", async (req, res) => {
     const usernameKey = String(username).toLowerCase();
     const seenAt = new Date().toISOString();
     if (useSupabase) {
-      await supabaseRequest("zm_users", { method: "PATCH", query: `?username_key=eq.${encodeURIComponent(usernameKey)}`, prefer: "return=minimal", body: { last_seen_at: seenAt } });
+      await supabaseRequest(TEST_USERS_TABLE, { method: "PATCH", query: `?username_key=eq.${encodeURIComponent(usernameKey)}`, prefer: "return=minimal", body: { last_seen_at: seenAt } });
     } else {
       const user = users.get(usernameKey);
       if (!user) return res.status(404).json({ error: "Compte introuvable." });
@@ -277,7 +279,7 @@ function revokeUserSessions(username) {
 }
 async function listAllUsers() {
   if (!useSupabase) return [...users.values()];
-  const rows = await supabaseRequest("zm_users", { query: "?select=username,username_key,data,last_seen_at&order=username.asc&limit=1000" });
+  const rows = await supabaseRequest(TEST_USERS_TABLE, { query: "?select=username,username_key,data,last_seen_at&order=username.asc&limit=1000" });
   return (Array.isArray(rows) ? rows : []).map(row => ({
     username: row.username, usernameKey: String(row.username_key || row.username || "").toLowerCase(), data: row.data || {}, lastSeenAt: row.last_seen_at || null
   }));
@@ -357,7 +359,7 @@ app.post("/api/admin/reset-password", async (req, res) => {
       stored.salt = salt.toString("hex"); stored.passwordHash = passwordHash.toString("hex");
       await persistUsers();
     } else {
-      await supabaseRequest("zm_users", {
+      await supabaseRequest(TEST_USERS_TABLE, {
         method: "PATCH", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`,
         prefer: "return=minimal", body: { salt: salt.toString("hex"), password_hash: passwordHash.toString("hex") }
       });
@@ -378,7 +380,7 @@ app.post("/api/admin/delete", async (req, res) => {
     if (!target) return res.status(404).json({ error: "Compte introuvable." });
     if (target.usernameKey === ADMIN_USERNAME) return res.status(403).json({ error: "Le compte administrateur principal est protégé." });
     if (!useSupabase) { users.delete(target.usernameKey); await persistUsers(); }
-    else await supabaseRequest("zm_users", { method: "DELETE", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`, prefer: "return=minimal" });
+    else await supabaseRequest(TEST_USERS_TABLE, { method: "DELETE", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`, prefer: "return=minimal" });
     revokeUserSessions(target.username);
     res.json({ ok: true });
   } catch (error) {
@@ -422,7 +424,7 @@ app.get("/api/social/search", async (req, res) => {
         or: `(username_key.ilike.*${q}*,username.ilike.*${q}*)`,
         limit: "30"
       });
-      const rows = await supabaseRequest("zm_users", { query: `?${params.toString()}` });
+      const rows = await supabaseRequest(TEST_USERS_TABLE, { query: `?${params.toString()}` });
       const seen = new Set();
       matches = (Array.isArray(rows) ? rows : []).map(row => ({
         username: row.username,
@@ -678,7 +680,7 @@ const onlineApi = require("./online")(io, {
   getLeaderboard: async seasonId => {
     let rows = [];
     if (!useSupabase) rows = [...users.values()];
-    else rows = await supabaseRequest("zm_users", { query: "?select=username,data&limit=1000" });
+    else rows = await supabaseRequest(TEST_USERS_TABLE, { query: "?select=username,data&limit=1000" });
     return rows.map(u => ({ username: u.username, ranked: u.data && u.data.ranked || {} }))
       .filter(u => u.username && (seasonId ? u.ranked.seasonId === seasonId : true))
       .map(u => ({ username: String(u.username).slice(0, 16), rating: Math.max(0, Number(seasonId ? u.ranked.seasonRating : u.ranked.rating) || 0), games: Math.max(0, Number(u.ranked.games) || 0), wins: Math.max(0, Number(u.ranked.wins) || 0) }))

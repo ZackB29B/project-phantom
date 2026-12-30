@@ -19,12 +19,7 @@
   }
 </script>
 <script>
-  // Les deux anciennes adresses Render doivent partager le même serveur multijoueur.
-  // Les salons sont conservés en mémoire par serveur : on redirige l'ancienne URL
-  // vers l'instance principale avant de charger le client Socket.IO.
-  if (location.hostname === 'zone-morte-game-1.onrender.com') {
-    location.replace('https://zone-morte-game.onrender.com' + location.pathname + location.search + location.hash);
-  }
+  // Dépôt de test RIVERS : ne pas rediriger vers le jeu de production.
 </script>
 <title>RIVERS: SURVIVAL — Jeu de survie multijoueur</title>
 <meta name="description" content="RIVERS: SURVIVAL est un jeu de tir et de survie en ligne. Explorez une zone hostile, récupérez des armes et survivez aux autres combattants dans des conditions météo extrêmes.">
