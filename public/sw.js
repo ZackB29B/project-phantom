@@ -1,4 +1,4 @@
-const CACHE_NAME = "zone-morte-shell-v2";
+const CACHE_NAME = "rivers-test-shell-v3";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/zone-morte.svg"];
 
 self.addEventListener("install", event => {
@@ -12,7 +12,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => (key.startsWith("rivers-test-shell-") || key.startsWith("zone-morte-shell-")) && key !== CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -33,7 +33,7 @@ self.addEventListener("fetch", event => {
           caches.open(CACHE_NAME).then(cache => cache.put("/", copy));
         }
         return response;
-      }).catch(() => caches.match("/") )
+      }).catch(async () => (await caches.match("/")) || new Response("Connexion indisponible. Réessaie.", {status: 503, headers: {"Content-Type": "text/plain; charset=utf-8"}}))
     );
     return;
   }
@@ -46,7 +46,7 @@ self.addEventListener("fetch", event => {
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      }).catch(() => caches.match(request))
+      }).catch(async () => (await caches.match(request)) || new Response("", {status: 503}))
     );
   }
 });

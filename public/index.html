@@ -7108,22 +7108,6 @@ button.sec{border-radius:3px}
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Habillage « Warzone » du calque 2D : halo lumineux du soleil, teinte atmosphérique
-    // et léger grain coloré. Purement décoratif : dessiné avant tout élément de jeu.
-    if (window.ZM3D && ZM3D.on) {
-      const skyG = ctx.createLinearGradient(0, 0, 0, H);
-      skyG.addColorStop(0, 'rgba(38,64,88,.30)');
-      skyG.addColorStop(.42, 'rgba(120,150,160,.10)');
-      skyG.addColorStop(.62, 'rgba(226,196,142,.10)');
-      skyG.addColorStop(1, 'rgba(24,30,28,.22)');
-      ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
-      // Halo solaire diffus, positionné en haut à droite comme une lumière d'après-midi.
-      const sun = ctx.createRadialGradient(W * .74, H * .18, 0, W * .74, H * .18, Math.max(W, H) * .62);
-      sun.addColorStop(0, 'rgba(255,214,150,.16)');
-      sun.addColorStop(.35, 'rgba(255,186,120,.07)');
-      sun.addColorStop(1, 'rgba(255,186,120,0)');
-      ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
-    }
     const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), agents: AGENTS, agentId: SAVE.agentId, zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight, gadgets: AGENT_GADGETS }));
     // Secours d'affichage : si WebGL échoue sur un GPU ou perd son contexte,
     // conserver immédiatement la scène 2D déjà dessinée au lieu d'effacer l'écran.
@@ -9138,7 +9122,7 @@ button.sec{border-radius:3px}
     $('play').focus();
   }
 
-  const QUALITY_FPS = window.matchMedia('(pointer:coarse)').matches ? 45 : 60;
+  const QUALITY_FPS = window.matchMedia('(pointer:coarse)').matches ? 30 : 60;
   // Résolution adaptative : mesure la durée réelle des images affichées et ajuste doucement (entre 60 % et 100 %).
   let ar = { last: 0, ms: 1000 / QUALITY_FPS, t: 0 };
   function tuneRes(now) {
